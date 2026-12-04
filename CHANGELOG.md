@@ -15,6 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added security pages for authorized use, the safety model, noise budget, outcomes, defense validation and remediation scope, each claim tied to its source line
 - Added getting-started, guide, reference, troubleshooting and contribution pages; the MCP tools and CLI references cover every tool and command
 
+### Changed
+
+- Changed `README.md` to a short page that links to the docs site, with safety guarantees scoped to what the code enforces
+- Changed the `pyproject.toml` `Documentation` URL to `https://dynatrace-oss.github.io/kimera/`
+
+### Removed
+
+- Removed `assets/architecture.html`, which described a Go server that does not exist
+- Removed `src/kimera/container/README.md`, whose file layout was stale; the architecture reference page replaces it
+
+### Fixed
+
+- Fixed the README logo not rendering on PyPI, which does not resolve relative image paths; README images now use absolute URLs
+- Fixed the README listing 22 techniques in one table and 40 elsewhere; the generated table lists all 40
+
 ## [0.4.4] - 2026-11-27
 
 ### Changed

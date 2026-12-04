@@ -1,77 +1,30 @@
 <p align="center">
-  <img src="assets/kimera_logo.png" alt="Kimera" width="400"><br>
-  <em>AI-agent-driven Kubernetes penetration testing via MCP</em><br><br>
-  <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License"></a>
-  <a href="https://pypi.org/project/kimera/"><img src="https://img.shields.io/pypi/v/kimera.svg" alt="PyPI"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-blue.svg" alt="Python"></a>
-  <a href="https://kubernetes.io/"><img src="https://img.shields.io/badge/kubernetes-1.24+-blue.svg" alt="Kubernetes"></a>
+  <a href="https://dynatrace-oss.github.io/kimera/"><img src="https://raw.githubusercontent.com/dynatrace-oss/kimera/main/docs/src/assets/brand/kimera_logo.png" alt="Kimera" width="400"></a><br>
+  <em>AI-agent-driven Kubernetes penetration testing via MCP</em>
 </p>
+
+[![PyPI](https://img.shields.io/pypi/v/kimera.svg)](https://pypi.org/project/kimera/)
+[![CI](https://github.com/dynatrace-oss/kimera/actions/workflows/ci.yml/badge.svg)](https://github.com/dynatrace-oss/kimera/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/dynatrace-oss/kimera/blob/main/LICENSE)
+[![Docs](https://img.shields.io/badge/docs-dynatrace--oss.github.io-blue)](https://dynatrace-oss.github.io/kimera/)
 
 > **Note:** This product is not officially supported by Dynatrace.
 
-## What is Kimera?
+Kimera is a Kubernetes security-testing toolkit. It exposes attack techniques mapped to MITRE ATT&CK as [MCP](https://modelcontextprotocol.io/) tools and `kimera` CLI commands, and it assesses workloads against CIS Kubernetes Benchmark checks. For each technique run, Kimera reports whether it succeeded, was blocked or was not attempted, with the evidence it observed.
 
-Kimera is a Kubernetes security testing toolkit that exposes attack techniques as [MCP](https://modelcontextprotocol.io/) tools. An AI agent connects to kimera's MCP server, plans multi-step attack chains using MITRE ATT&CK techniques, executes them against a cluster, and validates whether defenses caught each attack.
+> **Authorized use only.** Kimera executes real attack techniques, such as service-account token theft and privilege escalation, against live clusters. It runs only on clusters the operator owns or has explicit, written permission to test, and never on production, public or third-party infrastructure without that authorization. Users assume all liability. The [authorized-use page](https://dynatrace-oss.github.io/kimera/authorized-use/) lists the entry points that change a cluster.
 
-40 techniques across 8 phases — reconnaissance, credential access, privilege escalation, lateral movement, defense evasion, persistence, execution, and defense validation — all defined as YAML configs and executable via MCP or CLI.
+[![Kimera overview](https://raw.githubusercontent.com/dynatrace-oss/kimera/main/docs/src/assets/diagrams/overview.png)](https://dynatrace-oss.github.io/kimera/overview/)
 
-| 🚨 SECURITY WARNING & LIABILITY DISCLAIMER |
-| ----------------------------------------- |
-| Kimera executes real Kubernetes attack techniques — service-account token theft, privilege escalation, lateral movement, and defense evasion — against live clusters, strictly for authorized security testing, defensive validation, and academic research. <br><br> • **Authorized Targets Only:** Run Kimera **only** on clusters you own or have explicit, written permission to test. It must **never** be pointed at production, public, or third-party infrastructure without authorization. <br> • **No Liability:** Users assume all responsibility and liability for the execution, deployment, or utilization of this toolkit. <br> • **Reporting:** Report a security issue in Kimera itself privately via [GitHub Security Advisories](https://github.com/dynatrace-oss/kimera/security/advisories), not a public issue. |
+## Getting started
 
-## Architecture
-
-```
-┌─────────────────┐     MCP (stdio/HTTP)      ┌──────────────┐
-│   AI Agent      │◄───────────────────────►  │ kimera-mcp   │
-│  (Claude, etc.) │                           │  7 tools     │
-└─────────────────┘                           └──────┬───────┘
-                                                     │
-                                              ┌──────▼───────┐
-                                              │  Svc Layer   │
-                                              │  assessor    │
-                                              │  technique   │
-                                              │  engine      │
-                                              │  enumerator  │
-                                              └──────┬───────┘
-                                                     │ K8s API
-                                              ┌──────▼───────┐
-                                              │  Target      │
-                                              │  Cluster     │
-                                              └──────────────┘
-```
-
-## Quick Start
-
-### Prerequisites
-
-- Kubernetes cluster (1.24+) with `kubectl` configured
-- Python 3.11+ (3.11, 3.12 and 3.13 are tested)
-
-### Install
+Kimera needs Python 3.11 or later and a Kubernetes cluster at 1.24 or later with `kubectl` configured. The `all` extra installs the MCP server (`mcp-server`), LLM remediation (`llm`) and a proxied model backend (`litellm`):
 
 ```bash
 uv tool install 'kimera[all]'      # or: pipx install 'kimera[all]'
-uvx --from 'kimera[all]' kimera --help   # one-shot, no install
 ```
 
-Extras are optional: `llm` for remediation generation, `litellm` for a proxied
-model backend, `mcp-server` for the MCP server, `all` for every one.
-
-Contributing to Kimera itself, rather than using it as a package? See
-[Development](#development).
-
-### MCP Server (for AI agents)
-
-```bash
-# stdio transport (Claude Desktop, Cursor)
-kimera-mcp
-
-# HTTP transport (remote agents, CI/CD)
-kimera-mcp --http
-```
-
-Claude Desktop configuration:
+An MCP client such as Claude Desktop starts the server over stdio with this configuration:
 
 ```json
 {
@@ -84,34 +37,32 @@ Claude Desktop configuration:
 }
 ```
 
-### CLI
+A read-only first scan checks every deployment in a namespace and prints a JSON report:
 
 ```bash
-# Assess workloads against CIS Kubernetes Benchmark
-kimera -n target-namespace assess
-
-# Assess with JSON output
 kimera -n target-namespace assess --json
-
-# Validate that security controls actually block attacks
-kimera -n target-namespace validate-control --type all
 ```
 
-## MCP Tools
+- [Install](https://dynatrace-oss.github.io/kimera/getting-started/install/)
+- [Lab cluster](https://dynatrace-oss.github.io/kimera/getting-started/lab-cluster/)
+- [Connect an agent](https://dynatrace-oss.github.io/kimera/getting-started/connect-an-agent/)
+- [First assessment](https://dynatrace-oss.github.io/kimera/getting-started/first-assessment/)
+- [Revert changes](https://dynatrace-oss.github.io/kimera/getting-started/revert/)
 
-| Tool | Description |
-|------|-------------|
-| `list_techniques` | Browse 22 attack techniques by phase, with MITRE ATT&CK mappings |
-| `assess_target` | Scan namespace for misconfigurations (CIS checks, structured findings) |
-| `enumerate_attack_surface` | Discover deployments, services, secrets, RBAC in a namespace |
-| `attempt_technique` | Execute a specific technique (C1=SA token theft, L1=network probe, etc.) |
-| `validate_defense` | Test admission controllers, NetworkPolicies, RBAC (production-safe) |
-| `get_remediation` | Look up fix guidance for a specific finding |
-| `reload_techniques` | Pick up new YAML technique definitions without restart |
+## What Kimera guarantees
 
-## Technique Registry
+1. **MCP previews by default.** The MCP `attempt_technique` tool defaults to `dry_run=True`. An exec-mode technique returns its probe script without running it, and an API-mode technique lists the calls it would make. The CLI has no such default. See [Dry run on the MCP server](https://dynatrace-oss.github.io/kimera/concepts/safety-model/#dry-run-on-the-mcp-server).
+2. **Admission checks persist nothing.** Admission validation submits each test pod with server-side dry run (`dry_run="All"`). The pod passes through every admission webhook and is never stored. See [Server-side dry run](https://dynatrace-oss.github.io/kimera/concepts/safety-model/#server-side-dry-run-for-admission-checks).
+3. **Probe pods have a deadline.** The network-policy probe pod sets `activeDeadlineSeconds: 300`, and Kimera deletes it when the tests end. If Kimera exits first, Kubernetes stops the containers after 300 seconds and the Pod object stays until it is deleted. See [Probe-pod deadline](https://dynatrace-oss.github.io/kimera/concepts/safety-model/#probe-pod-deadline).
+4. **CLI changes are journaled for revert.** Vulnerability injections, `kimera apply` and `kimera generate --apply` are recorded in `.kimera-state.json` in the working directory, and `kimera revert` undoes them. MCP `attempt_technique` and `kimera technique run` record nothing. See [Operation journal and revert](https://dynatrace-oss.github.io/kimera/concepts/safety-model/#operation-journal-and-revert).
+5. **A noise budget over MCP.** The `noise_budget` argument of `attempt_technique` refuses a technique whose registry noise label exceeds the budget. The default, `aggressive`, refuses nothing. See [Noise budget](https://dynatrace-oss.github.io/kimera/concepts/noise-budget/).
+6. **Outcomes stay separate.** Each result carries `success`, `dry_run` and `not_attempted` as separate fields, so an operation Kimera cannot perform is reported as not attempted. A `BLOCKED` summary means only that the technique did not succeed. See [Outcomes](https://dynatrace-oss.github.io/kimera/concepts/outcomes/).
 
-40 techniques defined in `src/kimera/config/techniques/`, each a YAML file with probes, evidence markers, MITRE mappings, and remediation.
+Technique parameters are not validated or quoted, and the MCP server has no authentication. The [safety model](https://dynatrace-oss.github.io/kimera/concepts/safety-model/#known-defect-technique-parameters-are-not-validated) states these limits.
+
+## Techniques
+
+`scripts/gen_technique_catalog.py` generates this table from the technique registry. The [technique catalog](https://dynatrace-oss.github.io/kimera/reference/techniques/) lists each technique with its ATT&CK ID, noise level and mode.
 
 <!-- BEGIN:phases -->
 
@@ -128,157 +79,20 @@ kimera -n target-namespace validate-control --type all
 
 <!-- END:phases -->
 
-Add a technique: drop a YAML file in `src/kimera/config/techniques/`, add to `registry.yaml`, call `reload_techniques`.
+## Further resources
 
-## In-Cluster Deployment
+- [Overview](https://dynatrace-oss.github.io/kimera/overview/) and the [technique model](https://dynatrace-oss.github.io/kimera/concepts/technique-model/)
+- Guides: [admission controls](https://dynatrace-oss.github.io/kimera/guides/admission-controls/), [network segmentation](https://dynatrace-oss.github.io/kimera/guides/network-segmentation/), [CI with the Helm Job](https://dynatrace-oss.github.io/kimera/guides/ci-helm-job/), [Dynatrace enrichment](https://dynatrace-oss.github.io/kimera/guides/dynatrace-enrichment/) and [writing a technique](https://dynatrace-oss.github.io/kimera/guides/write-a-technique/)
+- Reference: [MCP tools](https://dynatrace-oss.github.io/kimera/reference/mcp-tools/), [CLI](https://dynatrace-oss.github.io/kimera/reference/cli/), [configuration](https://dynatrace-oss.github.io/kimera/reference/configuration/), [Helm values](https://dynatrace-oss.github.io/kimera/reference/helm/) and [architecture](https://dynatrace-oss.github.io/kimera/reference/architecture/)
+- [Troubleshooting](https://dynatrace-oss.github.io/kimera/troubleshooting/)
+- External: [MITRE ATT&CK for Containers](https://attack.mitre.org/matrices/enterprise/containers/), [CIS Kubernetes Benchmark](https://www.cisecurity.org/benchmark/kubernetes), [Microsoft Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/) and the [Model Context Protocol](https://modelcontextprotocol.io/)
 
-### Helm Chart (MCP server mode)
+## Contributing
 
-```bash
-helm install kimera deploy/helm/kimera \
-  --namespace kimera-system --create-namespace \
-  --set targetNamespace=my-app \
-  --set mode=server
-```
+[`CONTRIBUTING.md`](https://github.com/dynatrace-oss/kimera/blob/main/CONTRIBUTING.md) and the [contribution guide](https://dynatrace-oss.github.io/kimera/contribution-guide/) cover setup and the test, lint and type gates. A security issue in Kimera itself goes to [GitHub Security Advisories](https://github.com/dynatrace-oss/kimera/security/advisories), not a public issue.
 
-The MCP server runs as a Deployment, accessible via ClusterIP Service on port 8000.
+## License
 
-### Helm Chart (Job mode — CI/CD)
+Apache License 2.0. See [LICENSE](https://github.com/dynatrace-oss/kimera/blob/main/LICENSE) and [NOTICE](https://github.com/dynatrace-oss/kimera/blob/main/NOTICE).
 
-```bash
-helm install kimera-scan deploy/helm/kimera \
-  --namespace kimera-system --create-namespace \
-  --set targetNamespace=my-app \
-  --set mode=job \
-  --set job.args="{assess,--json}"
-```
-
-One-shot scan. Results in pod logs. Job auto-deletes after 5 minutes.
-
-### Docker
-
-```bash
-docker build -t kimera .
-docker run --rm -v ~/.kube:/home/kimera/.kube:ro kimera -n my-app assess
-```
-
-## CLI Reference
-
-| Command | Description |
-|---------|-------------|
-| `assess [--json]` | Scan namespace against CIS checks |
-| `validate-control --type all\|admission\|network-policy\|rbac` | Test defense controls |
-| `exploit <type> [--service <workload>]` | Demonstrate a specific exploit; `--service` overrides the profile mapping |
-| `vuln-service <svc> <type>` | Introduce a vulnerability for testing |
-| `generate --type <type> [--apply]` | Generate remediations via LLM |
-| `generate --from-findings <file>` | Remediate only the workload the exploit ran from |
-| `generate --enrich dynatrace` | Enrich LLM context with Dynatrace data |
-| `technique list [--phase <phase>]` | Browse the technique registry |
-| `technique run <id> --pod <pod>` | Run one technique; `--dry-run` prints the probe |
-| `query '<query>' [--json]` | Query an observability provider |
-| `revert [type]` | Undo all kimera changes |
-| `verify` | Confirm security posture |
-
-## Configuration
-
-Layered config: `src/kimera/config/default.yaml` → profile → environment variables → CLI flags.
-
-`-n <namespace>` loads `profiles/<namespace>.yaml` automatically when that file exists; `-p` overrides it.
-
-Assessment checks are defined in `src/kimera/config/checks/workload.yaml` — 14 checks covering privileged mode, dangerous capabilities, host namespaces, resource limits, RBAC, and network policies.
-
-Environment variable overrides are defined in `src/kimera/config/env_mappings.yaml`.
-
-Configuration ships inside the installed package. To supply your own profiles and checks without editing an installed package, point `KIMERA_CONFIG_DIR` at a directory laid out the same way — it replaces the packaged one wholesale, so it needs its own `default.yaml`.
-
-### Network topology
-
-`network_topology` in a profile drives NetworkPolicy generation. The map key names the workload an entry applies to.
-
-```yaml
-network_topology:
-  unguard-mariadb:
-    allowed_ingress_from:                      # omit the key to leave ingress undeclared;
-      - {app.kubernetes.io/name: like-service} # an empty list means block all ingress
-  unguard-user-simulator:
-    allowed_egress_to:                         # destinations outside the namespace
-      - cidr: 0.0.0.0/0
-        except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.169.254/32]
-        ports: [80, 443]
-        protocol: TCP
-```
-
-A workload with an external dependency needs `allowed_egress_to`, or a default-deny set severs it — the workload then fails to start while every app-to-app flow still passes, which is easy to misread as a segmentation failure. Declared destinations are added to the generated set deterministically, not left to the model, and are checked by `kimera validate-control --type network-policy`. Nothing is inferred: a destination that is not declared is not permitted.
-
-### Remediation scope
-
-A namespace-wide set constrains every pod, which is more collateral than one exploited workload
-justifies. Feed the findings back instead:
-
-```bash
-kimera -n unguard exploit missing-network-policies --json > findings.json
-kimera -n unguard generate --from-findings findings.json          # targeted scope
-```
-
-Targeted scope emits policies for the findings' source workload only — no default-deny, no policy
-for any other workload — permitting DNS, the dependencies `network_topology` declares for it, and
-its declared external egress. Every observed path is reported first as DENY (denied by the set),
-KEEP (declared, so preserved) or REVIEW (an undeclared in-namespace destination, denied and listed
-for a decision — declare it and regenerate to keep it). A deterministic pass then corrects any
-emitted policy that permits a denied path or severs a declared one, and reports what it changed.
-
-Scope defaults to `targeted` with findings and `namespace` without; `--scope` overrides either way.
-
-## Observability Enrichment
-
-Kimera supports pluggable enrichment from observability platforms via the `EnrichmentProvider` protocol. Dynatrace is the built-in provider:
-
-```bash
-# Enrich remediation context with Dynatrace KSPM + Smartscape data
-kimera generate --type network-policies --enrich dynatrace
-kimera generate --type network-policies --enrich dynatrace --enrich-strategy llm-query
-```
-
-Providers can also answer direct queries, which is how you measure whether a control had the effect it claims rather than feeding an LLM prompt:
-
-```bash
-# Run a query in the provider's own query language
-kimera query 'fetch spans, from: -1h | filter k8s.namespace.name == "unguard" | limit 10'
-kimera query '<query>' --provider dynatrace --json > evidence.json
-```
-
-A provider that refuses the request (HTTP 403) is reported as a denial naming the gateway, and the command exits non-zero — a scope problem is a fact about the token, not an empty result.
-
-The query language stays the provider's own — DQL for Dynatrace — because a common cross-platform query language would be a translation layer that could only ever expose the subset every backend shares.
-
-Adding a new provider: implement `EnrichmentProvider` and/or `QueryProvider` in `src/kimera/container/integrations/<provider>/`. The two are separate protocols, so a provider can support either alone.
-
-## Development
-
-```bash
-git clone https://github.com/dynatrace-oss/kimera
-cd kimera
-uv sync --all-extras
-```
-
-```bash
-uv run pytest                         # test suite with coverage
-uv run ruff format . && uv run ruff check .   # format + lint
-uv run mypy .                         # strict type check
-pre-commit run --all-files            # the CI gate, run locally
-```
-
-## Safety
-
-- All destructive MCP operations default to `dry_run=True`
-- Admission testing uses server-side dry-run (zero persistence)
-- Probe pods have `activeDeadlineSeconds` TTLs
-- Operation journal tracks all changes for reliable `revert`
-- The in-cluster SA's RBAC permissions are deliberately part of the test
-
-## References
-
-- [MITRE ATT&CK for Containers](https://attack.mitre.org/matrices/enterprise/containers/)
-- [CIS Kubernetes Benchmark](https://www.cisecurity.org/benchmark/kubernetes)
-- [Microsoft Kubernetes Threat Matrix](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/)
-- [Model Context Protocol](https://modelcontextprotocol.io/)
+Kubernetes, CNCF project names and Dynatrace are trademarks of their respective owners, used for identification only. No endorsement is implied. [`SOURCES.md`](https://github.com/dynatrace-oss/kimera/blob/main/docs/src/assets/logos/SOURCES.md) records the source and terms of each logo.
