@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-04
+
 ### Added
 
 - Added a dark-themed Astro Starlight documentation site under `docs/`, built and published to GitHub Pages by `.github/workflows/docs.yml`
@@ -260,7 +262,8 @@ tags predate it and are retained as history.
 - Helm templates excluded from `check-yaml` pre-commit hook
 - Upgraded `click` to 8.3.3+ (PYSEC-2026-2132) and `pip` to 26.1.2 (PYSEC-2026-196)
 
-[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/dynatrace-oss/kimera/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/dynatrace-oss/kimera/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/dynatrace-oss/kimera/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/dynatrace-oss/kimera/compare/v0.4.1...v0.4.2
