@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added a dark-themed Astro Starlight documentation site under `docs/`, built and published to GitHub Pages by `.github/workflows/docs.yml`
+
 ## [0.4.4] - 2026-11-27
 
 ### Changed
