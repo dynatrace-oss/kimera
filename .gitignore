@@ -92,3 +92,8 @@ docs/infra/
 run/
 harness/
 queries/
+
+# Docs site
+docs/node_modules/
+docs/dist/
+docs/.astro/
