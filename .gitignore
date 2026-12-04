@@ -86,6 +86,7 @@ coverage.xml
 scripts/*
 !scripts/release.sh
 !scripts/release_selftest.sh
+!scripts/gen_technique_catalog.py
 docs/infra/
 
 # Experiment scaffolding — environment-specific, holds tenant/cluster identifiers
