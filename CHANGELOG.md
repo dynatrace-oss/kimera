@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `scripts/gen_technique_catalog.py`, which writes the README phase table and the docs technique catalog from `registry.yaml`; `--check` fails when either has drifted
 - Added a dark overview diagram of the MCP tools, technique phases, safety controls and outcomes, as `overview.svg` with a PNG export for the README
 - Added security pages for authorized use, the safety model, noise budget, outcomes, defense validation and remediation scope, each claim tied to its source line
+- Added getting-started, guide, reference, troubleshooting and contribution pages; the MCP tools and CLI references cover every tool and command
 
 ## [0.4.4] - 2026-11-27
 
