@@ -79,7 +79,7 @@ Homepage = "https://github.com/dynatrace-oss/kimera"
 Repository = "https://github.com/dynatrace-oss/kimera"
 Issues = "https://github.com/dynatrace-oss/kimera/issues"
 Changelog = "https://github.com/dynatrace-oss/kimera/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/dynatrace-oss/kimera#readme"
+Documentation = "https://dynatrace-oss.github.io/kimera/"
 
 [project.scripts]
 kimera = "kimera.exploit_k8s:main"
