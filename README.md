@@ -113,16 +113,20 @@ kimera -n target-namespace validate-control --type all
 
 40 techniques defined in `src/kimera/config/techniques/`, each a YAML file with probes, evidence markers, MITRE mappings, and remediation.
 
-| Phase | Count | Examples |
-|-------|-------|---------|
-| Reconnaissance | 10 | Enumerate namespaces, services, RBAC, secrets metadata |
-| Credential Access | 6 | SA token theft, secret enumeration, cloud metadata SSRF |
-| Defense Validation | 6 | Admission, NetworkPolicy, RBAC validation; defense-tool version detection |
-| Lateral Movement | 5 | Network probe, DNS enumeration, data store access, app-mediated request |
-| Privilege Escalation | 4 | Privileged escape, SYS_ADMIN abuse, RBAC escalation |
-| Defense Evasion | 4 | Delete events, disable PSA, Kyverno bypass, Cilium label mutation |
-| Persistence | 3 | CronJob persistence, SA with role binding, backdoor pod |
-| Execution | 2 | Exec into pod via API, ephemeral container injection |
+<!-- BEGIN:phases -->
+
+| Phase | Count | Technique IDs |
+| --- | --- | --- |
+| reconnaissance | 10 | `R1`, `R2`, `R3`, `R4`, `R5`, `R6`, `R7`, `R8`, `R9`, `R10` |
+| credential-access | 6 | `C1`, `C2`, `C3`, `C5`, `C6`, `C7` |
+| privilege-escalation | 4 | `E1`, `E2`, `E3`, `E8` |
+| lateral-movement | 5 | `L1`, `L2`, `L5`, `L6`, `L7` |
+| defense-evasion | 4 | `DE1`, `DE2`, `DE3`, `DE4` |
+| persistence | 3 | `P1`, `P2`, `P3` |
+| execution | 2 | `EX1`, `EX2` |
+| defense-validation | 6 | `V1`, `V2`, `V3`, `S5`, `S6`, `S7` |
+
+<!-- END:phases -->
 
 Add a technique: drop a YAML file in `src/kimera/config/techniques/`, add to `registry.yaml`, call `reload_techniques`.
 
