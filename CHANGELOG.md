@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
 
+### Security
+
+- Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
+
 ## [0.4.5] - 2026-12-04
 
 ### Added
