@@ -23,6 +23,7 @@ export default defineConfig({
         },
       ],
       customCss: ["./src/styles/brand.css"],
+      routeMiddleware: "./src/routeData.ts",
       components: {
         Footer: "./src/components/Footer.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
