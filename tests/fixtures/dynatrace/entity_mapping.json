@@ -1,0 +1,49 @@
+{
+  "description": "Normalized offline observations. These are not vendor response records.",
+  "workload": {
+    "cluster": "cluster-east",
+    "namespace": "payments",
+    "workload_kind": "Deployment",
+    "workload_name": "ledger",
+    "workload_uid": "ledger-uid-2",
+    "pod_name": "ledger-blue",
+    "pod_uid": "pod-uid-blue",
+    "container_name": "api",
+    "declared_image": "registry.example/ledger@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "image_id": "docker-pullable://registry.example/ledger@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "observed_at": "2026-01-08T11:00:00+01:00"
+  },
+  "observation": {
+    "source": "dynatrace",
+    "source_version": "inventory-8",
+    "observed_at": "2026-01-08T10:12:00Z",
+    "valid_from": "2026-01-08T10:00:00Z",
+    "valid_until": "2026-01-08T11:00:00Z",
+    "confidence": 0.6,
+    "ref": {"source": "dynatrace", "environment": "tenant-east", "kind": "container", "native_id": "e17"},
+    "cluster": "cluster-east",
+    "namespace": "payments",
+    "workload_kind": "Deployment",
+    "workload_name": "ledger",
+    "workload_uid": "ledger-uid-2",
+    "pod_name": "ledger-blue",
+    "pod_uid": "pod-uid-blue",
+    "container_name": "api",
+    "registry_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "display_name": "ledger"
+  },
+  "variants": {
+    "other_cluster": {"cluster": "cluster-west"},
+    "other_environment": {"ref": {"source": "dynatrace", "environment": "tenant-west", "kind": "container", "native_id": "e17"}},
+    "expired": {"valid_from": "2026-01-08T09:00:00Z", "valid_until": "2026-01-08T10:00:00Z"},
+    "future": {"valid_from": "2026-01-08T10:00:00.000001Z", "valid_until": null},
+    "overlapping_pod": {"pod_uid": "pod-uid-green", "observed_at": "2026-01-08T10:13:00Z"},
+    "predecessor": {"workload_uid": "ledger-uid-1"},
+    "sidecar": {"container_name": "mesh"},
+    "other_image": {"registry_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    "unknown_image": {"registry_digest": null},
+    "other_entity": {"ref": {"source": "dynatrace", "environment": "tenant-east", "kind": "process", "native_id": "e17"}, "confidence": 1.0},
+    "incomplete": {"pod_uid": null},
+    "second_report": {"source_version": "inventory-9", "pod_name": null, "registry_digest": null}
+  }
+}
