@@ -58,20 +58,23 @@ class WorkloadIdentity(BaseModel):
     def registry_digest(self) -> str | None:
         """Return the digest in a pullable runtime reference, or None for a tag or opaque ID."""
         reference = (self.image_id or "").removeprefix("docker-pullable://")
-        first, slash, rest = reference.partition("/")
-        if slash and (
-            first == "localhost" or "." in first or ":" in first or first.lower() != first
-        ):
-            registry = _REGISTRY.fullmatch(first)
-            if not registry:
+        return registry_reference_digest(reference)
+
+
+def registry_reference_digest(reference: str) -> str | None:
+    """Extract a digest from a pullable image reference without a runtime scheme."""
+    first, slash, rest = reference.partition("/")
+    if slash and (first == "localhost" or "." in first or ":" in first or first.lower() != first):
+        registry = _REGISTRY.fullmatch(first)
+        if not registry:
+            return None
+        if ipv6 := registry["ipv6"]:
+            try:
+                IPv6Address(ipv6)
+            except ValueError:
                 return None
-            if ipv6 := registry["ipv6"]:
-                try:
-                    IPv6Address(ipv6)
-                except ValueError:
-                    return None
-            reference = rest
-        match = _REFERENCE.fullmatch(reference)
-        if match and len(match["path"]) <= _MAX_REPOSITORY_PATH:
-            return match["digest"]
-        return None
+        reference = rest
+    match = _REFERENCE.fullmatch(reference)
+    if match and len(match["path"]) <= _MAX_REPOSITORY_PATH:
+        return match["digest"]
+    return None

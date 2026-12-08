@@ -1,0 +1,54 @@
+{
+  "ClusterName": "inventory-west",
+  "Resources": [
+    {
+      "Namespace": "payments",
+      "Kind": "Pod",
+      "Name": "ledger-7d994d86bf-t4d6j",
+      "Metadata": [{
+        "Reference": "inventory.example/payments/ledger:stable",
+        "RepoDigests": ["inventory.example/payments/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]
+      }],
+      "Results": [{
+        "Target": "inventory.example/payments/ledger:stable (alpine 3.20.1)",
+        "Class": "os-pkgs",
+        "Type": "alpine",
+        "Vulnerabilities": [{
+          "VulnerabilityID": "EXAMPLE-001", "PkgName": "example-ledger",
+          "InstalledVersion": "1.0-r0", "FixedVersion": "1.0-r2", "Severity": "HIGH"
+        }]
+      }, {"Target": "Python", "Class": "lang-pkgs", "Type": "python-pkg"}]
+    },
+    {
+      "Namespace": "payments",
+      "Kind": "Pod",
+      "Name": "ledger-7d994d86bf-t4d6j",
+      "Metadata": [{
+        "Reference": "inventory.example/payments/journal@sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }],
+      "Results": [{
+        "Target": "opt/journal/go.mod",
+        "Class": "lang-pkgs",
+        "Type": "gomod",
+        "Vulnerabilities": [{
+          "VulnerabilityID": "EXAMPLE-002", "PkgName": "example.org/journal",
+          "InstalledVersion": "v1.0.0", "Severity": "UNKNOWN"
+        }]
+      }]
+    },
+    {
+      "Kind": "ClusterRole", "Name": "reader", "Metadata": [{}],
+      "Results": [{"Target": "ClusterRole/reader", "Class": "config", "Type": "kubernetes", "MisconfSummary": {"Successes": 1, "Failures": 0}}]
+    },
+    {
+      "Kind": "NodeComponents", "Name": "inventory-node", "Metadata": [{}],
+      "Results": [{
+        "Target": "inventory-node", "Class": "lang-pkgs", "Type": "kubernetes",
+        "Vulnerabilities": [{
+          "VulnerabilityID": "EXAMPLE-NODE", "PkgName": "k8s.io/kubelet",
+          "InstalledVersion": "v1.30.0", "Severity": "MEDIUM"
+        }]
+      }]
+    }
+  ]
+}
