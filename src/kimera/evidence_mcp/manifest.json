@@ -1,0 +1,35 @@
+{
+  "name": "kimera-evidence-mcp",
+  "version": "1.0.0",
+  "transport": "stdio",
+  "protocolVersion": "2026-07-28",
+  "snapshotContract": "multi-provider-assessment: v1",
+  "capabilities": {"tools": {}, "resources": {}},
+  "tools": [
+    {
+      "name": "list-records",
+      "description": "List redacted records in one snapshot collection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "collection": {"type": "string", "enum": ["findings", "evidence", "workloads"]},
+          "cursor": {"type": "string"}
+        },
+        "required": ["collection"],
+        "additionalProperties": false
+      },
+      "annotations": {"readOnlyHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "get-record",
+      "description": "Get one redacted record by its snapshot-local ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {"id": {"type": "string"}},
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "annotations": {"readOnlyHint": true, "openWorldHint": false}
+    }
+  ]
+}
