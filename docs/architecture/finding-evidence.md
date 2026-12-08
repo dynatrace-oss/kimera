@@ -71,3 +71,95 @@ KEV membership and EPSS scores describe the advisory, not the matched container.
 `kev_snapshot` and `epss_snapshot` retain the supplied snapshot references. The Trivy report and
 producer hashes, database timestamp and cutoff remain available with zero rows.
 An empty result does not establish that the inventory is clean.
+
+## Compare independently collected evidence
+
+`assess_multi_provider` accepts any combination of an image report, saved
+[Dynatrace reads](dynatrace-evidence.md) and explicit observations from other sources.
+This example uses the `result` and `cutoff` above. The loader record identifies
+the file it observed. The failed read has no resolved entity.
+
+```pycon
+>>> from datetime import timedelta
+>>> from kimera.container.assessment.multi_provider import (
+...     DynatraceRead,
+...     Observation,
+...     Scope,
+...     assess_multi_provider,
+... )
+>>> from kimera.container.integrations.dynatrace.evidence_provider import (
+...     EvidenceRequest,
+...     EvidenceResult,
+... )
+>>> from kimera.domain.evidence_graph import ProviderRef
+>>> target = ProviderRef(
+...     source="inventory",
+...     environment=ledger.cluster,
+...     kind="pod_container",
+...     native_id=f"{ledger.pod_uid}/{ledger.container_name}",
+... )
+>>> use = Observation(
+...     claim="artifact_use",
+...     subject="/opt/ledger/lib/fee.so",
+...     scope=Scope(target=target),
+...     assertion="PRESENT",
+...     ref=ProviderRef(
+...         source="loader", environment=ledger.cluster, kind="event", native_id="loader-17"
+...     ),
+...     observed_at=cutoff,
+...     valid_from=cutoff,
+...     valid_until=cutoff + timedelta(seconds=1),
+... )
+>>> request = EvidenceRequest(
+...     environment="tenant-east",
+...     family="runtime_events",
+...     start=cutoff - timedelta(minutes=5),
+...     end=cutoff,
+... )
+>>> saved = DynatraceRead(
+...     request=request, result=EvidenceResult(status="denied", reason="http_403"), observed_at=cutoff
+... )
+>>> assessment = assess_multi_provider(as_of=cutoff, image=result, reads=[saved], observations=[use])
+>>> [(o.claim, o.ref.source, o.confidence) for o in assessment.observations]
+[('image_presence', 'trivy', None), ('artifact_use', 'loader', None)]
+>>> assessment.reads[0].coverage, assessment.reads[0].read.result.reason
+('UNAVAILABLE', 'http_403')
+>>> assessment.current_indices, assessment.exploitability
+((1,), 'INCONCLUSIVE')
+
+```
+
+Pass the collector's original `EvidenceRequest`, `EvidenceResult` and timezone-aware
+collection time. For a response with native evidence, `scope` must name the recorded
+entity (`target`) and `bucket`. For `runtime_events`, also give `cluster_uid`,
+`namespace` and `pod_uid`. For `logs` and `traces`, add `container_name`. A saved
+query that disagrees with the family, window, entity, bucket or workload predicate
+raises `ValueError`. A response without a payload has no query to verify.
+
+Each read keeps its status, reason, query metadata and untouched records when
+present. `unmapped_rows` indexes records that support no normalized assertion.
+`observation_indices` locates that read's assertions in `observations`. A complete
+empty read says `NOT_OBSERVED` only for that query and window. Truncation yields
+`PARTIAL` even with no rows. A failed read yields `UNAVAILABLE`.
+
+For [Dynatrace vulnerability events](https://docs.dynatrace.com/docs/semantic-dictionary/model/security-events/vulnerability),
+the assessment keeps the exact `vulnerability.id` as the subject and `event.id` as
+the record reference. A finding must match `dt.source_entity`. An entity state
+report must match `affected_entity.id`; its supplied status fields must agree on
+`OPEN`. Without `event.id`, its reference names `vulnerability.id`. The source
+row and timestamp distinguish snapshots of the same vulnerability. Resolved reports,
+aliases and related CVEs do not establish another open finding. A Kubernetes event must
+identify the queried pod. Both mappings require an event timestamp in the window.
+Logs, spans and problems remain native records. None of these mappings asserts file use.
+
+`freshness` gives each observation's state at `as_of`: `CURRENT`, `EXPIRED`,
+`NOT_YET_VALID`, `NOT_YET_OBSERVED`, `NOT_YET_COLLECTED` or `UNKNOWN`.
+`current_indices` includes known assertions within their half-open validity and
+scope periods. Image findings lack a scan observation time in the
+upstream report. Its inventory cutoff and database timestamp cannot supply one.
+Completed reads describe past windows. Native timestamps retain their source
+precision in the saved records. Python observation times use microseconds.
+A supplied scan with no findings is `AVAILABLE`. This says nothing about workload
+safety or current sensor health. `conflicts` lists the positions of current `PRESENT`
+and `ABSENT` assertions with the same claim, subject and exact scope. A scoped
+`NOT_OBSERVED` does not contradict a positive observation.
