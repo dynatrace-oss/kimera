@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added bounded Dynatrace evidence reads for vulnerability findings, Kubernetes events, problems, logs and trace spans
 - Added `resolve_entity` to match container observations to Dynatrace entities and report ambiguous matches with their supporting records
 - Added `ProviderRegistry` to report available, missing required and missing optional capabilities for an exact provider and environment
 - Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
