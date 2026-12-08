@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added [`read_export`](docs/architecture/tetragon.md) to read local Tetragon JSON events with native process identity and explicit coverage gaps
 - Added [`read_relevancy`](docs/architecture/kubescape.md) to distinguish Kubescape filtered workload matches from image findings and report learning coverage for observed files
+- Added [`read_falco_events`](docs/architecture/falco.md) to read retained Falco alerts by Pod UID and event time and report gaps in file coverage
 - Added [`assess_multi_provider`](docs/architecture/finding-evidence.md#compare-independently-collected-evidence) to compare saved image and provider observations with scoped coverage, validity and conflicting claims
 - Added [`kimera-evidence-mcp`](docs/architecture/evidence-reader.md) to read redacted findings, evidence and workload context from one saved assessment without contacting a provider
 - Added [`RemediationProposal`](docs/architecture/remediation-proposal.md) to compare provider advice for a workload revision and retain its evidence, conflicts, uncertainties and review plans
