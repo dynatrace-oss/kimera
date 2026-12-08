@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added `evaluate_exposure` to report Pod networking, Service selection and container security declarations, with `UNKNOWN` for missing evidence
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 
 ### Fixed
