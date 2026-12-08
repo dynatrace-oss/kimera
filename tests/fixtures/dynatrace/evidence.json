@@ -1,0 +1,26 @@
+{
+  "description": "Synthetic MCP wire responses based on the typed text blocks in platform.json. The server and schema are offline test pins.",
+  "server": {"name": "fixture-dynatrace", "version": "fixture-19"},
+  "bearer": "fixture-token-20",
+  "schema": {"type": "object", "properties": {"dqlQueryString": {"type": "string"}}, "required": ["dqlQueryString"], "additionalProperties": false},
+  "responses": {
+    "native": {"content": [{"type":"text","text":"Query metadata:\n{\"grail\":{\"queryId\":\"q19\"},\"scannedRecords\":12}"},{"type":"text","text":"Query result records:\n[{\"trace.id\":\"001\",\"future\":{\"records\":[],\"errors\":[\"application error\"]}}]"}]},
+    "explicit-empty": {"content":[{"type":"text","text":"Query result records:\n[]"}]},
+    "bare-empty": {"content":[{"type":"text","text":"[]"}]},
+    "malformed-mixed": {"content":[{"type":"text","text":"[]"},{"type":"text","text":"Query result records:\n[3]"}]},
+    "invalid-json": {"content":[{"type":"text","text":"not JSON"}]},
+    "missing-records": {"content":[{"type":"text","text":"Query metadata:\n{\"grail\":{}}"}]},
+    "no-blocks": {"content":[]},
+    "nontext-mixed": {"content":[{"type":"text","text":"[]"},{"type":"image","data":"AA==","mimeType":"image/png"}]},
+    "errors-with-rows": {"content":[{"type":"text","text":"{\"errors\":[{\"code\":\"FAILED\"}],\"records\":[]}"}]},
+    "tool-error": {"isError":true,"content":[{"type":"text","text":"[]"}]},
+    "forbidden": {"isError":true,"content":[{"type":"text","text":"{\"error\":{\"code\":403,\"message\":\"Bearer fixture-token-20\",\"details\":{\"missingScopes\":[\"storage:logs:read\"]}}}"}]},
+    "notice": {"content":[{"type":"text","text":"Query metadata:\n{\"grail\":{\"notifications\":[{\"severity\":\"WARNING\",\"notificationType\":\"RESULT_TRUNCATED\",\"message\":\"Scan limit reached\"}]}}"},{"type":"text","text":"[]"}]},
+    "echoed-bearer": {"content":[{"type":"text","text":"[{\"content\":\"Bearer fixture-token-20\"}]"}]},
+    "mcp-metadata-error": {"_meta":{"errors":[{"code":"UNAVAILABLE"}]},"content":[{"type":"text","text":"[]"}]},
+    "mcp-metadata-truncated": {"_meta":{"isTruncated":true},"content":[{"type":"text","text":"[]"}]},
+    "noncanonical-number": {"content":[{"type":"text","text":"[{\"nonfinite\":1e9999}]"}]},
+    "partial-state": {"content":[{"type":"text","text":"{\"state\":\"PARTIAL\",\"records\":[]}"}]},
+    "extra-error": {"errors":[{"code":"UNAVAILABLE"}],"content":[{"type":"text","text":"[]"}]}
+  }
+}

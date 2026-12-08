@@ -26,6 +26,22 @@ jobs:
     - name: Test with pytest
       run: |
         uv run pytest
+  dynatrace-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+    - uses: astral-sh/setup-uv@v7
+    - name: Install locked dependencies
+      run: uv sync --locked
+    - name: Test the Dynatrace contract without network access
+      run: |
+        sudo unshare --net --setgid="$(id -g)" --setuid="$(id -u)" -- \
+          "$PWD/.venv/bin/python" -m pytest --no-cov tests/test_dynatrace_provider_contract.py
   security:
     runs-on: ubuntu-latest
     steps:

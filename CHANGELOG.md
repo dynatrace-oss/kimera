@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added [`enrich_epss`](docs/architecture/epss.md) for offline daily EPSS scores on Trivy findings, with dated provenance and comparisons within a model version
 - Added [`import_trivy_report`](docs/architecture/trivy-importer.md) for offline Trivy 0.70.0 image and Kubernetes findings with database provenance and digest-based container matches
 - Added `evaluate_exposure` to report Pod networking, Service selection and container security declarations, with `UNKNOWN` for missing evidence
+- Added bounded Dynatrace evidence reads for vulnerability findings, Kubernetes events, problems, logs and trace spans
+- Added `resolve_entity` to match container observations to Dynatrace entities and report ambiguous matches with their supporting records
+- Added `ProviderRegistry` to report available, missing required and missing optional capabilities for an exact provider and environment
+- Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 
 ### Fixed
