@@ -70,8 +70,12 @@ mcp-server = [
 litellm = [
     "litellm>=1.100.0,<1.112.0",
 ]
+kev = [
+    "jsonschema>=4.26.0,<5",
+    "rfc3339-validator>=0.1.4,<1",
+]
 all = [
-    "kimera[llm,mcp-server,litellm]",
+    "kimera[llm,mcp-server,litellm,kev]",
 ]
 
 [project.urls]
@@ -94,6 +98,7 @@ dev = [
     "pre-commit>=4.6.1",
     "pip-audit>=2.10.1",
     "pip>=26.2",
+    "types-jsonschema",
     "types-pyyaml>=6.0.12.20260906",
     # The suite covers the optional integrations, so a dev install carries them.
     "kimera[all]",
