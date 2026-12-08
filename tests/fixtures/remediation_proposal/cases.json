@@ -1,0 +1,403 @@
+{
+  "proposal": {
+    "as_of": "2026-10-28T08:30:00Z",
+    "created_at": "2026-10-28T08:12:00Z",
+    "expires_at": "2026-10-29T08:00:00Z",
+    "revision": {
+      "cluster": "cluster-east",
+      "workload_uid": "workload-91",
+      "rollout_revision": "17"
+    },
+    "finding": {
+      "source": "catalog",
+      "environment": "advisories",
+      "kind": "advisory",
+      "native_id": "ADV-42"
+    },
+    "change": {
+      "kind": "dependency",
+      "subject": "ledger-parser",
+      "desired_state": "Version 3.2"
+    },
+    "expected_benefit": "Remove the affected dependency version.",
+    "reliability_impact": "Parser behavior may differ on old files.",
+    "performance_impact": "Parsing latency needs measurement.",
+    "confidence": null,
+    "prerequisites": [
+      "Compatibility results for the stored file formats"
+    ],
+    "owner": "Ledger maintainers",
+    "rollback_plan": "Restore the prior reviewed dependency version.",
+    "verification_plan": "Compare parse results and latency with the baseline.",
+    "finding_subject": "ADV-42"
+  },
+  "recommendations": {
+    "dynatrace": {
+      "source": "dynatrace",
+      "environment": "tenant-east",
+      "source_version": "catalog-7",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "expires_at": "2026-10-29T08:00:00Z",
+      "confidence": null,
+      "change": {
+        "kind": "dependency",
+        "subject": "ledger-parser",
+        "desired_state": "Version 3.2"
+      },
+      "target": {
+        "node_id": "inventory-27",
+        "kind": "workload",
+        "ref": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "workload": {
+          "cluster": "cluster-east",
+          "workload_uid": "workload-91",
+          "rollout_revision": "17"
+        },
+        "source": "inventory",
+        "source_version": "2",
+        "observed_at": "2026-10-28T08:12:00Z",
+        "valid_from": "2026-10-28T08:00:00Z",
+        "valid_until": "2026-10-29T08:00:00Z",
+        "confidence": 1
+      },
+      "extension": {
+        "fix": {
+          "source": "dynatrace",
+          "environment": "tenant-east",
+          "kind": "advisory_fix",
+          "native_id": "fix-12"
+        },
+        "security_advisor": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "advisor",
+            "native_id": "advisor-22"
+          }
+        ],
+        "topology": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "edge",
+            "native_id": "service-to-workload"
+          }
+        ],
+        "problems": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "problem",
+            "native_id": "problem-8"
+          }
+        ],
+        "traces": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "span",
+            "native_id": "trace-43"
+          }
+        ],
+        "entities": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "entity",
+            "native_id": "entity-5"
+          }
+        ]
+      },
+      "evidence": [
+        0
+      ],
+      "finding": {
+        "source": "catalog",
+        "environment": "advisories",
+        "kind": "advisory",
+        "native_id": "ADV-42"
+      }
+    },
+    "osv": {
+      "source": "osv",
+      "environment": "snapshot-2",
+      "source_version": "snapshot-2",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "expires_at": "2026-10-29T08:00:00Z",
+      "confidence": 0,
+      "change": {
+        "kind": "dependency",
+        "subject": "ledger-parser",
+        "desired_state": "Version 3.2"
+      },
+      "target": {
+        "node_id": "inventory-27",
+        "kind": "workload",
+        "ref": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "workload": {
+          "cluster": "cluster-east",
+          "workload_uid": "workload-91",
+          "rollout_revision": "17"
+        },
+        "source": "inventory",
+        "source_version": "2",
+        "observed_at": "2026-10-28T08:12:00Z",
+        "valid_from": "2026-10-28T08:00:00Z",
+        "valid_until": "2026-10-29T08:00:00Z",
+        "confidence": 1
+      },
+      "extension": {
+        "fix": {
+          "source": "osv",
+          "environment": "snapshot-2",
+          "kind": "advisory_fix",
+          "native_id": "advice-39"
+        }
+      },
+      "evidence": [
+        1
+      ],
+      "finding": {
+        "source": "catalog",
+        "environment": "advisories",
+        "kind": "advisory",
+        "native_id": "ADV-42"
+      }
+    },
+    "alternative": {
+      "source": "osv",
+      "environment": "snapshot-2",
+      "source_version": "snapshot-2",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "expires_at": "2026-10-29T08:00:00Z",
+      "confidence": 0,
+      "change": {
+        "kind": "dependency",
+        "subject": "ledger-parser",
+        "desired_state": "Version 2.9 LTS"
+      },
+      "target": {
+        "node_id": "inventory-27",
+        "kind": "workload",
+        "ref": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "workload": {
+          "cluster": "cluster-east",
+          "workload_uid": "workload-91",
+          "rollout_revision": "17"
+        },
+        "source": "inventory",
+        "source_version": "2",
+        "observed_at": "2026-10-28T08:12:00Z",
+        "valid_from": "2026-10-28T08:00:00Z",
+        "valid_until": "2026-10-29T08:00:00Z",
+        "confidence": 1
+      },
+      "extension": {
+        "fix": {
+          "source": "osv",
+          "environment": "snapshot-2",
+          "kind": "advisory_fix",
+          "native_id": "advice-39"
+        }
+      },
+      "evidence": [
+        1
+      ],
+      "finding": {
+        "source": "catalog",
+        "environment": "advisories",
+        "kind": "advisory",
+        "native_id": "ADV-42"
+      }
+    },
+    "expired": {
+      "source": "dynatrace",
+      "environment": "tenant-east",
+      "source_version": "catalog-7",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "expires_at": "2026-10-28T08:30:00Z",
+      "confidence": null,
+      "change": {
+        "kind": "dependency",
+        "subject": "ledger-parser",
+        "desired_state": "Version 3.2"
+      },
+      "target": {
+        "node_id": "inventory-27",
+        "kind": "workload",
+        "ref": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "workload": {
+          "cluster": "cluster-east",
+          "workload_uid": "workload-91",
+          "rollout_revision": "17"
+        },
+        "source": "inventory",
+        "source_version": "2",
+        "observed_at": "2026-10-28T08:12:00Z",
+        "valid_from": "2026-10-28T08:00:00Z",
+        "valid_until": "2026-10-29T08:00:00Z",
+        "confidence": 1
+      },
+      "extension": {
+        "fix": {
+          "source": "dynatrace",
+          "environment": "tenant-east",
+          "kind": "advisory_fix",
+          "native_id": "fix-12"
+        },
+        "security_advisor": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "advisor",
+            "native_id": "advisor-22"
+          }
+        ],
+        "topology": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "edge",
+            "native_id": "service-to-workload"
+          }
+        ],
+        "problems": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "problem",
+            "native_id": "problem-8"
+          }
+        ],
+        "traces": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "span",
+            "native_id": "trace-43"
+          }
+        ],
+        "entities": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "entity",
+            "native_id": "entity-5"
+          }
+        ]
+      },
+      "evidence": [
+        0
+      ],
+      "finding": {
+        "source": "catalog",
+        "environment": "advisories",
+        "kind": "advisory",
+        "native_id": "ADV-42"
+      }
+    },
+    "context": {
+      "source": "dynatrace",
+      "environment": "tenant-east",
+      "source_version": null,
+      "observed_at": "2026-10-28T08:12:00Z",
+      "expires_at": "2026-10-29T08:00:00Z",
+      "confidence": null,
+      "change": {
+        "kind": "dependency",
+        "subject": "ledger-parser",
+        "desired_state": "Version 3.2"
+      },
+      "target": {
+        "node_id": "inventory-27",
+        "kind": "workload",
+        "ref": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "workload": {
+          "cluster": "cluster-east",
+          "workload_uid": "workload-91",
+          "rollout_revision": "17"
+        },
+        "source": "inventory",
+        "source_version": "2",
+        "observed_at": "2026-10-28T08:12:00Z",
+        "valid_from": "2026-10-28T08:00:00Z",
+        "valid_until": "2026-10-29T08:00:00Z",
+        "confidence": 1
+      },
+      "extension": {
+        "topology": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "edge",
+            "native_id": "service-to-workload"
+          }
+        ],
+        "traces": [
+          {
+            "source": "dynatrace",
+            "environment": "tenant-east",
+            "kind": "span",
+            "native_id": "trace-43"
+          }
+        ]
+      },
+      "evidence": [
+        2
+      ],
+      "finding": {
+        "source": "catalog",
+        "environment": "advisories",
+        "kind": "advisory",
+        "native_id": "ADV-42"
+      }
+    }
+  },
+  "cases": {
+    "agreeing": [
+      "dynatrace",
+      "osv"
+    ],
+    "conflicting": [
+      "dynatrace",
+      "alternative"
+    ],
+    "stale": [
+      "expired"
+    ],
+    "incomplete": [
+      "context"
+    ]
+  },
+  "assessment": "assessment-v1.json",
+  "assessment_producer": {
+    "entry_point": "kimera.container.assessment.multi_provider.assess_multi_provider",
+    "revision": "b28424c285ca4815c71305a42df1ef29261700ed",
+    "sha256": "a9b447406d2764ea1a5d83b2e188c982c0729a49bd37b5b117d9cc26b96c2816"
+  }
+}

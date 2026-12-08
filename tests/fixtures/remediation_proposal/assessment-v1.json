@@ -1,0 +1,198 @@
+{
+  "as_of": "2026-10-28T08:30:00Z",
+  "image": null,
+  "reads": [],
+  "observations": [
+    {
+      "claim": "vulnerability_finding",
+      "subject": "ADV-42",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "bucket": "ledger_evidence",
+        "cluster_uid": "cluster-east",
+        "namespace": "payments",
+        "pod_uid": null,
+        "container_name": "ledger",
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-29T08:00:00Z"
+      },
+      "ref": {
+        "source": "dynatrace",
+        "environment": "tenant-east",
+        "kind": "event",
+        "native_id": "finding-7"
+      },
+      "assertion": "PRESENT",
+      "coverage": "COMPLETE",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:00:00Z",
+      "valid_until": null,
+      "confidence": null
+    },
+    {
+      "claim": "vulnerability_finding",
+      "subject": "ADV-42",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "bucket": "ledger_evidence",
+        "cluster_uid": "cluster-east",
+        "namespace": "payments",
+        "pod_uid": null,
+        "container_name": "ledger",
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-29T08:00:00Z"
+      },
+      "ref": {
+        "source": "osv",
+        "environment": "snapshot-2",
+        "kind": "advisory",
+        "native_id": "row-9"
+      },
+      "assertion": "PRESENT",
+      "coverage": "COMPLETE",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:00:00Z",
+      "valid_until": null,
+      "confidence": 0.0
+    },
+    {
+      "claim": "trace",
+      "subject": "ADV-42",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "bucket": "ledger_evidence",
+        "cluster_uid": "cluster-east",
+        "namespace": "payments",
+        "pod_uid": null,
+        "container_name": "ledger",
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-29T08:00:00Z"
+      },
+      "ref": {
+        "source": "dynatrace",
+        "environment": "tenant-east",
+        "kind": "trace",
+        "native_id": "span-3"
+      },
+      "assertion": "PRESENT",
+      "coverage": "COMPLETE",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:00:00Z",
+      "valid_until": null,
+      "confidence": 1.0
+    },
+    {
+      "claim": "component_finding",
+      "subject": "ADV-42",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "bucket": "ledger_evidence",
+        "cluster_uid": "cluster-east",
+        "namespace": "payments",
+        "pod_uid": null,
+        "container_name": "ledger",
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-29T08:00:00Z"
+      },
+      "ref": {
+        "source": "inventory",
+        "environment": "east",
+        "kind": "package",
+        "native_id": "instance-2"
+      },
+      "assertion": "PRESENT",
+      "coverage": "COMPLETE",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:00:00Z",
+      "valid_until": null,
+      "confidence": 1.0
+    },
+    {
+      "claim": "component_finding",
+      "subject": "ADV-42",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "east",
+          "kind": "workload",
+          "native_id": "ledger"
+        },
+        "bucket": "ledger_evidence",
+        "cluster_uid": "cluster-east",
+        "namespace": "payments",
+        "pod_uid": null,
+        "container_name": "ledger",
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-29T08:00:00Z"
+      },
+      "ref": {
+        "source": "osv",
+        "environment": "snapshot-2",
+        "kind": "advisory",
+        "native_id": "row-15"
+      },
+      "assertion": "ABSENT",
+      "coverage": "COMPLETE",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:00:00Z",
+      "valid_until": null,
+      "confidence": 0.0
+    }
+  ],
+  "freshness": [
+    "CURRENT",
+    "CURRENT",
+    "CURRENT",
+    "CURRENT",
+    "CURRENT"
+  ],
+  "current_indices": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "conflicts": [
+    {
+      "present": [
+        3
+      ],
+      "absent": [
+        4
+      ]
+    }
+  ],
+  "availability": "AVAILABLE",
+  "exploitability": "INCONCLUSIVE"
+}
