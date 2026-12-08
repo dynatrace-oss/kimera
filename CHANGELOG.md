@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added [`assess_findings`](docs/architecture/finding-evidence.md) to explain Trivy image findings with matched container observations, supplied declarations, KEV membership and optional EPSS scores
 - Added [`join_workload_findings`](docs/architecture/trivy-importer.md#join-observations-at-a-cutoff) to report registry digest matches and the latest observation time in each finding's scope at a specified cutoff
 - Added [`enrich_kev`](docs/architecture/kev.md) in `kimera[kev]` and `kimera[all]` to check Trivy findings against a cached CISA catalog and retain its provenance
 - Added [`enrich_epss`](docs/architecture/epss.md) for offline daily EPSS scores on Trivy findings, with dated provenance and comparisons within a model version
