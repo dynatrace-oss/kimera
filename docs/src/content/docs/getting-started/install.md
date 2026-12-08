@@ -22,6 +22,7 @@ The base package is small; most features live behind extras:
 - `llm` — remediation and exploit generation through the Anthropic SDK.
 - `litellm` — a proxied model backend for non-Anthropic models.
 - `mcp-server` — the MCP server entry point, `kimera-mcp`.
+- `kev` — a Python API for checking imported Trivy findings against a cached CISA Known Exploited Vulnerabilities catalog. Install it in a project with `uv add 'kimera[kev]'`. No cluster is needed.
 - `all` — every extra above.
 
 List more than one in the brackets, for example `uv tool install 'kimera[llm,mcp-server]'`.

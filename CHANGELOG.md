@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added [`enrich_kev`](docs/architecture/kev.md) in `kimera[kev]` and `kimera[all]` to check Trivy findings against a cached CISA catalog and retain its provenance
 - Added [`import_trivy_report`](docs/architecture/trivy-importer.md) for offline Trivy 0.70.0 image and Kubernetes findings with database provenance and digest-based container matches
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 
