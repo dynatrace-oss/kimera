@@ -247,7 +247,7 @@ class TargetedQueryStrategy(DtDataStrategy):
 
         lines = [
             "fetch security.events, from:-7d",
-            '| filter dt.system.bucket == "default_securityevents_builtin"',
+            '| filter dt.openpipeline.source == "built-in-security-events"',
             '| filter event.type == "COMPLIANCE_FINDING"',
         ]
         if cluster_name:
@@ -614,7 +614,7 @@ def _build_davis_requests(
     """
     ref = _load_dql_reference()
     kspm_rules = ref["syntax_rules"]["kspm"]
-    bucket_filter = kspm_rules["required_filters"][0]
+    source_filter = kspm_rules["required_filters"][0]
     status_filter = kspm_rules["required_filters"][2]
 
     cluster_hint = f", k8s.cluster.name == '{cluster_name}'" if cluster_name else ""
@@ -632,7 +632,7 @@ def _build_davis_requests(
     kspm_request = (
         "kspm",
         f"Query {kspm_rules['data_source']} for FAILED compliance findings "
-        f"({status_filter}) with {bucket_filter}{rule_hint}{cluster_hint}, "
+        f"({status_filter}) with {source_filter}{rule_hint}{cluster_hint}, "
         f"k8s.namespace.name == '{namespace}'. "
         f"Group by compliance.result.object.name and compliance.rule.title.",
     )

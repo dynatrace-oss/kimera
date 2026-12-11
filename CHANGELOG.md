@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
+- Fixed KSPM queries returning no findings on Dynatrace 1.353 and later; they now filter on `dt.openpipeline.source == "built-in-security-events"` instead of the retired `default_securityevents_builtin` bucket
 
 ### Security
 
