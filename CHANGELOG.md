@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-11
+
+### Changed
+
+- Bumped `anthropic` from 2.13.0 to 2.18.0
+- Bumped `litellm` from 1.110.3 to 1.112.3 and raised the `litellm` extra cap to below 1.113.0
+
 ### Fixed
 
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
@@ -271,7 +278,8 @@ tags predate it and are retained as history.
 - Helm templates excluded from `check-yaml` pre-commit hook
 - Upgraded `click` to 8.3.3+ (PYSEC-2026-2132) and `pip` to 26.1.2 (PYSEC-2026-196)
 
-[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/dynatrace-oss/kimera/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/dynatrace-oss/kimera/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/dynatrace-oss/kimera/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/dynatrace-oss/kimera/compare/v0.4.2...v0.4.3
