@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added [`ProviderBinding` and `EvidenceBundle`](docs/architecture/evidence-api.md) as namespaced passive evidence projections with bounded structural schemas and `/status`
 - Added [`read_export`](docs/architecture/tetragon.md) to read local Tetragon JSON events with native process identity and explicit coverage gaps
 - Added [`read_relevancy`](docs/architecture/kubescape.md) to distinguish Kubescape filtered workload matches from image findings and report learning coverage for observed files
 - Added [`read_falco_events`](docs/architecture/falco.md) to read retained Falco alerts by Pod UID and event time and report gaps in file coverage
