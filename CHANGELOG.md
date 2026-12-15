@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Restricted CLI `assess` and MCP `assess_target` to one read-only assessment per request in a namespace with a valid Kubernetes name
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 
 ## [0.4.5] - 2026-12-04

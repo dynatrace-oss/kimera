@@ -24,6 +24,7 @@ from ..application.config.schemas import ToolkitConfig
 from ..container.core.k8s_client import K8sClient
 from ..container.core.k8s_meta import meta_name
 from ..container.core.logger import SecurityLogger, setup_logger
+from ..core import policy
 from ..resources import config_dir
 
 REGISTRY: ExploitRegistry = ExploitRegistry()
@@ -106,6 +107,11 @@ def cli(
     ctx.ensure_object(dict)
 
     config = _load_config(namespace, profile, debug, dry_run, verbose)
+    if ctx.invoked_subcommand == "assess":
+        decision = policy.decide(policy.assessment_request(config.namespace))
+        if not decision.allowed:
+            raise click.ClickException(decision.reason)
+
     logger = SecurityLogger(setup_logger("k8s_security", debug=config.debug))
 
     try:

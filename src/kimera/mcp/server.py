@@ -31,8 +31,10 @@ from typing import Any, Literal
 
 import click
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from ..container.core.k8s_client import K8sClient
+from ..core import policy
 from ..core.assessor import assess_namespace
 from ..core.enumerator import enumerate_targets
 from ..core.findings import AssessmentReport, TechniqueResult
@@ -116,7 +118,8 @@ def assess_target(
 ) -> dict[str, Any]:
     """Scan a namespace for workload security misconfigurations.
 
-    Non-destructive. Checks all deployments against CIS Kubernetes Benchmark
+    The local policy permits one read-only namespace assessment per request.
+    Checks all deployments against CIS Kubernetes Benchmark
     controls: privileged containers, dangerous capabilities, host namespaces,
     missing resource limits, root execution, writable filesystems, and more.
 
@@ -125,8 +128,11 @@ def assess_target(
 
     Args:
         namespace: Kubernetes namespace to scan.
-        kubeconfig: Path to kubeconfig file (optional, uses default if omitted).
+        kubeconfig: Accepted for compatibility. The client uses ambient credentials.
     """
+    decision = policy.decide(policy.assessment_request(namespace))
+    if not decision.allowed:
+        raise ToolError(decision.reason)
     k8s = _get_k8s(namespace, kubeconfig)
     report: AssessmentReport = assess_namespace(k8s)
     data: dict[str, Any] = report.model_dump()
