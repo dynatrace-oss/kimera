@@ -1,0 +1,12 @@
+apiVersion: evidence.kimera.dev/v1alpha1
+kind: ProviderBinding
+metadata:
+  name: example-provider
+  namespace: default
+spec:
+  owner: security-team-a
+  provider: example-provider
+  source: example-provider-production
+  manifest:
+    ref: signed-manifest://example-provider/bindings/production
+    digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
