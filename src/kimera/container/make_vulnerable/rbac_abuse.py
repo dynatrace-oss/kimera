@@ -24,7 +24,13 @@ from typing import Any, cast
 from kubernetes.client import V1ClusterRole, V1Role, V1RoleBinding
 
 from ...domain.models import ExploitResult
-from ..core.journal import clear_operation, record_operation
+from ..core.journal import (
+    cleanup_matching,
+    mark_manual_recovery,
+    record_applied,
+    record_failed,
+    record_intent,
+)
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console
 from .base import BaseExploit
@@ -166,6 +172,14 @@ class RBACExploit(BaseExploit):
             )
             return True
 
+        operation_id = record_intent(
+            "make_vulnerable",
+            self.vulnerability_type,
+            self.service,
+            namespace,
+            target_uid=self._deployment_uid(),
+        )
+
         # Create resources
         self.k8s.create_service_account(sa_body, namespace)
         self._created_resources.append(f"sa/{_SA_NAME}")
@@ -192,10 +206,11 @@ class RBACExploit(BaseExploit):
         # Patch deployment to use the overpermissive SA
         patches = self.get_vulnerable_patch()
         if self.k8s.patch_deployment(self.service, patches, dry_run=False):
+            record_applied(operation_id, "patched")
             self.logger.success(f"Patched {self.service} to use SA {_SA_NAME}")
-            record_operation("make_vulnerable", self.vulnerability_type, self.service, namespace)
             return True
 
+        record_failed(operation_id, "patch failed")
         return False
 
     def check_vulnerability(self) -> bool:
@@ -272,6 +287,16 @@ class RBACExploit(BaseExploit):
             )
             return True
 
+        operation = self._matching_pending()
+        if operation is not None and operation.target_uid:
+            current_uid = self._deployment_uid()
+            if current_uid is not None and current_uid != operation.target_uid:
+                self.logger.warning(
+                    f"{self.service} was recreated since the mutation; refusing rollback."
+                )
+                mark_manual_recovery(operation.run_id)
+                return False
+
         # Rollback deployment first
         self.k8s.rollback_deployment(self.service)
 
@@ -290,6 +315,6 @@ class RBACExploit(BaseExploit):
 
         self.k8s.delete_service_account(_SA_NAME, namespace)
 
-        clear_operation(self.vulnerability_type, self.service, namespace)
+        cleanup_matching(self.vulnerability_type, self.service, namespace)
         self.logger.success("RBAC exploit reverted")
         return True

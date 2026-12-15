@@ -25,9 +25,11 @@ from kubernetes.client import (
     V1ClusterRole,
     V1ClusterRoleBinding,
     V1DaemonSet,
+    V1DeleteOptions,
     V1Deployment,
     V1NetworkPolicy,
     V1Pod,
+    V1Preconditions,
     V1ServiceAccount,
 )
 from kubernetes.client.rest import ApiException
@@ -39,6 +41,15 @@ from kimera.container.core.exceptions import K8sError, PermissionDeniedError
 
 from .k8s_meta import meta_name
 from .logger import SecurityLogger, setup_logger
+
+
+def _delete_options(uid: str | None, resource_version: str | None) -> V1DeleteOptions | None:
+    """Build delete preconditions when a UID or resourceVersion is supplied."""
+    if uid is None and resource_version is None:
+        return None
+    return V1DeleteOptions(
+        preconditions=V1Preconditions(uid=uid, resource_version=resource_version)
+    )
 
 
 class K8sClient:
@@ -347,11 +358,22 @@ class K8sClient:
             self.logger.error(f"Failed to create NetworkPolicy {name}: {e}")
             return False
 
-    def delete_network_policy(self, name: str, namespace: str | None = None) -> bool:
-        """Delete a network policy by name."""
+    def delete_network_policy(
+        self,
+        name: str,
+        namespace: str | None = None,
+        *,
+        uid: str | None = None,
+        resource_version: str | None = None,
+    ) -> bool:
+        """Delete a network policy, optionally guarded by a UID/resourceVersion precondition."""
         ns = namespace or self.namespace
         try:
-            self.networking_v1.delete_namespaced_network_policy(name=name, namespace=ns)
+            self.networking_v1.delete_namespaced_network_policy(
+                name=name,
+                namespace=ns,
+                body=_delete_options(uid, resource_version),
+            )
             self.logger.success(f"Deleted NetworkPolicy {name} from {ns}")
             return True
         except ApiException as e:
@@ -465,11 +487,22 @@ class K8sClient:
             self.logger.error(f"Failed to create ServiceAccount {name}: {e}")
             return False
 
-    def delete_service_account(self, name: str, namespace: str | None = None) -> bool:
-        """Delete a ServiceAccount by name."""
+    def delete_service_account(
+        self,
+        name: str,
+        namespace: str | None = None,
+        *,
+        uid: str | None = None,
+        resource_version: str | None = None,
+    ) -> bool:
+        """Delete a ServiceAccount, optionally guarded by a UID/resourceVersion precondition."""
         ns = namespace or self.namespace
         try:
-            self.v1.delete_namespaced_service_account(name=name, namespace=ns)
+            self.v1.delete_namespaced_service_account(
+                name=name,
+                namespace=ns,
+                body=_delete_options(uid, resource_version),
+            )
             self.logger.success(f"Deleted ServiceAccount {name} from {ns}")
             return True
         except ApiException as e:

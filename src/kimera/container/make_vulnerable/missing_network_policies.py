@@ -15,7 +15,7 @@
 from typing import Any
 
 from ...domain.models import EvidenceMarker, ExploitResult, SecurityTest
-from ..core.journal import clear_operation, record_operation
+from ..core.journal import cleanup_matching, record_applied, record_failed, record_intent
 from ..core.k8s_meta import meta_name
 from ..core.logger import console
 from .base import BaseExploit
@@ -84,25 +84,46 @@ class MissingNetworkPoliciesExploit(BaseExploit):
         """Remove toolkit-managed network policies, restoring the flat network."""
         self.logger.info(f"Removing toolkit-managed NetworkPolicies from {self.k8s.namespace}...")
         policies = self.k8s.list_network_policies(self.k8s.namespace)
-        removed = 0
+        toolkit = [
+            policy
+            for policy in policies
+            if ((policy.metadata.labels if policy.metadata else None) or {}).get(TOOLKIT_LABEL)
+            == TOOLKIT_LABEL_VALUE
+        ]
 
-        for policy in policies:
-            labels = (policy.metadata.labels if policy.metadata else None) or {}
-            if labels.get(TOOLKIT_LABEL) == TOOLKIT_LABEL_VALUE:
-                name = meta_name(policy.metadata)
-                if dry_run:
-                    self.logger.info(f"DRY RUN: Would delete NetworkPolicy {name}")
-                else:
-                    self.k8s.delete_network_policy(name, self.k8s.namespace)
-                removed += 1
-
-        if removed == 0:
+        if not toolkit:
             self.logger.info("No toolkit-managed NetworkPolicies found to remove")
-        elif not dry_run:
-            self.logger.success(f"Removed {removed} NetworkPolicies — flat network restored")
-            record_operation(
-                "make_vulnerable", self.vulnerability_type, self.service, self.k8s.namespace
+            return True
+
+        for policy in toolkit:
+            name = meta_name(policy.metadata)
+            if dry_run:
+                self.logger.info(f"DRY RUN: Would delete NetworkPolicy {name}")
+                continue
+            metadata = policy.metadata
+            uid = metadata.uid if metadata else None
+            resource_version = metadata.resource_version if metadata else None
+            if not isinstance(uid, str):
+                uid = None
+            if not isinstance(resource_version, str):
+                resource_version = None
+            operation_id = record_intent(
+                "make_vulnerable",
+                self.vulnerability_type,
+                self.service,
+                self.k8s.namespace,
+                target_uid=uid,
+                resource_version=resource_version,
             )
+            if self.k8s.delete_network_policy(
+                name, self.k8s.namespace, uid=uid, resource_version=resource_version
+            ):
+                record_applied(operation_id, "deleted")
+            else:
+                record_failed(operation_id, "delete conflict")
+
+        if not dry_run:
+            self.logger.success(f"Removed {len(toolkit)} NetworkPolicies — flat network restored")
         return True
 
     def make_secure(self, dry_run: bool = False) -> bool:
@@ -120,7 +141,7 @@ class MissingNetworkPoliciesExploit(BaseExploit):
         """Remove toolkit-managed network policies (alias for make_vulnerable)."""
         result = self.make_vulnerable(dry_run=dry_run)
         if result and not dry_run:
-            clear_operation(self.vulnerability_type, self.service, self.k8s.namespace)
+            cleanup_matching(self.vulnerability_type, self.service, self.k8s.namespace)
         return result
 
     # -- Demonstration -----------------------------------------------------------

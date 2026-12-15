@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `ProviderRegistry` to report available, missing required and missing optional capabilities for an exact provider and environment
 - Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
+- Added a versioned operation journal with run and operation identity, atomic writes and crash reconciliation, plus a [migration contract](docs/architecture/journal-migration.md) to ValidationRun receipts
 
 ### Fixed
 
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Restricted CLI `assess` and MCP `assess_target` to one read-only assessment per request in a namespace with a valid Kubernetes name
 - Restricted every CLI and MCP mutation path to the closed local admission policy, denying malformed or unknown operations before any cluster write
+- Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 
 ## [0.4.5] - 2026-12-04

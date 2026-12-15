@@ -12,15 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from collections.abc import Callable
+
 import click
 
 from ..container.assessment.scanner import SecurityScanner
-from ..container.core.journal import clear_all, pending_operations, record_operation
+from ..container.core.journal import (
+    cleanup_matching,
+    pending_operations,
+    reconcile,
+    record_applied,
+    record_failed,
+    record_intent,
+)
 from ..container.core.k8s_client import K8sClient
 from ..container.core.k8s_meta import meta_name
 from ..container.core.logger import SecurityLogger, console
 from ..container.resource_applier import ResourceApplier
 from ..core import policy
+from ..domain.journal import OperationRecord
 from . import EXPLOIT_FAMILY, EXPLOITS, REGISTRY, _require_mutation, _resolve_services
 
 
@@ -59,13 +69,14 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
 
     logger.info(f"Reverting {len(ops)} recorded operation(s)...")
 
+    reconcile(_observer(k8s))
+
     counts: dict[str, int] = {}
     for op in ops:
-        action = op.get("action", "make_vulnerable")
         family = (
             policy.MUTATE_NETWORK_POLICY
-            if action == "apply"
-            else EXPLOIT_FAMILY.get(op["exploit_type"])
+            if op.action == "apply"
+            else EXPLOIT_FAMILY.get(op.exploit_type)
         )
         if family is not None:
             counts[family] = counts.get(family, 0) + 1
@@ -75,26 +86,23 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
 
     seen: set[tuple[str, str]] = set()
     for op in ops:
-        key = (op["exploit_type"], op["service"])
+        key = (op.exploit_type, op.service)
         if key in seen:
             continue
         seen.add(key)
 
-        action = op.get("action", "make_vulnerable")
-        et = op["exploit_type"]
-        svc = op["service"]
-
-        if action == "apply":
+        if op.action == "apply":
             _revert_applied_resources(k8s, logger, config.namespace, config.dry_run)
-        elif et in REGISTRY:
-            entry = REGISTRY[et]
-            exploit_instance = entry.cls(k8s, svc, logger)
+            if not config.dry_run:
+                cleanup_matching(op.exploit_type, op.service, config.namespace)
+        elif op.exploit_type in REGISTRY:
+            entry = REGISTRY[op.exploit_type]
+            exploit_instance = entry.cls(k8s, op.service, logger)
             exploit_instance.revert(dry_run=config.dry_run)
         else:
-            logger.warning(f"Unknown exploit type in journal: {et}")
+            logger.warning(f"Unknown exploit type in journal: {op.exploit_type}")
 
     if not config.dry_run:
-        clear_all()
         logger.success("All operations reverted")
 
 
@@ -180,10 +188,18 @@ def apply_resources(ctx: click.Context, file: str) -> None:
     applier = ResourceApplier(k8s, logger)
     if not config.dry_run:
         _require_mutation(policy.MUTATE_NETWORK_POLICY, config.namespace, 1)
+    operation_id = (
+        record_intent("apply", "applied-resources", str(file), config.namespace)
+        if not config.dry_run
+        else None
+    )
     applied, _ = applier.apply_from_file(file, config.namespace, dry_run=config.dry_run)
 
-    if applied > 0 and not config.dry_run:
-        record_operation("apply", "applied-resources", str(file), config.namespace)
+    if operation_id is not None:
+        if applied > 0:
+            record_applied(operation_id, "applied")
+        else:
+            record_failed(operation_id, "no resources applied")
 
 
 def _revert_applied_resources(
@@ -210,3 +226,23 @@ def _revert_applied_resources(
         logger.info("No toolkit-managed resources found to remove")
     elif not dry_run:
         logger.success(f"Removed {removed} toolkit-managed resources")
+
+
+def _observer(k8s: K8sClient) -> Callable[[OperationRecord], bool]:
+    """Observe whether a recorded operation's change is present in the cluster."""
+    from ..container.resource_applier import TOOLKIT_LABEL, TOOLKIT_LABEL_VALUE
+
+    def present(operation: OperationRecord) -> bool:
+        if operation.action == "apply":
+            policies = k8s.list_network_policies(operation.namespace)
+            return any(
+                ((policy.metadata.labels if policy.metadata else None) or {}).get(TOOLKIT_LABEL)
+                == TOOLKIT_LABEL_VALUE
+                for policy in policies
+            )
+        entry = REGISTRY.get(operation.exploit_type)
+        if entry is None:
+            return False
+        return bool(entry.cls(k8s, operation.service).check_vulnerability())
+
+    return present

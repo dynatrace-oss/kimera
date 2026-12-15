@@ -22,7 +22,7 @@ from ..container.core.exceptions import (
     ProviderError,
     ProviderNotConfiguredError,
 )
-from ..container.core.journal import record_operation
+from ..container.core.journal import record_applied, record_failed, record_intent
 from ..container.core.logger import console
 from ..container.remediations.exploit_findings import FindingsDocument
 from ..container.remediations.exploit_findings import load as load_findings
@@ -192,15 +192,23 @@ def generate(
     if not config.dry_run:
         _require_mutation(family, config.namespace, 1)
 
+    op_action = "make_vulnerable" if mode == "exploit" else "apply"
+    operation_id = (
+        record_intent(op_action, exploit_type, output, config.namespace)
+        if not config.dry_run
+        else None
+    )
+
     if mode == "exploit":
         applied, _ = applier.apply_exploit_patches(output, config.namespace, dry_run=config.dry_run)
-        op_action = "make_vulnerable"
     else:
         applied, _ = applier.apply_from_file(output, config.namespace, dry_run=config.dry_run)
-        op_action = "apply"
 
-    if applied > 0 and not config.dry_run:
-        record_operation(op_action, exploit_type, output, config.namespace)
+    if operation_id is not None:
+        if applied > 0:
+            record_applied(operation_id, "applied")
+        else:
+            record_failed(operation_id, "no resources applied")
 
 
 def _resolve_scope(

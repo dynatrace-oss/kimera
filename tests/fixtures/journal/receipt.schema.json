@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kimera.dev/schemas/journal-migration.json",
+  "title": "Journal migration contract",
+  "definitions": {
+    "Receipt": {
+      "$defs": {
+        "ReceiptState": {
+          "description": "The external receipt state projected from an operation state.",
+          "enum": [
+            "intent-recorded",
+            "applied",
+            "failed",
+            "cleanup-verified"
+          ],
+          "title": "ReceiptState",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Bounded operation receipt. No payload fields.",
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/ReceiptState"
+        },
+        "target_uid": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Uid"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Digest"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "bundle_ref": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bundle Ref"
+        }
+      },
+      "required": [
+        "operation_id",
+        "run_id",
+        "state"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "RunStatus": {
+      "$defs": {
+        "RunPhase": {
+          "description": "ValidationRun phases reachable from the legacy journal projection.",
+          "enum": [
+            "Completed",
+            "Observing",
+            "Executing",
+            "ManualRecoveryRequired"
+          ],
+          "title": "RunPhase",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Projected ValidationRun status for one run.",
+      "properties": {
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "phase": {
+          "$ref": "#/$defs/RunPhase"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
+        }
+      },
+      "required": [
+        "run_id",
+        "phase"
+      ],
+      "title": "RunStatus",
+      "type": "object"
+    },
+    "JournalDocument": {
+      "$defs": {
+        "OperationRecord": {
+          "additionalProperties": false,
+          "description": "One recorded side effect under a run.",
+          "properties": {
+            "operation_id": {
+              "format": "uuid",
+              "title": "Operation Id",
+              "type": "string"
+            },
+            "run_id": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "action": {
+              "maxLength": 255,
+              "title": "Action",
+              "type": "string"
+            },
+            "exploit_type": {
+              "maxLength": 255,
+              "title": "Exploit Type",
+              "type": "string"
+            },
+            "service": {
+              "maxLength": 255,
+              "title": "Service",
+              "type": "string"
+            },
+            "namespace": {
+              "maxLength": 255,
+              "title": "Namespace",
+              "type": "string"
+            },
+            "state": {
+              "$ref": "#/$defs/OperationState"
+            },
+            "target_uid": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Target Uid"
+            },
+            "resource_version": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Resource Version"
+            },
+            "digest": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Digest"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Result"
+            },
+            "bundle_ref": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Bundle Ref"
+            },
+            "intent_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Intent At"
+            },
+            "applied_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Applied At"
+            },
+            "failed_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Failed At"
+            },
+            "verified_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Verified At"
+            }
+          },
+          "required": [
+            "operation_id",
+            "run_id",
+            "action",
+            "exploit_type",
+            "service",
+            "namespace",
+            "state"
+          ],
+          "title": "OperationRecord",
+          "type": "object"
+        },
+        "OperationState": {
+          "description": "Lifecycle state of one recorded side effect.",
+          "enum": [
+            "intended",
+            "applied",
+            "failed",
+            "cleanup_verified"
+          ],
+          "title": "OperationState",
+          "type": "string"
+        },
+        "RunRecord": {
+          "additionalProperties": false,
+          "description": "One mutating invocation.",
+          "properties": {
+            "run_id": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "namespace": {
+              "maxLength": 255,
+              "title": "Namespace",
+              "type": "string"
+            },
+            "started_at": {
+              "format": "date-time",
+              "title": "Started At",
+              "type": "string"
+            }
+          },
+          "required": [
+            "run_id",
+            "namespace",
+            "started_at"
+          ],
+          "title": "RunRecord",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The on-disk journal. ``version: 1`` is migrated into this shape on read.",
+      "properties": {
+        "version": {
+          "const": 2,
+          "default": 2,
+          "title": "Version",
+          "type": "integer"
+        },
+        "runs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RunRecord"
+          },
+          "title": "Runs",
+          "type": "array"
+        },
+        "operations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/OperationRecord"
+          },
+          "title": "Operations",
+          "type": "array"
+        }
+      },
+      "title": "JournalDocument",
+      "type": "object"
+    }
+  },
+  "$ref": "#/definitions/Receipt"
+}

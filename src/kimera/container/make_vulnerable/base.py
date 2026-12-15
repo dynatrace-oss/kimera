@@ -20,8 +20,16 @@ from typing import Any
 
 from rich.panel import Panel
 
+from ...domain.journal import OperationRecord
 from ...domain.models import AttackPath, ExploitResult, PathResult, SecurityTest
-from ..core.journal import clear_operation, record_operation
+from ..core.journal import (
+    cleanup_matching,
+    mark_manual_recovery,
+    pending_operations,
+    record_applied,
+    record_failed,
+    record_intent,
+)
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console, setup_logger
 from .probe_prelude import PROBE_PRELUDE
@@ -109,15 +117,35 @@ class BaseExploit(ABC):
         """Apply vulnerable configuration."""
         self.logger.info(f"Applying vulnerable configuration to {self.service}...")
         patches = self.get_vulnerable_patch()
+        if dry_run:
+            return self.k8s.patch_deployment(self.service, patches, dry_run=True)
 
-        if self.k8s.patch_deployment(self.service, patches, dry_run):
-            if not dry_run:
-                self.logger.success(f"Applied vulnerable configuration to {self.service}")
-                record_operation(
-                    "make_vulnerable", self.vulnerability_type, self.service, self.k8s.namespace
-                )
+        operation_id = record_intent(
+            "make_vulnerable",
+            self.vulnerability_type,
+            self.service,
+            self.k8s.namespace,
+            target_uid=self._deployment_uid(),
+        )
+        if self.k8s.patch_deployment(self.service, patches, dry_run=False):
+            record_applied(operation_id, "patched")
+            self.logger.success(f"Applied vulnerable configuration to {self.service}")
             return True
+        record_failed(operation_id, "patch failed")
         return False
+
+    def _deployment_uid(self) -> str | None:
+        deployment = self.k8s.get_deployment(self.service)
+        if deployment is None or deployment.metadata is None:
+            return None
+        uid = deployment.metadata.uid
+        return uid if isinstance(uid, str) else None
+
+    def _matching_pending(self) -> OperationRecord | None:
+        for op in pending_operations(self.k8s.namespace):
+            if op.exploit_type == self.vulnerability_type and op.service == self.service:
+                return op
+        return None
 
     def make_secure(self, dry_run: bool = False) -> bool:
         """Print remediation guidance for this exploit type.
@@ -144,6 +172,16 @@ class BaseExploit(ABC):
             self.logger.info(f"DRY RUN: Would rollback {self.service}")
             return True
 
+        operation = self._matching_pending()
+        if operation is not None and operation.target_uid:
+            current_uid = self._deployment_uid()
+            if current_uid is not None and current_uid != operation.target_uid:
+                self.logger.warning(
+                    f"{self.service} was recreated since the mutation; refusing rollback."
+                )
+                mark_manual_recovery(operation.run_id)
+                return False
+
         success = self.k8s.rollback_deployment(self.service)
         if success:
             # Verify the rollback actually removed the vulnerability
@@ -155,7 +193,7 @@ class BaseExploit(ABC):
                 )
             else:
                 self.logger.success(f"Reverted {self.service} — verified not vulnerable")
-            clear_operation(self.vulnerability_type, self.service, self.k8s.namespace)
+            cleanup_matching(self.vulnerability_type, self.service, self.k8s.namespace)
         return success
 
     def _run_tests(

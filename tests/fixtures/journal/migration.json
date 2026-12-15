@@ -1,0 +1,52 @@
+{
+  "journal": {
+    "version": 2,
+    "runs": [
+      {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "namespace": "ns",
+        "started_at": "2026-01-01T00:00:00Z"
+      }
+    ],
+    "operations": [
+      {
+        "operation_id": "00000000-0000-4000-8000-000000000002",
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "action": "make_vulnerable",
+        "exploit_type": "privileged-containers",
+        "service": "svc",
+        "namespace": "ns",
+        "state": "applied",
+        "target_uid": "u-1",
+        "resource_version": null,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "result": "revision-2",
+        "bundle_ref": null,
+        "intent_at": null,
+        "applied_at": null,
+        "failed_at": null,
+        "verified_at": null
+      }
+    ]
+  },
+  "result": {
+    "runs": [
+      {
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "phase": "Observing",
+        "outcome": null
+      }
+    ],
+    "receipts": [
+      {
+        "operation_id": "00000000-0000-4000-8000-000000000002",
+        "run_id": "00000000-0000-4000-8000-000000000001",
+        "state": "applied",
+        "target_uid": "u-1",
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "result": "revision-2",
+        "bundle_ref": null
+      }
+    ]
+  }
+}
