@@ -28,9 +28,11 @@ from ..container.remediations.exploit_findings import FindingsDocument
 from ..container.remediations.exploit_findings import load as load_findings
 from ..container.remediations.finding_scope import NAMESPACE_SCOPE, TARGETED_SCOPE
 from ..container.resource_applier import ResourceApplier
+from ..core import policy
 from ..core.enrichment import EnrichmentProvider
 from ..core.llm import DEFAULT_MODEL
 from . import REGISTRY as _REGISTRY
+from . import _require_mutation
 from .prompts import confirm
 
 REGISTRY: ExploitRegistry = _REGISTRY
@@ -185,6 +187,10 @@ def generate(
             return
 
     applier = ResourceApplier(k8s, logger)
+
+    family = policy.MUTATE_DEPLOYMENT if mode == "exploit" else policy.MUTATE_NETWORK_POLICY
+    if not config.dry_run:
+        _require_mutation(family, config.namespace, 1)
 
     if mode == "exploit":
         applied, _ = applier.apply_exploit_patches(output, config.namespace, dry_run=config.dry_run)

@@ -80,6 +80,13 @@ def _get_k8s(namespace: str, kubeconfig: str | None = None) -> K8sClient:  # noq
     return K8sClient(namespace=namespace)
 
 
+def _require_mutation(operation: str, namespace: str, mutations: int) -> None:
+    """Deny a mutation that the local policy does not admit."""
+    decision = policy.mutation_decision(operation, namespace, mutations)
+    if not decision.allowed:
+        raise ToolError(decision.reason)
+
+
 # ── Tools ─────────────────────────────────────────────────────────────
 
 
@@ -251,6 +258,9 @@ def attempt_technique(
                 ),
             }
 
+    if not dry_run:
+        _require_mutation(policy.MUTATE_NAMESPACE, namespace, 1)
+
     result: TechniqueResult = execute_technique(
         k8s=k8s,
         registry=_registry,
@@ -292,6 +302,9 @@ def validate_defense(
 
     k8s = _get_k8s(namespace, kubeconfig)
     log = SecurityLogger(logging.getLogger(f"kimera.mcp.{namespace}"))
+
+    if control_type in ("network-policy", "admission", "all"):
+        _require_mutation(policy.RUN_PROBE_POD, namespace, 1)
 
     reports = validate_controls(
         k8s=k8s,

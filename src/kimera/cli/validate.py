@@ -15,6 +15,8 @@
 import click
 
 from ..container.validation.engine import validate_controls
+from ..core import policy
+from . import _require_mutation
 
 
 @click.command("validate-control")
@@ -50,6 +52,9 @@ def validate_control(ctx: click.Context, control_type: str, output_json: bool) -
     logger = ctx.obj["logger"]
     k8s = ctx.obj["k8s"]
     config = ctx.obj["config"]
+
+    if control_type in ("network-policy", "admission", "all"):
+        _require_mutation(policy.RUN_PROBE_POD, config.namespace, 1)
 
     validate_controls(
         k8s,

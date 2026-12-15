@@ -1,6 +1,6 @@
 # Kimera threat model
 
-Kimera's Python interfaces can read Kubernetes data, call external services, and reach side effects under their configured credentials. The executable admission contract covers only one read-only namespace assessment. This model describes the candidate source and future design as of 2026-12-08. It makes no claims about any deployed environment.
+Kimera's Python interfaces can read Kubernetes data, call external services, and reach side effects under their configured credentials. The executable admission contract covers one read-only namespace assessment and the five mutation families in the mutation admission contract. This model describes the candidate source and future design as of 2026-12-08. It makes no claims about any deployed environment.
 
 ## Actors, assets, and trust boundaries
 
@@ -24,9 +24,17 @@ Each handler constructs the internal request using the effective namespace. The 
 
 Both interfaces return the denial reason before constructing a Kubernetes client or reading workloads. The [CLI group](../../src/kimera/cli/__init__.py#L108-L122) checks the namespace from the resolved configuration. [`assess_target`](../../src/kimera/mcp/server.py#L114-L140) checks the namespace from the tool call. Its `kubeconfig` argument does not select credentials in the [MCP client factory](../../src/kimera/mcp/server.py#L72-L80).
 
-A valid DNS label establishes syntax only. The decision neither authenticates the caller nor authorizes the target. Kubernetes RBAC still controls access for the Kubernetes client identity. The budget counts one namespace assessment and zero mutations. It does not bound rows, API calls, elapsed time or concurrency. Other entry points are outside this executable contract.
+A valid DNS label establishes syntax only. The decision neither authenticates the caller nor authorizes the target. Kubernetes RBAC still controls access for the Kubernetes client identity. The budget counts one namespace assessment and zero mutations. It does not bound rows, API calls, elapsed time or concurrency.
 
 The [assessor](../../src/kimera/core/assessor.py#L226-L274) lists Deployments and NetworkPolicies in the effective namespace. CLI JSON and MCP retain `namespace`, `workloads_scanned`, `findings` and `summary` in the successful [report](../../src/kimera/core/findings.py#L54-L81). [CLI text](../../src/kimera/cli/assess.py#L31-L65) retains its findings table or no-findings message and scan count. The assessor logs a Deployment list API error and returns the initial report. An empty report therefore does not prove that the API read succeeded.
+
+## Mutation admission contract
+
+The same [shared policy](../../src/kimera/core/policy.py#L18-L100) admits five mutation operations: `mutate_deployment`, `mutate_network_policy`, `mutate_rbac`, `mutate_namespace`, and `run_probe_pod`. A mutation request carries exactly `operation`, `namespace`, and a `budget` of `operations: 1` and a positive `mutations` count. The policy denies unknown operations, unknown fields, invalid namespaces, and non-positive budgets, returning a stable `reason` without echoing caller input.
+
+Every CLI and MCP path that reaches a Kubernetes write-verb calls the decision before its first mutating API call. The published [entry-point list](../../tests/policy/mutation_entry_points.json) enumerates those paths, and a [static drift test](../../tests/policy/test_mutation_entry_point_drift.py) fails when a new write-verb call site is unlisted. Execution-only effects (pod exec) are listed and classified but not gated; Wave 3 owns typed execution.
+
+A denial aborts the whole command with zero cluster writes. A command spanning more than one family issues one decision per family and aborts before any write when any family is denied. The decision does not authenticate the caller or replace Kubernetes RBAC; it is a local admission gate, and the future Go controller remains the side-effect authority.
 
 ## STRIDE design risks
 
@@ -39,7 +47,7 @@ These are design risks, not observed incidents. The future controls below are no
 | Repudiation (1, 4, 5). A party disputes a request or completed change. | The future design links approval, run, effect and cleanup receipts. A local journal or stable admission reason alone does not establish who acted. |
 | Information disclosure (2–4). Workload data or credentials leave their authorized audience. | Least-privilege credentials, minimized and redacted exports, and restricted storage limit exposure. Users and permitted external services can still retain disclosed data. |
 | Denial of service (1–3, 5). Repeated work, large responses or stalled dependencies consume capacity. | Future runtime ceilings and cancellation limit work. Admission alone supplies no aggregate or runtime limit. Remote work may outlast cancellation. |
-| Elevation of privilege (1, 2, 5). Caller data is mistaken for permission to read or change a target. | Future target binding, current policy checks and separate controller and runner permissions constrain effects. Existing Python paths outside assessment are not covered. |
+| Elevation of privilege (1, 2, 5). Caller data is mistaken for permission to read or change a target. | Future target binding, current policy checks and separate controller and runner permissions constrain effects. The local admission gate covers mutation paths but does not authenticate the caller. |
 
 - [ATT&CK T1552.007, Container API](https://attack.mitre.org/techniques/T1552/007/): restrict Kubernetes API access to credentials at boundary 2.
 - [ATT&CK T1565.001, Stored Data Manipulation](https://attack.mitre.org/techniques/T1565/001/): verify artifact integrity and restrict writes at boundary 4.

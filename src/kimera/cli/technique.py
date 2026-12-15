@@ -18,7 +18,9 @@ import click
 from rich.table import Table
 
 from ..container.core.logger import console
+from ..core import policy
 from ..core.technique_engine import TechniqueRegistry, execute_technique
+from . import _require_mutation
 
 
 def _parse_params(pairs: tuple[str, ...]) -> dict[str, str]:
@@ -94,6 +96,9 @@ def run_technique(
     definition = registry.get(technique_id)
     if not definition:
         raise click.ClickException(f"Technique {technique_id!r} is not in the registry.")
+
+    if not dry_run:
+        _require_mutation(policy.MUTATE_NAMESPACE, k8s.namespace, 1)
 
     result = execute_technique(
         k8s=k8s,

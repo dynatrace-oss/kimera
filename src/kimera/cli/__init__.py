@@ -30,6 +30,16 @@ from ..resources import config_dir
 REGISTRY: ExploitRegistry = ExploitRegistry()
 EXPLOITS: dict[str, Callable[..., Any]] = REGISTRY.classes
 
+# Exploit type -> the mutation family it changes when made vulnerable or reverted.
+EXPLOIT_FAMILY: dict[str, str] = {
+    "privileged-containers": policy.MUTATE_DEPLOYMENT,
+    "dangerous-capabilities": policy.MUTATE_DEPLOYMENT,
+    "host-namespace-sharing": policy.MUTATE_DEPLOYMENT,
+    "missing-resource-limits": policy.MUTATE_DEPLOYMENT,
+    "missing-network-policies": policy.MUTATE_NETWORK_POLICY,
+    "rbac-abuse": policy.MUTATE_RBAC,
+}
+
 
 def _load_config(
     namespace: str,
@@ -67,6 +77,13 @@ def _resolve_services(config: ToolkitConfig, k8s: K8sClient) -> list[str]:
         return [meta_name(d.metadata) for d in deployments.items]
     except Exception:
         return []
+
+
+def _require_mutation(operation: str, namespace: str, mutations: int) -> None:
+    """Deny a mutation that the local policy does not admit."""
+    decision = policy.mutation_decision(operation, namespace, mutations)
+    if not decision.allowed:
+        raise click.ClickException(decision.reason)
 
 
 @click.group()

@@ -20,7 +20,8 @@ from ..container.core.k8s_client import K8sClient
 from ..container.core.k8s_meta import meta_name
 from ..container.core.logger import SecurityLogger, console
 from ..container.resource_applier import ResourceApplier
-from . import EXPLOITS, REGISTRY, _resolve_services
+from ..core import policy
+from . import EXPLOIT_FAMILY, EXPLOITS, REGISTRY, _require_mutation, _resolve_services
 
 
 @click.command()
@@ -42,6 +43,10 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
             logger.error(f"No service mapping found for {exploit_type}")
             return
 
+        family = EXPLOIT_FAMILY.get(exploit_type)
+        if family is not None and not config.dry_run:
+            _require_mutation(family, config.namespace, 1)
+
         exploit_class = EXPLOITS[exploit_type]
         exploit_instance = exploit_class(k8s, service, logger)
         exploit_instance.revert(dry_run=config.dry_run)
@@ -53,6 +58,20 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
         return
 
     logger.info(f"Reverting {len(ops)} recorded operation(s)...")
+
+    counts: dict[str, int] = {}
+    for op in ops:
+        action = op.get("action", "make_vulnerable")
+        family = (
+            policy.MUTATE_NETWORK_POLICY
+            if action == "apply"
+            else EXPLOIT_FAMILY.get(op["exploit_type"])
+        )
+        if family is not None:
+            counts[family] = counts.get(family, 0) + 1
+    if not config.dry_run:
+        for family, count in counts.items():
+            _require_mutation(family, config.namespace, count)
 
     seen: set[tuple[str, str]] = set()
     for op in ops:
@@ -89,9 +108,12 @@ def rollback(ctx: click.Context, service: str | None, revision: int | None) -> N
     k8s = ctx.obj["k8s"]
 
     if service:
+        _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, 1)
         k8s.rollback_deployment(service, revision)
     else:
         services = _resolve_services(config, k8s)
+        if services:
+            _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, len(services))
         for svc in services:
             k8s.rollback_deployment(svc, revision)
 
@@ -106,6 +128,8 @@ def rollback_original(ctx: click.Context) -> None:
 
     logger.info("Rolling back all services to original versions...")
     services = _resolve_services(config, k8s)
+    if services:
+        _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, len(services))
     for service in services:
         k8s.rollback_deployment(service, revision=1)
 
@@ -154,6 +178,8 @@ def apply_resources(ctx: click.Context, file: str) -> None:
     k8s = ctx.obj["k8s"]
 
     applier = ResourceApplier(k8s, logger)
+    if not config.dry_run:
+        _require_mutation(policy.MUTATE_NETWORK_POLICY, config.namespace, 1)
     applied, _ = applier.apply_from_file(file, config.namespace, dry_run=config.dry_run)
 
     if applied > 0 and not config.dry_run:
@@ -170,10 +196,10 @@ def _revert_applied_resources(
 
     policies = k8s.list_network_policies(namespace)
     removed = 0
-    for policy in policies:
-        labels = (policy.metadata.labels if policy.metadata else None) or {}
+    for netpol in policies:
+        labels = (netpol.metadata.labels if netpol.metadata else None) or {}
         if labels.get(TOOLKIT_LABEL) == TOOLKIT_LABEL_VALUE:
-            name = meta_name(policy.metadata)
+            name = meta_name(netpol.metadata)
             if dry_run:
                 logger.info(f"DRY RUN: Would delete NetworkPolicy {name}")
             else:
