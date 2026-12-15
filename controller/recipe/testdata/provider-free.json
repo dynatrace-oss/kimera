@@ -1,0 +1,40 @@
+{
+  "name": "provider-free-inventory",
+  "recipe": {
+    "version": "validation-recipe/v1",
+    "preconditions": [
+      "namespace_exists"
+    ],
+    "target_selector": {
+      "namespaces": [
+        "audit-west",
+        "audit-east"
+      ]
+    },
+    "risk": "read_only",
+    "trusted_operation": "assess_namespace",
+    "expected_signals": [
+      "namespace_assessed"
+    ],
+    "evidence_requirements": [
+      "observation_reference"
+    ],
+    "cleanup": "none",
+    "required_capabilities": []
+  },
+  "plan": {
+    "version": "assessment-plan/v1",
+    "request": {
+      "operation": "assess_namespace",
+      "namespace": "audit-west",
+      "budget": {
+        "operations": 1,
+        "mutations": 0
+      }
+    }
+  },
+  "digests": {
+    "recipe": "9786146239cf6d5db22c31edaea5108f3667a606d79e91494a873f3ff09e209b",
+    "plan": "2975e534adb6ad2e9916399bc4205dcfe250271e8abf65fe0c8c3121af54d016"
+  }
+}
