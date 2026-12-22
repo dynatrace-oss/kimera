@@ -1,0 +1,84 @@
+{
+  "description": "Synthetic Entities API v2 pages. No captured responses or real environment identifiers.",
+  "token": "example-token",
+  "now_ms": 1767225600000,
+  "max_entity_age_seconds": 300,
+  "cluster_entity_id": "KUBERNETES_CLUSTER-000000000001",
+  "namespace_entity_id": "CLOUD_APPLICATION_NAMESPACE-000000000002",
+  "cluster_pages": [
+    {
+      "totalCount": 1,
+      "pageSize": 1,
+      "nextPageKey": "cluster-page-2",
+      "entities": []
+    },
+    {
+      "totalCount": 1,
+      "pageSize": 1,
+      "entities": [
+        {
+          "entityId": "KUBERNETES_CLUSTER-000000000001",
+          "type": "KUBERNETES_CLUSTER",
+          "displayName": "example-cluster",
+          "lastSeenTms": 1767225600000,
+          "properties": {
+            "kubernetesClusterId": "00000000-0000-0000-0000-000000000001"
+          },
+          "toRelationships": {},
+          "fromRelationships": {}
+        }
+      ]
+    }
+  ],
+  "namespace_pages": [
+    {
+      "totalCount": 2,
+      "pageSize": 1,
+      "nextPageKey": "namespace-page-2",
+      "entities": [
+        {
+          "entityId": "CLOUD_APPLICATION_NAMESPACE-000000000003",
+          "type": "CLOUD_APPLICATION_NAMESPACE",
+          "displayName": "EXAMPLE",
+          "lastSeenTms": 1767225600000,
+          "properties": {
+            "kubernetesClusterId": "00000000-0000-0000-0000-000000000003"
+          },
+          "toRelationships": {
+            "runsOn": [
+              {
+                "id": "KUBERNETES_CLUSTER-000000000003",
+                "type": "KUBERNETES_CLUSTER"
+              }
+            ]
+          },
+          "fromRelationships": {}
+        }
+      ]
+    },
+    {
+      "totalCount": 2,
+      "pageSize": 1,
+      "entities": [
+        {
+          "entityId": "CLOUD_APPLICATION_NAMESPACE-000000000002",
+          "type": "CLOUD_APPLICATION_NAMESPACE",
+          "displayName": "example",
+          "lastSeenTms": 1767225300000,
+          "properties": {
+            "kubernetesClusterId": "00000000-0000-0000-0000-000000000001"
+          },
+          "toRelationships": {
+            "runsOn": [
+              {
+                "id": "KUBERNETES_CLUSTER-000000000001",
+                "type": "KUBERNETES_CLUSTER"
+              }
+            ]
+          },
+          "fromRelationships": {}
+        }
+      ]
+    }
+  ]
+}

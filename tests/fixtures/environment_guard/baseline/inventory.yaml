@@ -1,0 +1,175 @@
+namespace:
+  apiVersion: v1
+  kind: Namespace
+  metadata:
+    name: example
+    uid: 00000000-0000-0000-0000-000000000002
+    resourceVersion: "1002"
+    creationTimestamp: "2026-01-01T00:00:00Z"
+    managedFields:
+      - manager: example-controller
+        operation: Update
+    labels:
+      pod-security.kubernetes.io/enforce: baseline
+      pod-security.kubernetes.io/audit: restricted
+      pod-security.kubernetes.io/warn: restricted
+      environment: example
+    annotations:
+      example.com/unrelated: example-value
+  spec:
+    finalizers: []
+  status:
+    phase: Active
+
+deployments:
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: example-web
+      namespace: example
+      uid: 00000000-0000-0000-0000-000000000101
+      resourceVersion: "1101"
+      generation: 4
+      creationTimestamp: "2026-01-01T00:00:00Z"
+      managedFields:
+        - manager: example-controller
+          operation: Update
+      annotations:
+        deployment.kubernetes.io/revision: "2"
+        kubectl.kubernetes.io/last-applied-configuration: example-configuration
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: example-web
+      template:
+        metadata:
+          labels:
+            app: example-web
+            version: example
+        spec:
+          hostPID: false
+          hostNetwork: false
+          serviceAccountName: example-service-account
+          automountServiceAccountToken: false
+          dnsPolicy: ClusterFirst
+          containers:
+            - name: example-app
+              image: example.invalid/example-app:1.0
+              env:
+                - name: EXAMPLE_SECRET
+                  value: example-secret-value
+                - name: EXAMPLE_SECRET_REFERENCE
+                  valueFrom:
+                    secretKeyRef:
+                      name: example-secret
+                      key: example-key
+              securityContext:
+                privileged: false
+                allowPrivilegeEscalation: false
+                capabilities:
+                  add: []
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+            - name: example-sidecar
+              image: example.invalid/example-sidecar:1.0
+              securityContext:
+                privileged: true
+              resources: {}
+    status:
+      observedGeneration: 4
+      replicas: 1
+      updatedReplicas: 1
+      readyReplicas: 1
+      availableReplicas: 1
+
+network_policies:
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: example-policy
+      namespace: example
+      uid: 00000000-0000-0000-0000-000000000201
+      resourceVersion: "1201"
+      creationTimestamp: "2026-01-01T00:00:00Z"
+      managedFields:
+        - manager: example-controller
+          operation: Update
+    spec:
+      podSelector:
+        matchLabels:
+          app: example-web
+      policyTypes:
+        - Egress
+      egress:
+        - to:
+            - ipBlock:
+                cidr: 203.0.113.0/24
+          ports:
+            - protocol: TCP
+              port: 8080
+
+service_accounts:
+  - apiVersion: v1
+    kind: ServiceAccount
+    metadata:
+      name: example-service-account
+      namespace: example
+      uid: 00000000-0000-0000-0000-000000000301
+      resourceVersion: "1301"
+      creationTimestamp: "2026-01-01T00:00:00Z"
+      managedFields:
+        - manager: example-controller
+          operation: Update
+    automountServiceAccountToken: false
+    secrets:
+      - name: example-controller-token
+
+roles:
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: example-role
+      namespace: example
+      uid: 00000000-0000-0000-0000-000000000401
+      resourceVersion: "1401"
+      creationTimestamp: "2026-01-01T00:00:00Z"
+      managedFields:
+        - manager: example-controller
+          operation: Update
+    rules:
+      - apiGroups:
+          - ""
+        resources:
+          - configmaps
+        verbs:
+          - get
+          - list
+
+role_bindings:
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: example-role-binding
+      namespace: example
+      uid: 00000000-0000-0000-0000-000000000501
+      resourceVersion: "1501"
+      creationTimestamp: "2026-01-01T00:00:00Z"
+      managedFields:
+        - manager: example-controller
+          operation: Update
+    subjects:
+      - kind: ServiceAccount
+        name: example-service-account
+        namespace: example
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: example-role

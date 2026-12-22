@@ -18,7 +18,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Bounded operation receipt. No payload fields.",
+      "description": "Bounded operation receipt. No payload fields or object specifications.",
       "properties": {
         "operation_id": {
           "format": "uuid",
@@ -31,7 +31,7 @@
           "type": "string"
         },
         "state": {
-          "$ref": "#/$defs/ReceiptState"
+          "$ref": "#/definitions/Receipt/$defs/ReceiptState"
         },
         "target_uid": {
           "anyOf": [
@@ -97,7 +97,7 @@
     "RunStatus": {
       "$defs": {
         "RunPhase": {
-          "description": "ValidationRun phases reachable from the legacy journal projection.",
+          "description": "ValidationRun phases reachable from the journal projection.",
           "enum": [
             "Completed",
             "Observing",
@@ -117,7 +117,7 @@
           "type": "string"
         },
         "phase": {
-          "$ref": "#/$defs/RunPhase"
+          "$ref": "#/definitions/RunStatus/$defs/RunPhase"
         },
         "outcome": {
           "anyOf": [
@@ -141,9 +141,118 @@
     },
     "JournalDocument": {
       "$defs": {
+        "ObjectRef": {
+          "additionalProperties": false,
+          "description": "Typed object identity, nullable only to represent migrated legacy records.",
+          "properties": {
+            "api_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Api Version"
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Kind"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name"
+            },
+            "namespace": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Namespace"
+            },
+            "scope": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/JournalDocument/$defs/ObjectScope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "uid": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Uid"
+            },
+            "resource_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Resource Version"
+            }
+          },
+          "title": "ObjectRef",
+          "type": "object"
+        },
+        "ObjectScope": {
+          "description": "Kubernetes object scope encoded explicitly so a null namespace is unambiguous.",
+          "enum": [
+            "namespaced",
+            "cluster"
+          ],
+          "title": "ObjectScope",
+          "type": "string"
+        },
+        "OperationClass": {
+          "description": "Whether an operation is part of the experiment or its recovery.",
+          "enum": [
+            "experiment",
+            "recovery"
+          ],
+          "title": "OperationClass",
+          "type": "string"
+        },
         "OperationRecord": {
           "additionalProperties": false,
-          "description": "One recorded side effect under a run.",
+          "description": "One recorded object side effect under a run.",
           "properties": {
             "operation_id": {
               "format": "uuid",
@@ -165,44 +274,28 @@
               "title": "Exploit Type",
               "type": "string"
             },
-            "service": {
-              "maxLength": 255,
-              "title": "Service",
-              "type": "string"
+            "target": {
+              "$ref": "#/definitions/JournalDocument/$defs/ObjectRef"
             },
-            "namespace": {
-              "maxLength": 255,
-              "title": "Namespace",
-              "type": "string"
+            "operation_class": {
+              "$ref": "#/definitions/JournalDocument/$defs/OperationClass",
+              "default": "experiment"
+            },
+            "cleanup_of": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cleanup Of"
             },
             "state": {
-              "$ref": "#/$defs/OperationState"
-            },
-            "target_uid": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Target Uid"
-            },
-            "resource_version": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Resource Version"
+              "$ref": "#/definitions/JournalDocument/$defs/OperationState"
             },
             "digest": {
               "anyOf": [
@@ -301,8 +394,7 @@
             "run_id",
             "action",
             "exploit_type",
-            "service",
-            "namespace",
+            "target",
             "state"
           ],
           "title": "OperationRecord",
@@ -311,7 +403,7 @@
         "OperationState": {
           "description": "Lifecycle state of one recorded side effect.",
           "enum": [
-            "intended",
+            "in_progress",
             "applied",
             "failed",
             "cleanup_verified"
@@ -337,6 +429,11 @@
               "format": "date-time",
               "title": "Started At",
               "type": "string"
+            },
+            "manual_recovery": {
+              "default": false,
+              "title": "Manual Recovery",
+              "type": "boolean"
             }
           },
           "required": [
@@ -349,18 +446,18 @@
         }
       },
       "additionalProperties": false,
-      "description": "The on-disk journal. ``version: 1`` is migrated into this shape on read.",
+      "description": "The on-disk journal. Versions 1 and 2 are migration inputs only.",
       "properties": {
         "version": {
-          "const": 2,
-          "default": 2,
+          "const": 3,
+          "default": 3,
           "title": "Version",
           "type": "integer"
         },
         "runs": {
           "default": [],
           "items": {
-            "$ref": "#/$defs/RunRecord"
+            "$ref": "#/definitions/JournalDocument/$defs/RunRecord"
           },
           "title": "Runs",
           "type": "array"
@@ -368,7 +465,7 @@
         "operations": {
           "default": [],
           "items": {
-            "$ref": "#/$defs/OperationRecord"
+            "$ref": "#/definitions/JournalDocument/$defs/OperationRecord"
           },
           "title": "Operations",
           "type": "array"

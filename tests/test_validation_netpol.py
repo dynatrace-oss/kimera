@@ -15,6 +15,7 @@
 """Unit tests for NetworkPolicy validation."""
 
 from unittest.mock import MagicMock, patch
+from uuid import UUID
 
 import pytest
 from kubernetes.client import ApiException
@@ -25,8 +26,10 @@ from kimera.container.validation.netpol_checks import (
     _check_default_deny,
     _discover_namespace_services,
 )
+from kimera.container.validation.netpol_probe import cleanup_probe_pod, deploy_probe_pod
 from kimera.container.validation.network_policy import validate_network_policies
 from kimera.container.validation.reachability import Workload, egress_permits
+from kimera.domain.object_ref import ObjectRef, ObjectScope
 
 
 @pytest.fixture
@@ -158,6 +161,121 @@ class TestDiscoverNamespaceServices:
         mock_k8s.v1.list_namespaced_service.side_effect = ApiException(status=403)
         result = _discover_namespace_services(mock_k8s, "demo")
         assert result == []
+
+
+class TestGuardedProbeLifecycle:
+    def test_deploy_probe_pod_uses_experiment_writer(self, mock_k8s):
+        writer = MagicMock()
+        operation = writer.begin_operation.return_value
+        operation.create_owned_object.side_effect = lambda effect: effect.target.model_copy(
+            update={"uid": "pod-uid", "resource_version": "3"}
+        )
+        creation_id = UUID("00000000-0000-0000-0000-000000000201")
+        operation.operation_id_for.return_value = creation_id
+        running = MagicMock()
+        running.status.phase = "Running"
+        mock_k8s.v1.read_namespaced_pod.return_value = running
+
+        pod_ref, probe_operation_id, failure = deploy_probe_pod(
+            mock_k8s,
+            "demo",
+            mutation_writer=writer,
+            run_id="run-1",
+        )
+
+        assert failure is None
+        assert probe_operation_id == creation_id
+        assert pod_ref is not None
+        assert pod_ref.uid == "pod-uid"
+        family, effects = writer.begin_operation.call_args.args
+        assert family == "run_probe_pod"
+        assert effects[0].body["metadata"]["labels"]["kimera.io/run-id"] == "run-1"
+        assert effects[0].body["metadata"]["name"] != "kimera-netpol-probe"
+        operation.create_owned_object.assert_called_once_with(effects[0])
+        mock_k8s.v1.create_namespaced_pod.assert_not_called()
+
+    def test_cleanup_probe_pod_uses_recovery_writer(self):
+        writer = MagicMock()
+        operation = writer.begin_operation.return_value
+        pod_ref = ObjectRef(
+            api_version="v1",
+            kind="Pod",
+            name="probe-run",
+            namespace="demo",
+            scope=ObjectScope.NAMESPACED,
+            uid="pod-uid",
+            resource_version="3",
+        )
+
+        creation_id = UUID("00000000-0000-0000-0000-000000000201")
+        failure = cleanup_probe_pod(pod_ref, writer, cleanup_of=creation_id)
+
+        assert failure is None
+        _family, effects = writer.begin_operation.call_args.args
+        assert writer.begin_operation.call_args.kwargs["recovery"] is True
+        assert effects[0].cleanup_of == creation_id
+        operation.delete_owned_object.assert_called_once_with(effects[0])
+        operation.complete.assert_called_once_with()
+
+    @patch("kimera.container.validation.network_policy.deploy_probe_pod")
+    def test_validate_network_policies_requires_run_id_with_writer(
+        self, mock_deploy_guarded, mock_k8s, sec_logger
+    ):
+        writer = MagicMock()
+        mock_k8s.list_network_policies.return_value = []
+
+        report = validate_network_policies(mock_k8s, sec_logger, mutation_writer=writer)
+
+        mock_deploy_guarded.assert_not_called()
+        assert any(
+            result.control_name == "active-connectivity-tests"
+            and "requires a run id" in result.evidence
+            for result in report.results
+        )
+
+    @patch("kimera.container.validation.network_policy._deploy_probe_pod")
+    @patch("kimera.container.validation.network_policy.deploy_probe_pod")
+    @patch("kimera.container.validation.network_policy.cleanup_probe_pod")
+    @patch("kimera.container.validation.network_policy._test_connectivity")
+    def test_validate_network_policies_threads_writer_through_probe(
+        self,
+        mock_conn,
+        mock_cleanup,
+        mock_deploy_guarded,
+        mock_deploy_legacy,
+        mock_k8s,
+        sec_logger,
+    ):
+        writer = MagicMock()
+        pod_ref = ObjectRef(
+            api_version="v1",
+            kind="Pod",
+            name="run-probe",
+            namespace="demo",
+            scope=ObjectScope.NAMESPACED,
+        )
+        creation_id = UUID("00000000-0000-0000-0000-000000000201")
+        mock_deploy_guarded.return_value = (pod_ref, creation_id, None)
+        mock_cleanup.return_value = None
+        mock_conn.return_value = "CLOSED"
+        mock_k8s.list_network_policies.return_value = []
+
+        validate_network_policies(
+            mock_k8s,
+            sec_logger,
+            mutation_writer=writer,
+            run_id="run-1",
+        )
+
+        mock_deploy_guarded.assert_called_once_with(
+            mock_k8s,
+            "demo",
+            mutation_writer=writer,
+            run_id="run-1",
+        )
+        mock_deploy_legacy.assert_not_called()
+        assert mock_conn.call_args.kwargs["pod_name"] == "run-probe"
+        mock_cleanup.assert_called_once_with(pod_ref, writer, cleanup_of=creation_id)
 
 
 class TestValidateNetworkPolicies:

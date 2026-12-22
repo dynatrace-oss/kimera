@@ -32,6 +32,10 @@ from ..container.resource_applier import ResourceApplier
 from ..core import policy
 from ..domain.journal import OperationRecord
 from . import EXPLOIT_FAMILY, EXPLOITS, REGISTRY, _require_mutation, _resolve_services
+from .environment import execute_guarded_recovery, exploit_kwargs
+from .recovery import emit_recovery_result
+from .rollback import rollback as rollback
+from .rollback import rollback_original as rollback_original
 
 
 @click.command()
@@ -42,6 +46,13 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
     config = ctx.obj["config"]
     logger = ctx.obj["logger"]
     k8s = ctx.obj["k8s"]
+
+    recovery_runtime = ctx.obj.get("recovery_runtime")
+    if recovery_runtime is not None:
+        if exploit_type:
+            raise click.ClickException("guarded recovery is run-scoped and rejects exploit types")
+        emit_recovery_result(ctx, execute_guarded_recovery(recovery_runtime))
+        return
 
     if exploit_type:
         if exploit_type not in EXPLOITS:
@@ -58,7 +69,12 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
             _require_mutation(family, config.namespace, 1)
 
         exploit_class = EXPLOITS[exploit_type]
-        exploit_instance = exploit_class(k8s, service, logger)
+        exploit_instance = exploit_class(
+            k8s,
+            service,
+            logger,
+            **exploit_kwargs(ctx, exploit_type),
+        )
         exploit_instance.revert(dry_run=config.dry_run)
         return
 
@@ -97,49 +113,18 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
                 cleanup_matching(op.exploit_type, op.service, config.namespace)
         elif op.exploit_type in REGISTRY:
             entry = REGISTRY[op.exploit_type]
-            exploit_instance = entry.cls(k8s, op.service, logger)
+            exploit_instance = entry.cls(
+                k8s,
+                op.service,
+                logger,
+                **exploit_kwargs(ctx, op.exploit_type),
+            )
             exploit_instance.revert(dry_run=config.dry_run)
         else:
             logger.warning(f"Unknown exploit type in journal: {op.exploit_type}")
 
     if not config.dry_run:
         logger.success("All operations reverted")
-
-
-@click.command()
-@click.argument("service", required=False)
-@click.option("--revision", "-r", type=int, help="Rollback to specific revision")
-@click.pass_context
-def rollback(ctx: click.Context, service: str | None, revision: int | None) -> None:
-    """Rollback deployment to a previous revision."""
-    config = ctx.obj["config"]
-    k8s = ctx.obj["k8s"]
-
-    if service:
-        _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, 1)
-        k8s.rollback_deployment(service, revision)
-    else:
-        services = _resolve_services(config, k8s)
-        if services:
-            _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, len(services))
-        for svc in services:
-            k8s.rollback_deployment(svc, revision)
-
-
-@click.command()
-@click.pass_context
-def rollback_original(ctx: click.Context) -> None:
-    """Rollback all services to original version (revision 1)."""
-    config = ctx.obj["config"]
-    logger = ctx.obj["logger"]
-    k8s = ctx.obj["k8s"]
-
-    logger.info("Rolling back all services to original versions...")
-    services = _resolve_services(config, k8s)
-    if services:
-        _require_mutation(policy.MUTATE_DEPLOYMENT, config.namespace, len(services))
-    for service in services:
-        k8s.rollback_deployment(service, revision=1)
 
 
 @click.command()
@@ -185,12 +170,19 @@ def apply_resources(ctx: click.Context, file: str) -> None:
     logger = ctx.obj["logger"]
     k8s = ctx.obj["k8s"]
 
-    applier = ResourceApplier(k8s, logger)
+    applier = ResourceApplier(
+        k8s,
+        logger,
+        mutation_writer=ctx.obj.get("mutation_writer")
+        if ctx.obj.get("environment_guarded")
+        else None,
+        run_id=ctx.obj.get("run_id"),
+    )
     if not config.dry_run:
         _require_mutation(policy.MUTATE_NETWORK_POLICY, config.namespace, 1)
     operation_id = (
         record_intent("apply", "applied-resources", str(file), config.namespace)
-        if not config.dry_run
+        if not config.dry_run and not ctx.obj.get("environment_guarded")
         else None
     )
     applied, _ = applier.apply_from_file(file, config.namespace, dry_run=config.dry_run)

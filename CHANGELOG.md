@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added [environment guard operator documentation](docs/security/environment-guard-runbook.md) for the approved `--environment-profile` contract, covering exact preflight, verified recovery, manual state loss, external drift, and cleanup-evidence limits
 - Added [`recipe.Verify`](docs/architecture/recipe-contract.md) to compare a read-only assessment recipe and its concrete namespace plan against two expected digests offline
 - Added [`ProviderBinding` and `EvidenceBundle`](docs/architecture/evidence-api.md) as namespaced passive evidence projections with bounded structural schemas and `/status`
 - Added [`read_export`](docs/architecture/tetragon.md) to read local Tetragon JSON events with native process identity and explicit coverage gaps
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Restricted CLI persisted mutations to explicit `--environment-profile` admission, with guarded recovery through `kimera revert` and manual closure through `complete-manual-recovery`
+- Fixed `--dry-run` still permitting mutation through `exploit`, `technique`, `rollback`, and `validate-control`; those paths now preview locally or skip object-writing probes
 - Restricted CLI `assess` and MCP `assess_target` to one read-only assessment per request in a namespace with a valid Kubernetes name
 - Restricted every CLI and MCP mutation path to the closed local admission policy, denying malformed or unknown operations before any cluster write
 - Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object

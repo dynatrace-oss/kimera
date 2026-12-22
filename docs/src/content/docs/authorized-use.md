@@ -37,16 +37,14 @@ The MCP server and the `kimera` CLI have opposite defaults. The MCP `attempt_tec
 `enumerate_attack_surface` lists Secrets in the target namespace. The API returns their values to the Kimera process, and the tool keeps only names and types.
 <!-- source: src/kimera/core/enumerator.py:126-131 -->
 
-The CLI has these gaps in its dry-run handling:
+Under the global `--dry-run`, the CLI suppresses object-mutating paths:
 
-- `kimera technique run` has its own `--dry-run` flag, off by default. It ignores the global `--dry-run`.
-  <!-- source: src/kimera/cli/technique.py:73-78,98-105 -->
-- `kimera exploit <type> --mode vulnerable` and the injection step of `--mode demo` change the cluster even under `--dry-run`.
-  <!-- source: src/kimera/cli/exploit.py:85-86; src/kimera/container/make_vulnerable/base.py:251-253 (make_vulnerable() called without dry_run) -->
-- `kimera rollback` and `kimera rollback-original` have no dry-run path.
-  <!-- source: src/kimera/cli/manage.py:84-110; src/kimera/container/core/k8s_client.py:291 -->
-- `kimera validate-control` creates a probe pod when it tests network policy.
-  <!-- source: src/kimera/container/validation/netpol_probe.py:37-77 -->
+- Exploit vulnerability-injection paths and rollback preview the write without issuing it.
+  <!-- source: src/kimera/cli/exploit.py:88-107; src/kimera/cli/rollback.py:68-73 -->
+- `kimera technique run` treats the global flag like its own `--dry-run` flag.
+  <!-- source: src/kimera/cli/technique.py:100-117 -->
+- `kimera validate-control` skips network-policy and admission probes; RBAC analysis still runs.
+  <!-- source: src/kimera/cli/validate.py:56-61 -->
 
 The [safety model](/kimera/concepts/safety-model/) describes what each control guarantees and the known parameter defect. The [CLI reference](/kimera/reference/cli/) lists every command.
 

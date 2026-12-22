@@ -1,44 +1,412 @@
 {
-  "version": 1,
-  "description": "Kubernetes mutation entry points and their write-verb call sites. Interfaces are the CLI/MCP paths that reach a mutation and require a policy decision before their first write. Sites are every Kubernetes write-verb call site in src/kimera; a scanned site with no entry here is unclassified drift, and an entry with no scanned site is stale.",
-  "inventory_sha": "078d0b9588a148d13e4561eaca78ff7aa0912886",
-  "branch_sha": "3996b0a4",
+  "version": 2,
+  "description": "Kubernetes mutation entry points and write sites in src/kimera. Interfaces are the operator-facing CLI/MCP paths that require admission. Sites are statically detected Kubernetes API writes, kubectl write subprocesses, and dynamic typed-substrate writes. Matching uses (module, qualname, target) with occurrence counts; line numbers are deliberately excluded so unrelated edits do not create drift. classification records persisted-mutation versus server-dry-run capability, write_mechanism records raw-api, kubectl-subprocess, or dynamic-api, and boundary records typed-substrate, client-transport, admission-seam, guard-infrastructure, or outside-substrate.",
+  "source_tree": "src/kimera",
+  "source_snapshot_sha256": "66da99f8872965d081163c6ce0145a2b9180a36f585aae42ac08c076552eddb2",
   "interfaces": [
-    {"name": "cli exploit", "operation": "varies-by-exploit-type", "classification": "persisted-mutation", "sites": ["k8s_client.patch_deployment", "k8s_client.delete_network_policy", "k8s_client.create_service_account", "rbac_abuse.make_vulnerable"]},
-    {"name": "cli vuln", "operation": "mutate_deployment|mutate_network_policy|mutate_rbac", "classification": "persisted-mutation", "sites": ["k8s_client.patch_deployment", "k8s_client.delete_network_policy", "k8s_client.create_service_account", "rbac_abuse.make_vulnerable"]},
-    {"name": "cli vuln-service", "operation": "varies-by-exploit-type", "classification": "persisted-mutation", "sites": ["k8s_client.patch_deployment", "k8s_client.delete_network_policy", "k8s_client.create_service_account", "rbac_abuse.make_vulnerable"]},
-    {"name": "cli apply", "operation": "mutate_network_policy", "classification": "persisted-mutation", "sites": ["k8s_client.create_network_policy"]},
-    {"name": "cli generate --apply", "operation": "mutate_deployment|mutate_network_policy", "classification": "persisted-mutation", "sites": ["k8s_client.patch_deployment", "k8s_client.create_network_policy"]},
-    {"name": "cli revert", "operation": "mutate_deployment|mutate_network_policy|mutate_rbac", "classification": "persisted-mutation", "sites": ["k8s_client.delete_network_policy", "k8s_client.delete_service_account", "rbac_abuse.revert"]},
-    {"name": "cli rollback", "operation": "mutate_deployment", "classification": "persisted-mutation", "sites": []},
-    {"name": "cli rollback-original", "operation": "mutate_deployment", "classification": "persisted-mutation", "sites": []},
-    {"name": "cli technique run", "operation": "mutate_namespace", "classification": "persisted-mutation", "sites": ["api_executor._handle_delete", "api_executor._handle_patch"]},
-    {"name": "cli validate-control", "operation": "run_probe_pod", "classification": "persisted-mutation|server-dry-run", "sites": ["netpol_probe._deploy_probe_pod", "netpol_probe._cleanup_probe_pod", "admission.validate_admission"]},
-    {"name": "mcp attempt_technique", "operation": "mutate_namespace", "classification": "persisted-mutation", "sites": ["api_executor._handle_delete", "api_executor._handle_patch"]},
-    {"name": "mcp validate_defense", "operation": "run_probe_pod", "classification": "persisted-mutation|server-dry-run", "sites": ["netpol_probe._deploy_probe_pod", "netpol_probe._cleanup_probe_pod", "admission.validate_admission"]}
+    {
+      "name": "cli exploit",
+      "operation": "varies-by-exploit-type",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.patch_deployment",
+        "k8s_client.delete_network_policy",
+        "k8s_client.create_service_account",
+        "rbac_abuse.make_vulnerable"
+      ]
+    },
+    {
+      "name": "cli vuln",
+      "operation": "mutate_deployment|mutate_network_policy|mutate_rbac",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.patch_deployment",
+        "k8s_client.delete_network_policy",
+        "k8s_client.create_service_account",
+        "rbac_abuse.make_vulnerable"
+      ]
+    },
+    {
+      "name": "cli vuln-service",
+      "operation": "varies-by-exploit-type",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.patch_deployment",
+        "k8s_client.delete_network_policy",
+        "k8s_client.create_service_account",
+        "rbac_abuse.make_vulnerable"
+      ]
+    },
+    {
+      "name": "cli apply",
+      "operation": "mutate_network_policy",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.create_network_policy"
+      ]
+    },
+    {
+      "name": "cli generate --apply",
+      "operation": "mutate_deployment|mutate_network_policy",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.patch_deployment",
+        "k8s_client.create_network_policy"
+      ]
+    },
+    {
+      "name": "cli revert",
+      "operation": "mutate_deployment|mutate_network_policy|mutate_rbac",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.delete_network_policy",
+        "k8s_client.delete_service_account",
+        "rbac_abuse.revert"
+      ]
+    },
+    {
+      "name": "cli rollback",
+      "operation": "mutate_deployment",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.rollback_deployment"
+      ]
+    },
+    {
+      "name": "cli rollback-original",
+      "operation": "mutate_deployment",
+      "classification": "persisted-mutation",
+      "sites": [
+        "k8s_client.rollback_deployment"
+      ]
+    },
+    {
+      "name": "cli technique run",
+      "operation": "mutate_namespace",
+      "classification": "persisted-mutation",
+      "sites": [
+        "api_executor_writes._handle_delete",
+        "api_executor_writes._handle_patch"
+      ]
+    },
+    {
+      "name": "cli validate-control",
+      "operation": "run_probe_pod",
+      "classification": "persisted-mutation|server-dry-run",
+      "sites": [
+        "netpol_probe._deploy_probe_pod",
+        "netpol_probe._cleanup_probe_pod",
+        "admission.validate_admission"
+      ]
+    },
+    {
+      "name": "mcp attempt_technique",
+      "operation": "mutate_namespace",
+      "classification": "persisted-mutation",
+      "sites": [
+        "api_executor_writes._handle_delete",
+        "api_executor_writes._handle_patch"
+      ]
+    },
+    {
+      "name": "mcp validate_defense",
+      "operation": "run_probe_pod",
+      "classification": "persisted-mutation|server-dry-run",
+      "sites": [
+        "netpol_probe._deploy_probe_pod",
+        "netpol_probe._cleanup_probe_pod",
+        "admission.validate_admission"
+      ]
+    }
   ],
   "sites": [
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.patch_deployment", "target": "patch_namespaced_deployment", "classification": "mutate_deployment"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.create_network_policy", "target": "create_namespaced_network_policy", "classification": "mutate_network_policy"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.delete_network_policy", "target": "delete_namespaced_network_policy", "classification": "mutate_network_policy"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.create_daemonset", "target": "create_namespaced_daemon_set", "classification": "unused"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.delete_daemonset", "target": "delete_namespaced_daemon_set", "classification": "unused"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.create_service_account", "target": "create_namespaced_service_account", "classification": "mutate_rbac"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.delete_service_account", "target": "delete_namespaced_service_account", "classification": "mutate_rbac"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.create_cluster_role", "target": "create_cluster_role", "classification": "unused"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.delete_cluster_role", "target": "delete_cluster_role", "classification": "unused"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.create_cluster_role_binding", "target": "create_cluster_role_binding", "classification": "unused"},
-    {"module": "kimera.container.core.k8s_client", "qualname": "K8sClient.delete_cluster_role_binding", "target": "delete_cluster_role_binding", "classification": "unused"},
-    {"module": "kimera.container.make_vulnerable.rbac_abuse", "qualname": "RBACExploit.make_vulnerable", "target": "create_namespaced_role", "classification": "mutate_rbac"},
-    {"module": "kimera.container.make_vulnerable.rbac_abuse", "qualname": "RBACExploit.make_vulnerable", "target": "create_namespaced_role_binding", "classification": "mutate_rbac"},
-    {"module": "kimera.container.make_vulnerable.rbac_abuse", "qualname": "RBACExploit.revert", "target": "delete_namespaced_role_binding", "classification": "mutate_rbac"},
-    {"module": "kimera.container.make_vulnerable.rbac_abuse", "qualname": "RBACExploit.revert", "target": "delete_namespaced_role", "classification": "mutate_rbac"},
-    {"module": "kimera.container.validation.admission", "qualname": "validate_admission", "target": "create_namespaced_pod", "classification": "server-dry-run"},
-    {"module": "kimera.container.validation.netpol_probe", "qualname": "_deploy_probe_pod", "target": "create_namespaced_pod", "classification": "run_probe_pod"},
-    {"module": "kimera.container.validation.netpol_probe", "qualname": "_deploy_probe_pod", "target": "delete_namespaced_pod", "classification": "run_probe_pod"},
-    {"module": "kimera.container.validation.netpol_probe", "qualname": "_deploy_probe_pod", "target": "create_namespaced_pod", "classification": "run_probe_pod"},
-    {"module": "kimera.container.validation.netpol_probe", "qualname": "_cleanup_probe_pod", "target": "delete_namespaced_pod", "classification": "run_probe_pod"},
-    {"module": "kimera.core.api_executor", "qualname": "_handle_delete", "target": "delete_collection_namespaced_event", "classification": "mutate_namespace"},
-    {"module": "kimera.core.api_executor", "qualname": "_handle_patch", "target": "patch_namespace", "classification": "mutate_namespace"}
+    {
+      "module": "kimera.container.core.k8s_client",
+      "qualname": "K8sClient.patch_deployment",
+      "target": "patch_namespaced_deployment",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=apps_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_client",
+      "qualname": "K8sClient.rollback_deployment",
+      "target": "kubectl.rollout.undo",
+      "classification": "persisted-mutation",
+      "write_mechanism": "kubectl-subprocess",
+      "boundary": "client-transport",
+      "detail": "rollout undo"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "create_network_policy",
+      "target": "create_namespaced_network_policy",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=networking_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "delete_network_policy",
+      "target": "delete_namespaced_network_policy",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=networking_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "create_daemonset",
+      "target": "create_namespaced_daemon_set",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=apps_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "delete_daemonset",
+      "target": "delete_namespaced_daemon_set",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=apps_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "create_service_account",
+      "target": "create_namespaced_service_account",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "delete_service_account",
+      "target": "delete_namespaced_service_account",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "create_cluster_role",
+      "target": "create_cluster_role",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "delete_cluster_role",
+      "target": "delete_cluster_role",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "create_cluster_role_binding",
+      "target": "create_cluster_role_binding",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.core.k8s_resources",
+      "qualname": "delete_cluster_role_binding",
+      "target": "delete_cluster_role_binding",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "client-transport",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.environment.cluster_state",
+      "qualname": "KubernetesClusterState.delete_object",
+      "target": "kubernetes.dynamic.delete",
+      "classification": "persisted-mutation",
+      "write_mechanism": "dynamic-api",
+      "boundary": "guard-infrastructure",
+      "detail": "dynamic Kubernetes API method dispatch"
+    },
+    {
+      "module": "kimera.container.environment.cluster_state",
+      "qualname": "KubernetesClusterState.replace_object",
+      "target": "kubernetes.dynamic.replace",
+      "classification": "persisted-mutation",
+      "write_mechanism": "dynamic-api",
+      "boundary": "guard-infrastructure",
+      "detail": "dynamic Kubernetes API method dispatch"
+    },
+    {
+      "module": "kimera.container.environment.lock_store",
+      "qualname": "LockStore.acquire",
+      "target": "create_namespaced_config_map",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "guard-infrastructure",
+      "detail": "api=api"
+    },
+    {
+      "module": "kimera.container.environment.lock_store",
+      "qualname": "LockStore.compare_and_swap",
+      "target": "replace_namespaced_config_map",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "guard-infrastructure",
+      "detail": "api=api"
+    },
+    {
+      "module": "kimera.container.environment.lock_store",
+      "qualname": "LockStore.delete",
+      "target": "delete_namespaced_config_map",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "guard-infrastructure",
+      "detail": "api=api"
+    },
+    {
+      "module": "kimera.container.make_vulnerable.rbac_abuse",
+      "qualname": "RBACExploit.make_vulnerable",
+      "target": "create_namespaced_role",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.make_vulnerable.rbac_abuse",
+      "qualname": "RBACExploit.make_vulnerable",
+      "target": "create_namespaced_role_binding",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.make_vulnerable.rbac_abuse",
+      "qualname": "RBACExploit.revert",
+      "target": "delete_namespaced_role_binding",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.make_vulnerable.rbac_abuse",
+      "qualname": "RBACExploit.revert",
+      "target": "delete_namespaced_role",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=rbac_v1"
+    },
+    {
+      "module": "kimera.container.mutation.write_handlers",
+      "qualname": "KubernetesWriteHandler.create_object",
+      "target": "kubernetes.dynamic.create",
+      "classification": "persisted-mutation|server-dry-run",
+      "write_mechanism": "dynamic-api",
+      "boundary": "typed-substrate",
+      "detail": "dynamic Kubernetes API method dispatch"
+    },
+    {
+      "module": "kimera.container.mutation.write_handlers",
+      "qualname": "KubernetesWriteHandler.delete_owned_object",
+      "target": "kubernetes.dynamic.delete",
+      "classification": "persisted-mutation",
+      "write_mechanism": "dynamic-api",
+      "boundary": "typed-substrate",
+      "detail": "dynamic Kubernetes API method dispatch"
+    },
+    {
+      "module": "kimera.container.mutation.write_handlers",
+      "qualname": "KubernetesWriteHandler.patch_deployment",
+      "target": "patch_namespaced_deployment",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "typed-substrate",
+      "detail": "api=apps_v1"
+    },
+    {
+      "module": "kimera.container.mutation.write_handlers",
+      "qualname": "KubernetesWriteHandler.patch_namespace_labels",
+      "target": "patch_namespace",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "typed-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.validation.admission",
+      "qualname": "validate_admission",
+      "target": "create_namespaced_pod",
+      "classification": "server-dry-run",
+      "write_mechanism": "raw-api",
+      "boundary": "admission-seam",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.validation.netpol_probe",
+      "qualname": "_deploy_probe_pod",
+      "target": "create_namespaced_pod",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.validation.netpol_probe",
+      "qualname": "_deploy_probe_pod",
+      "target": "delete_namespaced_pod",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.validation.netpol_probe",
+      "qualname": "_deploy_probe_pod",
+      "target": "create_namespaced_pod",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.container.validation.netpol_probe",
+      "qualname": "_cleanup_probe_pod",
+      "target": "delete_namespaced_pod",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.core.api_executor_writes",
+      "qualname": "_handle_delete",
+      "target": "delete_collection_namespaced_event",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    },
+    {
+      "module": "kimera.core.api_executor_writes",
+      "qualname": "_handle_patch",
+      "target": "patch_namespace",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "outside-substrate",
+      "detail": "api=v1"
+    }
   ]
 }

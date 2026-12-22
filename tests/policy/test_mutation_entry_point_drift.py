@@ -75,6 +75,45 @@ class TestCheckerSyntheticInputs:
     def test_read_call_is_ignored(self) -> None:
         assert scan_source(SYNTHETIC_CLEAN, "synthetic.mod") == []
 
+    def test_kubectl_server_dry_run_is_classified(self) -> None:
+        source = (
+            "import subprocess\n\n\ndef check():\n"
+            "    subprocess.run(['kubectl', 'delete', 'pod', 'x', '--dry-run=server'])\n"
+        )
+        sites = scan_source(source, "synthetic.mod")
+        assert [(site.target, site.classification) for site in sites] == [
+            ("kubectl.delete", "server-dry-run")
+        ]
+
+    def test_kubectl_client_dry_run_is_not_a_write(self) -> None:
+        source = (
+            "import subprocess\n\n\ndef check():\n"
+            "    subprocess.run(['kubectl', 'delete', 'pod', 'x', '--dry-run=client'])\n"
+        )
+        assert scan_source(source, "synthetic.mod") == []
+
+    def test_run_command_client_dry_run_is_not_a_write(self) -> None:
+        source = (
+            "def check(run_command):\n"
+            "    run_command(cmd=['kubectl', 'rollout', 'undo', 'deployment/x'], dry_run=True)\n"
+        )
+        assert scan_source(source, "synthetic.mod") == []
+
+    def test_client_factory_alias_and_keyword_argv_are_detected(self) -> None:
+        source = (
+            "import subprocess\n"
+            "from kubernetes import client\n\n\n"
+            "def writes():\n"
+            "    core = client.CoreV1Api()\n"
+            "    core.create_namespaced_config_map('n', {})\n"
+            "    subprocess.run(args=['kubectl', 'rollout', 'undo', 'deployment/x'])\n"
+        )
+        sites = scan_source(source, "synthetic.mod")
+        assert [(site.target, site.write_mechanism) for site in sites] == [
+            ("create_namespaced_config_map", "raw-api"),
+            ("kubectl.rollout.undo", "kubectl-subprocess"),
+        ]
+
     def test_diff_flags_unclassified_and_stale(self) -> None:
         sites = scan_source(SYNTHETIC_MUTATION, "synthetic.mod")
         unclassified, stale = diff_inventory(sites, [])

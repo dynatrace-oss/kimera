@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 from ...domain.models import ExploitResult
+from ...domain.mutation import MutationWriter
 from ...resources import config_dir
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console
@@ -50,6 +51,8 @@ class DeploymentPatchExploit(BaseExploit):
         logger: SecurityLogger | None = None,
         *,
         config_key: str = "",
+        mutation_writer: MutationWriter | None = None,
+        run_id: str | None = None,
     ) -> None:
         self._config_key = config_key
         self._exploit_config = _load_exploit_config(config_key)
@@ -59,7 +62,9 @@ class DeploymentPatchExploit(BaseExploit):
         self.vulnerability_type = config_key
         self.description = self._exploit_config.get("description", "")
 
-        super().__init__(k8s_client, service, logger)
+        super().__init__(
+            k8s_client, service, logger, mutation_writer=mutation_writer, run_id=run_id
+        )
 
     def get_vulnerable_patch(self) -> list[dict[str, Any]]:  # noqa: D102
         return list(self._exploit_config.get("vulnerable_patch", []))

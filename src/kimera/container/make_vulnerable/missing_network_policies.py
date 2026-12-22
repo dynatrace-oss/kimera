@@ -12,39 +12,40 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from functools import partial
 from typing import Any
 
-from ...domain.models import EvidenceMarker, ExploitResult, SecurityTest
-from ..core.journal import cleanup_matching, record_applied, record_failed, record_intent
+from ...domain.models import ExploitResult, SecurityTest
+from ...domain.mutation import MUTATE_NETWORK_POLICY, EffectAction, EffectSpec
+from ...domain.object_ref import ObjectRef, ObjectScope
 from ..core.k8s_meta import meta_name
 from ..core.logger import console
+from . import network_policy_probes
 from .base import BaseExploit
-from .probe_runner import ProbeRunner
+from .legacy_mutations import (
+    cleanup_legacy_mutation,
+    delete_network_policy_with_legacy_journal,
+)
+from .network_policy_probes import (
+    DataStoreTarget,
+    ServiceTarget,
+    build_data_store_probes,
+    build_dynamic_tests,
+    discover_data_store_services,
+    discover_reachable_services,
+    discover_services,
+)
 from .test_loader import load_exploit_tests
+
+# Compatibility exports for consumers that import probe constants from this module.
+DATA_STORE_PORTS = network_policy_probes.DATA_STORE_PORTS
+REDIS_PORT = network_policy_probes.REDIS_PORT
+PROBE_TIMEOUT_SECONDS = network_policy_probes.PROBE_TIMEOUT_SECONDS
+MAX_LATERAL_TARGETS = network_policy_probes.MAX_LATERAL_TARGETS
 
 # Label used to identify network policies created by this toolkit
 TOOLKIT_LABEL = "app.kubernetes.io/managed-by"
 TOOLKIT_LABEL_VALUE = "kimera"
-
-# Common data store ports to probe during demonstrations
-DATA_STORE_PORTS: dict[int, str] = {
-    3306: "MySQL/MariaDB",
-    5432: "PostgreSQL",
-    6379: "Redis",
-    27017: "MongoDB",
-}
-
-REDIS_PORT = 6379
-
-# Long enough for a cross-namespace hop, short enough that a namespace of
-# unreachable services does not stall the demonstration.
-PROBE_TIMEOUT_SECONDS = 3
-
-# Probing every port of every service scales the demonstration with namespace
-# size; the first port of each service is what a lateral move would try. The
-# bound is reported when it bites — an unreported cap understates the attack
-# surface, and every path count downstream inherits the understatement.
-MAX_LATERAL_TARGETS = 25
 
 
 class MissingNetworkPoliciesExploit(BaseExploit):
@@ -107,24 +108,48 @@ class MissingNetworkPoliciesExploit(BaseExploit):
                 uid = None
             if not isinstance(resource_version, str):
                 resource_version = None
-            operation_id = record_intent(
-                "make_vulnerable",
-                self.vulnerability_type,
-                self.service,
-                self.k8s.namespace,
+            if self._writer is not None:
+                self._writer_delete_policy(name, uid, resource_version)
+                continue
+            delete_network_policy_with_legacy_journal(
+                exploit_type=self.vulnerability_type,
+                service=self.service,
+                namespace=self.k8s.namespace,
                 target_uid=uid,
                 resource_version=resource_version,
+                write=partial(
+                    self.k8s.delete_network_policy,
+                    name,
+                    self.k8s.namespace,
+                    uid=uid,
+                    resource_version=resource_version,
+                ),
             )
-            if self.k8s.delete_network_policy(
-                name, self.k8s.namespace, uid=uid, resource_version=resource_version
-            ):
-                record_applied(operation_id, "deleted")
-            else:
-                record_failed(operation_id, "delete conflict")
 
         if not dry_run:
             self.logger.success(f"Removed {len(toolkit)} NetworkPolicies — flat network restored")
         return True
+
+    def _writer_delete_policy(
+        self, name: str, uid: str | None, resource_version: str | None
+    ) -> None:
+        """Delete one NetworkPolicy as a typed effect with identity preconditions.
+
+        One operation per policy, matching the legacy per-policy journal
+        shape. The guarded writer denies the operation before any write when
+        the live object is not owned by the current run.
+        """
+        target = ObjectRef(
+            api_version="networking.k8s.io/v1",
+            kind="NetworkPolicy",
+            name=name,
+            namespace=self.k8s.namespace,
+            scope=ObjectScope.NAMESPACED,
+            uid=uid,
+            resource_version=resource_version,
+        )
+        effect = EffectSpec(action=EffectAction.DELETE_OWNED_OBJECT, target=target)
+        self._writer_operation(MUTATE_NETWORK_POLICY, [effect])
 
     def make_secure(self, dry_run: bool = False) -> bool:
         """Print remediation guidance for network policies.
@@ -141,166 +166,40 @@ class MissingNetworkPoliciesExploit(BaseExploit):
         """Remove toolkit-managed network policies (alias for make_vulnerable)."""
         result = self.make_vulnerable(dry_run=dry_run)
         if result and not dry_run:
-            cleanup_matching(self.vulnerability_type, self.service, self.k8s.namespace)
+            cleanup_legacy_mutation(self.vulnerability_type, self.service, self.k8s.namespace)
         return result
 
     # -- Demonstration -----------------------------------------------------------
 
     def _discover_services(self) -> list[str]:
         """Discover service names in the namespace via the Kubernetes API."""
-        try:
-            svc_list = self.k8s.v1.list_namespaced_service(self.k8s.namespace)
-            return [meta_name(svc.metadata) for svc in svc_list.items]
-        except Exception:
-            return []
+        return discover_services(self.k8s)
 
-    def _discover_data_store_services(self) -> list[tuple[str, int, str]]:
+    def _discover_data_store_services(self) -> list[DataStoreTarget]:
         """Find services listening on common data store ports."""
-        targets: list[tuple[str, int, str]] = []
-        try:
-            svc_list = self.k8s.v1.list_namespaced_service(self.k8s.namespace)
-            for svc in svc_list.items:
-                if svc.spec and svc.spec.ports:
-                    for port_spec in svc.spec.ports:
-                        port_num = port_spec.port
-                        if port_num in DATA_STORE_PORTS:
-                            targets.append(
-                                (meta_name(svc.metadata), port_num, DATA_STORE_PORTS[port_num])
-                            )
-        except Exception:  # noqa: S110
-            return targets
-        return targets
+        return discover_data_store_services(self.k8s)
 
-    def _discover_reachable_services(self) -> list[tuple[str, int]]:
-        """Find application services to probe for lateral movement.
-
-        Data stores have their own test; the source workload reaching itself is
-        not a lateral move.
-        """
-        targets: list[tuple[str, int]] = []
-        try:
-            svc_list = self.k8s.v1.list_namespaced_service(self.k8s.namespace)
-        except Exception as e:
-            self.logger.warning(f"Could not list services for lateral movement test: {e}")
-            return targets
-
-        for svc in svc_list.items:
-            name = meta_name(svc.metadata)
-            if name == self.service or not svc.spec or not svc.spec.ports:
-                continue
-            port = svc.spec.ports[0].port
-            if port in DATA_STORE_PORTS:
-                continue
-            targets.append((name, port))
-
-        if len(targets) > MAX_LATERAL_TARGETS:
-            dropped = ", ".join(name for name, _ in targets[MAX_LATERAL_TARGETS:])
-            self.logger.warning(
-                f"Probing {MAX_LATERAL_TARGETS} of {len(targets)} services; not probed: {dropped}"
-            )
-        return targets[:MAX_LATERAL_TARGETS]
+    def _discover_reachable_services(self) -> list[ServiceTarget]:
+        """Find application services to probe for lateral movement."""
+        return discover_reachable_services(
+            self.k8s,
+            source_service=self.service,
+            logger=self.logger,
+        )
 
     def _build_dynamic_tests(self) -> list[SecurityTest]:
-        """Build tests that depend on auto-discovered services.
-
-        Probes go through ``ProbeRunner`` like YAML-declared ones — hand-writing
-        the shell here would bypass the builders that record attack paths.
-        """
-        tests: list[SecurityTest] = []
-        runner = ProbeRunner()
-
-        svc_names = self._discover_services()
-        if svc_names:
-            tests.append(
-                SecurityTest(
-                    name="DNS service enumeration",
-                    script=runner.build_script([{"type": "dns_resolve", "hosts": svc_names}]),
-                    evidence_markers=[
-                        EvidenceMarker(
-                            "FOUND:",
-                            "DNS enumeration discovered services in the namespace",
-                            "Attacker can map all services via predictable DNS names",
-                        ),
-                    ],
-                )
-            )
-
-        data_stores = self._discover_data_store_services()
-        if data_stores:
-            tests.append(
-                SecurityTest(
-                    name="Data store accessibility",
-                    script=runner.build_script(self._data_store_probes(data_stores)),
-                    evidence_markers=[
-                        EvidenceMarker(
-                            "OPEN",
-                            "Data store ports reachable from application pod",
-                            "Database/cache accessible from unauthorized service",
-                        ),
-                    ],
-                )
-            )
-
-        lateral_targets = self._discover_reachable_services()
-        if lateral_targets:
-            tests.append(
-                SecurityTest(
-                    name="Lateral movement to application services",
-                    script=runner.build_script(
-                        [
-                            {
-                                "type": "port_open",
-                                "host": name,
-                                "port": port,
-                                "timeout": PROBE_TIMEOUT_SECONDS,
-                                "label": f"{name}:{port}",
-                            }
-                            for name, port in lateral_targets
-                        ]
-                    ),
-                    evidence_markers=[
-                        EvidenceMarker(
-                            "OPEN",
-                            "Application services reachable from an unrelated pod",
-                            "A compromised pod can reach every service in the namespace",
-                        ),
-                    ],
-                )
-            )
-
-        return tests
+        """Build tests that depend on auto-discovered services."""
+        return build_dynamic_tests(
+            discover_service_names=self._discover_services,
+            discover_data_stores=self._discover_data_store_services,
+            discover_lateral_targets=self._discover_reachable_services,
+            build_data_store_probe_list=self._data_store_probes,
+        )
 
     @staticmethod
-    def _data_store_probes(
-        data_stores: list[tuple[str, int, str]],
-    ) -> list[dict[str, Any]]:
+    def _data_store_probes(data_stores: list[DataStoreTarget]) -> list[dict[str, Any]]:
         """Build the probe list for discovered data stores."""
-        probes: list[dict[str, Any]] = []
-        for svc_name, port, label in data_stores:
-            probes.append(
-                {
-                    "type": "port_open",
-                    "host": svc_name,
-                    "port": port,
-                    "timeout": PROBE_TIMEOUT_SECONDS,
-                    "label": f"{label} ({svc_name}:{port})",
-                }
-            )
-            if port == REDIS_PORT:
-                # A real DBSIZE exchange, so it reads as Redis protocol traffic
-                # rather than a bare connection. No typed builder writes payloads.
-                probes.append(
-                    {
-                        "type": "command",
-                        "run": (
-                            f'key_count=$(printf "*1\\r\\n\\$6\\r\\nDBSIZE\\r\\n"'
-                            f" | kimera_tcp_send {svc_name} {port} {PROBE_TIMEOUT_SECONDS}"
-                            f' | tr -d "\\r" | grep -o "[0-9]*")\n'
-                            f'[ -n "$key_count" ] && echo "[*] Redis key count: $key_count"'
-                        ),
-                    }
-                )
-        return probes
+        return build_data_store_probes(data_stores)
 
     def demonstrate(self) -> ExploitResult:
         """Demonstrate network policy absence by running connectivity tests."""

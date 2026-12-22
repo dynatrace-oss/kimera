@@ -31,6 +31,19 @@ from kimera.domain.journal import (
     receipt_state,
     redact_secret,
 )
+from kimera.domain.object_ref import ObjectRef, ObjectScope
+
+
+def _target() -> ObjectRef:
+    return ObjectRef(
+        api_version="apps/v1",
+        kind="Deployment",
+        name="svc",
+        namespace="ns",
+        scope=ObjectScope.NAMESPACED,
+        uid=None,
+        resource_version=None,
+    )
 
 
 def _op(state: OperationState, run_id: UUID | None = None, **extra: Any) -> OperationRecord:
@@ -39,8 +52,7 @@ def _op(state: OperationState, run_id: UUID | None = None, **extra: Any) -> Oper
         run_id=run_id or uuid4(),
         action="make_vulnerable",
         exploit_type="privileged-containers",
-        service="svc",
-        namespace="ns",
+        target=_target(),
         state=state,
         **extra,
     )
@@ -55,7 +67,7 @@ def _run(states: tuple[OperationState, ...]) -> tuple[RunRecord, tuple[Operation
 @pytest.mark.parametrize(
     ("state", "expected"),
     [
-        (OperationState.INTENDED, ReceiptState.INTENT_RECORDED),
+        (OperationState.IN_PROGRESS, ReceiptState.INTENT_RECORDED),
         (OperationState.APPLIED, ReceiptState.APPLIED),
         (OperationState.FAILED, ReceiptState.FAILED),
         (OperationState.CLEANUP_VERIFIED, ReceiptState.CLEANUP_VERIFIED),
@@ -69,7 +81,7 @@ def test_every_state_maps_to_receipt(state: OperationState, expected: ReceiptSta
     ("states", "expected"),
     [
         ((OperationState.CLEANUP_VERIFIED,), RunPhase.COMPLETED),
-        ((OperationState.INTENDED,), RunPhase.EXECUTING),
+        ((OperationState.IN_PROGRESS,), RunPhase.EXECUTING),
         ((OperationState.APPLIED,), RunPhase.OBSERVING),
         ((OperationState.FAILED, OperationState.CLEANUP_VERIFIED), RunPhase.COMPLETED),
     ],
@@ -96,10 +108,12 @@ def test_cleanup_evidence_reference_survives() -> None:
 
 def test_receipt_stays_within_size_limit() -> None:
     run, ops = _run((OperationState.APPLIED,))
-    op = ops[0].model_copy(update={"target_uid": "u" * 40, "digest": "a" * 64, "result": "r" * 255})
+    target = ops[0].target.model_copy(update={"uid": "u" * 40})
+    op = ops[0].model_copy(update={"target": target, "digest": "a" * 64, "result": "r" * 255})
     receipt = migrate(JournalDocument(runs=(run,), operations=(op,))).receipts[0]
     assert len(receipt.model_dump_json()) <= 1024
     assert "payload" not in receipt.model_dump()
+    assert "target" not in receipt.model_dump()
 
 
 def test_secret_value_is_dropped_not_hashed() -> None:

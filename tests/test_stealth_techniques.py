@@ -29,6 +29,7 @@ from kimera.core.api_executor import (
 )
 from kimera.core.findings import TechniqueResult
 from kimera.core.technique_registry import TechniqueRegistry
+from kimera.domain.mutation import MutationDeniedError
 
 # ── _version_is_vulnerable ────────────────────────────────────────────
 
@@ -334,6 +335,70 @@ class TestStealthTechniqueRegistry:
         assert tech is not None
         assert tech.api_calls[0]["tool"] == "kyverno"
         assert tech.api_calls[0]["fixed_version"] == "1.13.0"
+
+
+class TestGuardedApiWrites:
+    """Guarded API writes use typed effects and never fall back to raw writes."""
+
+    def test_namespace_patch_uses_writer_and_escaped_json_patch(self) -> None:
+        registry = TechniqueRegistry()
+        technique = registry.get("DE2")
+        assert technique is not None
+        k8s = _make_k8s()
+        writer = MagicMock()
+        operation = writer.begin_operation.return_value
+        operation.patch_namespace_labels.side_effect = lambda effect: effect.target
+        result = TechniqueResult(
+            technique_id="DE2", technique_name=technique.name, target="demo", success=False
+        )
+
+        execute_api_technique(k8s, technique, result, mutation_writer=writer)
+
+        family, effects = writer.begin_operation.call_args.args
+        assert family == "mutate_namespace"
+        assert len(effects) == 1
+        paths = {operation["path"] for operation in effects[0].patch or ()}
+        assert paths == {
+            "/metadata/labels/pod-security.kubernetes.io~1enforce",
+            "/metadata/labels/pod-security.kubernetes.io~1audit",
+            "/metadata/labels/pod-security.kubernetes.io~1warn",
+        }
+        operation.patch_namespace_labels.assert_called_once_with(effects[0])
+        operation.complete.assert_called_once_with()
+        k8s.v1.patch_namespace.assert_not_called()
+        assert result.success is True
+
+    def test_unguarded_namespace_patch_preserves_merge_body(self) -> None:
+        registry = TechniqueRegistry()
+        technique = registry.get("DE2")
+        assert technique is not None
+        k8s = _make_k8s()
+        result = TechniqueResult(
+            technique_id="DE2", technique_name=technique.name, target="demo", success=False
+        )
+
+        execute_api_technique(k8s, technique, result)
+
+        expected_body = technique.api_calls[0]["patch"]["body"]
+        k8s.v1.patch_namespace.assert_called_once_with("demo", expected_body)
+        assert result.success is True
+
+    def test_event_delete_denial_never_calls_raw_collection_delete(self) -> None:
+        registry = TechniqueRegistry()
+        technique = registry.get("DE1")
+        assert technique is not None
+        k8s = _make_k8s()
+        writer = MagicMock()
+        writer.begin_operation.side_effect = MutationDeniedError("delete collection denied")
+        result = TechniqueResult(
+            technique_id="DE1", technique_name=technique.name, target="demo", success=False
+        )
+
+        execute_api_technique(k8s, technique, result, mutation_writer=writer)
+
+        k8s.v1.delete_collection_namespaced_event.assert_not_called()
+        assert result.success is False
+        assert any("delete events denied" in entry for entry in result.not_attempted)
 
 
 class TestUnimplementedOperationsAreNotReportedAsBlocked:

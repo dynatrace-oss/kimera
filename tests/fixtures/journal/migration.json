@@ -1,11 +1,12 @@
 {
   "journal": {
-    "version": 2,
+    "version": 3,
     "runs": [
       {
         "run_id": "00000000-0000-4000-8000-000000000001",
         "namespace": "ns",
-        "started_at": "2026-01-01T00:00:00Z"
+        "started_at": "2026-01-01T00:00:00Z",
+        "manual_recovery": false
       }
     ],
     "operations": [
@@ -14,11 +15,18 @@
         "run_id": "00000000-0000-4000-8000-000000000001",
         "action": "make_vulnerable",
         "exploit_type": "privileged-containers",
-        "service": "svc",
-        "namespace": "ns",
+        "target": {
+          "api_version": "apps/v1",
+          "kind": "Deployment",
+          "name": "svc",
+          "namespace": "ns",
+          "scope": "namespaced",
+          "uid": "u-1",
+          "resource_version": null
+        },
+        "operation_class": "experiment",
+        "cleanup_of": null,
         "state": "applied",
-        "target_uid": "u-1",
-        "resource_version": null,
         "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "result": "revision-2",
         "bundle_ref": null,

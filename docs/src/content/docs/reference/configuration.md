@@ -18,6 +18,25 @@ A profile is a YAML file under the config directory's `profiles/` folder. It can
 
 `-n <namespace>` loads `profiles/<namespace>.yaml` automatically when that file exists, so one namespace keeps one set of target settings. `-p <name>` selects a profile explicitly and overrides the namespace match. The bundled `unguard` profile is the worked example.
 
+## Authorized environment profiles
+
+An authorized environment profile is separate from the application config profiles above. In the approved environment-guard contract, it is strict operator-local YAML that authorizes guarded Kubernetes mutation in one exact cluster and namespace. It is never loaded from the packaged config directory, never discovered at a default path, and never selected through an MCP tool argument.
+
+Under that contract, the CLI accepts the path through the global `--environment-profile` option or `KIMERA_ENVIRONMENT_PROFILE`. The MCP server accepts it only from server-process configuration or environment. When no path is supplied, legacy unguarded behavior remains unchanged.
+
+The schema is `schema_version: 1`. It pins:
+
+- exact cluster and namespace UIDs;
+- exactly one credential mode, either an explicit kubeconfig path and context or in-cluster credentials;
+- exact caller username or identity-extra predicates, with optional required groups;
+- permitted mutation families and a cumulative object-side-effect budget;
+- run and convergence deadlines;
+- the HTTPS Dynatrace tenant origin, token environment-variable name, and entity freshness bound;
+- an absolute owner-only state directory;
+- the fixed application and reachability measurement matrix.
+
+The profile contains no credential or token value. The Dynatrace token is read only from the environment variable named by the profile. Unknown fields, duplicate keys, wildcard caller predicates, ambiguous credential selection, relative state paths, and invalid measurement matrices are rejected before API access. The tracked synthetic schema example is `examples/environment-profile.yaml`. Concrete operator profiles remain untracked local data.
+
 ## Config directory
 
 Configuration ships inside the installed package. To supply your own profiles and checks without editing an installed package, set `KIMERA_CONFIG_DIR` to a directory laid out the same way. It replaces the packaged directory wholesale, so it needs its own `default.yaml`.

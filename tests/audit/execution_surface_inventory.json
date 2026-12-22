@@ -23,8 +23,8 @@
       "rationale": "Central helper executing local commands (e.g. kubectl) with timeout and structured result capture."
     },
     {
-      "module": "kimera.container.core.k8s_client",
-      "qualname": "K8sClient.exec_in_pod",
+      "module": "kimera.container.core.k8s_exec",
+      "qualname": "exec_in_pod",
       "target": "kubernetes.pod_exec",
       "classification": "remote-pod-exec",
       "rationale": "Runs probe scripts inside target pods through the Kubernetes websocket exec channel; the exec-mode technique path."

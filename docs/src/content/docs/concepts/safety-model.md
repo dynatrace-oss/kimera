@@ -17,10 +17,10 @@ The MCP `attempt_technique` tool defaults to `dry_run=True` and passes the value
 Under dry run the engine sends nothing to the cluster. An exec-mode technique resolves its probe script and returns it in `raw_output` without running it. An API-mode technique lists the calls it would issue and issues none.
 <!-- source: src/kimera/core/technique_engine.py:67-71,80-88,108-119 -->
 
-The engine's own default is to execute. Only the MCP tool supplies the preview default. `kimera technique run` executes unless its `--dry-run` flag is given, and `kimera exploit --mode vulnerable` ignores the global `--dry-run`. The [authorized-use page](/kimera/authorized-use/) lists each entry point.
-<!-- source: src/kimera/core/technique_engine.py:38 -->
-<!-- source: src/kimera/cli/technique.py:73-78 -->
-<!-- source: src/kimera/cli/exploit.py:85-86 -->
+The engine's own default is to execute. `kimera technique run` executes unless its own `--dry-run` or the global flag is given, and `kimera exploit --mode vulnerable` honors the global flag. The [authorized-use page](/kimera/authorized-use/) lists each entry point.
+<!-- source: src/kimera/core/technique_engine.py:40 -->
+<!-- source: src/kimera/cli/technique.py:100-117 -->
+<!-- source: src/kimera/cli/exploit.py:88-107 -->
 
 A dry-run result carries `dry_run: true`, but its one-line summary reads `BLOCKED`. The [outcomes page](/kimera/concepts/outcomes/) explains how to read a result.
 <!-- source: src/kimera/core/findings.py:120-127 -->

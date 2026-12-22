@@ -12,7 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import re
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -21,35 +20,27 @@ from typing import Any
 from rich.panel import Panel
 
 from ...domain.journal import OperationRecord
-from ...domain.models import AttackPath, ExploitResult, PathResult, SecurityTest
-from ..core.journal import (
-    cleanup_matching,
-    mark_manual_recovery,
-    pending_operations,
-    record_applied,
-    record_failed,
-    record_intent,
-)
+from ...domain.models import AttackPath, ExploitResult, SecurityTest
+from ...domain.mutation import MUTATE_DEPLOYMENT, EffectAction, EffectSpec, MutationWriter
+from ...domain.object_ref import ObjectRef, ObjectScope
+from ..core.journal import pending_operations
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console, setup_logger
-from .probe_prelude import PROBE_PRELUDE
-from .probe_runner import PATH_MARKER
+from .legacy_mutations import (
+    cleanup_legacy_mutation,
+    mark_legacy_manual_recovery,
+    patch_deployment_with_legacy_journal,
+)
+from .probe_execution import (
+    display_results,
+    extract_paths,
+    marker_matches,
+    run_interactive_flow,
+    run_security_tests,
+)
 
-# kimera_port_open's vocabulary. Anything else, including the no-tool state, is
-# UNKNOWN rather than BLOCKED.
-_PROBE_STATE_TO_RESULT = {
-    "OPEN": PathResult.REACHABLE,
-    "CLOSED": PathResult.BLOCKED,
-}
-
-
-def _marker_matches(marker: str, output: str) -> bool:
-    r"""Check whether a marker appears as a whole token in probe output.
-
-    Whole-token, or ``REACHABLE`` would fire on ``UNREACHABLE``; lookarounds
-    rather than ``\b`` because a marker may start with a non-word character.
-    """
-    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(marker)}(?![A-Za-z0-9_])", output) is not None
+# technique_engine imports the original private helper from this module.
+_marker_matches = marker_matches
 
 
 class BaseExploit(ABC):
@@ -65,8 +56,17 @@ class BaseExploit(ABC):
         k8s_client: K8sClient,
         service: str | None = None,
         logger: SecurityLogger | None = None,
+        *,
+        mutation_writer: MutationWriter | None = None,
+        run_id: str | None = None,
     ):
-        """Initialize exploit with Kubernetes client, service, and logger."""
+        """Initialize exploit with Kubernetes client, service, and logger.
+
+        ``mutation_writer`` is the explicit write surface injected by CLI/MCP
+        composition; when absent, mutations use the legacy inline path.
+        ``run_id`` is the guarded run identity used for run-owned names and
+        labels, and is supplied only for guarded composition.
+        """
         self.k8s = k8s_client
         self.service = service or self.get_default_service()
         if not self.service:
@@ -75,6 +75,8 @@ class BaseExploit(ABC):
                 "Use --service or configure exploit_mappings in your profile."
             )
         self.logger = logger or SecurityLogger(setup_logger(__name__))
+        self._writer = mutation_writer
+        self._run_id = run_id
 
     def get_default_service(self) -> str:
         """Get the default service for this exploit.
@@ -120,26 +122,83 @@ class BaseExploit(ABC):
         if dry_run:
             return self.k8s.patch_deployment(self.service, patches, dry_run=True)
 
-        operation_id = record_intent(
-            "make_vulnerable",
-            self.vulnerability_type,
-            self.service,
-            self.k8s.namespace,
-            target_uid=self._deployment_uid(),
-        )
-        if self.k8s.patch_deployment(self.service, patches, dry_run=False):
-            record_applied(operation_id, "patched")
+        if self._writer is not None:
+            effect = EffectSpec(
+                action=EffectAction.PATCH_DEPLOYMENT,
+                target=self._deployment_ref(),
+                patch=tuple(patches),
+            )
+            self._writer_operation(MUTATE_DEPLOYMENT, [effect])
             self.logger.success(f"Applied vulnerable configuration to {self.service}")
             return True
-        record_failed(operation_id, "patch failed")
-        return False
+
+        success = patch_deployment_with_legacy_journal(
+            exploit_type=self.vulnerability_type,
+            service=self.service,
+            namespace=self.k8s.namespace,
+            target_uid=self._deployment_uid(),
+            write=lambda: self.k8s.patch_deployment(self.service, patches, dry_run=False),
+        )
+        if success:
+            self.logger.success(f"Applied vulnerable configuration to {self.service}")
+        return success
+
+    def _writer_operation(self, family: str, effects: list[EffectSpec]) -> None:
+        """Execute a complete typed effect plan through the injected writer.
+
+        Writer errors (denial, conflict, deadline, write failure) propagate:
+        the operation has already journaled the exact slot outcome, and a
+        quiet False would conflate an authorization verdict with a failure.
+        """
+        if self._writer is None:
+            raise RuntimeError("writer operation requires an injected mutation writer")
+        operation = self._writer.begin_operation(family, effects)
+        for effect in effects:
+            # Executable slot actions share their name with the operation method.
+            slot = getattr(operation, str(effect.action))
+            slot(effect)
+        operation.complete()
+
+    def _deployment_ref(self) -> ObjectRef:
+        """Typed reference to the target Deployment with identity preconditions."""
+        uid, resource_version = self._deployment_identity()
+        return ObjectRef(
+            api_version="apps/v1",
+            kind="Deployment",
+            name=self.service,
+            namespace=self.k8s.namespace,
+            scope=ObjectScope.NAMESPACED,
+            uid=uid,
+            resource_version=resource_version,
+        )
+
+    def _owned_name(self, base_name: str) -> str:
+        """Run-unique object name in guarded composition, fixed legacy name otherwise."""
+        if not self._run_id:
+            return base_name
+        return f"{base_name}-{str(self._run_id).replace('-', '')}"
+
+    def _ownership_labels(self) -> dict[str, str]:
+        """Ownership labels for run-created objects; run-id only in guarded composition."""
+        labels = {"app.kubernetes.io/managed-by": "kimera"}
+        if self._run_id:
+            labels["kimera.io/run-id"] = str(self._run_id)
+        return labels
+
+    def _deployment_identity(self) -> tuple[str | None, str | None]:
+        deployment = self.k8s.get_deployment(self.service)
+        metadata = deployment.metadata if deployment is not None else None
+        if metadata is None:
+            return None, None
+        uid = metadata.uid
+        resource_version = metadata.resource_version
+        return (
+            uid if isinstance(uid, str) else None,
+            resource_version if isinstance(resource_version, str) else None,
+        )
 
     def _deployment_uid(self) -> str | None:
-        deployment = self.k8s.get_deployment(self.service)
-        if deployment is None or deployment.metadata is None:
-            return None
-        uid = deployment.metadata.uid
-        return uid if isinstance(uid, str) else None
+        return self._deployment_identity()[0]
 
     def _matching_pending(self) -> OperationRecord | None:
         for op in pending_operations(self.k8s.namespace):
@@ -179,7 +238,7 @@ class BaseExploit(ABC):
                 self.logger.warning(
                     f"{self.service} was recreated since the mutation; refusing rollback."
                 )
-                mark_manual_recovery(operation.run_id)
+                mark_legacy_manual_recovery(operation)
                 return False
 
         success = self.k8s.rollback_deployment(self.service)
@@ -193,7 +252,7 @@ class BaseExploit(ABC):
                 )
             else:
                 self.logger.success(f"Reverted {self.service} — verified not vulnerable")
-            cleanup_matching(self.vulnerability_type, self.service, self.k8s.namespace)
+            cleanup_legacy_mutation(self.vulnerability_type, self.service, self.k8s.namespace)
         return success
 
     def _run_tests(
@@ -202,108 +261,35 @@ class BaseExploit(ABC):
         tests: list[SecurityTest],
         message: str = "",
     ) -> ExploitResult:
-        """Run a list of security tests in a pod and collect evidence.
-
-        Markers match the visible text only, so a path record never satisfies one.
-
-        Args:
-            pod_name: Name of the pod to execute tests in.
-            tests: Security test definitions to run.
-            message: Summary message for the result.
-        """
-        evidence: list[str] = []
-        impact: list[str] = []
-        attack_paths: list[AttackPath] = []
-
-        for number, test in enumerate(tests, start=1):
-            self.logger.exploit(f"Test {number}: {test.name}")
-            try:
-                output = self.k8s.exec_in_pod(pod_name, PROBE_PRELUDE + "\n" + test.script)
-                visible, paths = self._extract_paths(output)
-                attack_paths.extend(paths)
-                console.print(visible, highlight=False)
-
-                for marker in test.evidence_markers:
-                    if _marker_matches(marker.marker, visible):
-                        evidence.append(marker.evidence)
-                        if marker.impact:
-                            impact.append(marker.impact)
-            except Exception as e:
-                self.logger.error(f"{test.name} failed: {e}")
-
-        return ExploitResult(
-            success=bool(evidence),
-            message=message or f"{self.name} exploit demonstrated",
-            evidence=evidence,
-            impact=impact,
-            attack_paths=attack_paths,
+        """Run a list of security tests in a pod and collect evidence."""
+        return run_security_tests(
+            pod_name,
+            tests,
+            message,
+            fallback_message=f"{self.name} exploit demonstrated",
+            exec_in_pod=self.k8s.exec_in_pod,
+            extract_output=self._extract_paths,
+            match_marker=lambda marker, output: _marker_matches(marker, output),
+            logger=self.logger,
+            display_console=console,
         )
 
     def _extract_paths(self, output: str) -> tuple[str, list[AttackPath]]:
-        """Split probe output into what the operator sees and the paths it recorded.
-
-        Malformed records are dropped with a warning — a half-parsed path would
-        be acted on like a measured one.
-        """
-        visible: list[str] = []
-        paths: list[AttackPath] = []
-
-        for line in output.splitlines():
-            if not line.startswith(PATH_MARKER):
-                visible.append(line)
-                continue
-            fields = line[len(PATH_MARKER) :].split("|")
-            if len(fields) != 4:
-                self.logger.warning(f"Malformed path record, ignored: {line!r}")
-                continue
-            host, port, protocol, state = fields
-            try:
-                port_number = int(port)
-            except ValueError:
-                self.logger.warning(f"Path record has a non-numeric port, ignored: {line!r}")
-                continue
-            paths.append(
-                AttackPath(
-                    source=self.service,
-                    host=host,
-                    port=port_number,
-                    protocol=protocol,
-                    result=_PROBE_STATE_TO_RESULT.get(state.strip(), PathResult.UNKNOWN),
-                )
-            )
-
-        rendered = "\n".join(visible)
-        return (rendered + "\n" if output.endswith("\n") and rendered else rendered), paths
+        """Split probe output into operator-visible text and recorded attack paths."""
+        return extract_paths(output, source=self.service, logger=self.logger)
 
     def run_interactive(
         self, make_vulnerable_if_needed: Callable[[], bool] | None = None
     ) -> ExploitResult:
-        """Run the demonstration, offering to introduce the vulnerability first.
-
-        The decision is injected, not read from stdin: under ``--non-interactive``
-        a raw ``input()`` here ended the run on EOF.
-        """
-        self.show_info()
-
-        if not self.check_vulnerability():
-            decide = make_vulnerable_if_needed or (lambda: False)
-            if decide():
-                self.make_vulnerable()
-                console.print()
-                time.sleep(2)
-
-        result = self.demonstrate()
-        self._display_results(result)
-        return result
+        """Run the demonstration, offering to introduce the vulnerability first."""
+        return run_interactive_flow(
+            self,
+            make_vulnerable_if_needed,
+            display_console=console,
+            display_result=self._display_results,
+            sleep=time.sleep,
+        )
 
     def _display_results(self, result: ExploitResult) -> None:
         """Display consolidated exploit findings."""
-        if result.evidence:
-            console.print("\n[bold]Evidence:[/bold]")
-            for item in result.evidence:
-                console.print(f"  [green]•[/green] {item}")
-
-        if result.impact:
-            console.print("\n[bold]Impact:[/bold]")
-            for item in result.impact:
-                console.print(f"  [red]•[/red] {item}")
+        display_results(result, display_console=console)

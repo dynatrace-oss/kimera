@@ -20,6 +20,7 @@ import pytest
 from kubernetes.client import ApiException
 
 from kimera.container.core.logger import SecurityLogger, setup_logger
+from kimera.container.environment.session import SessionDeniedError
 from kimera.container.validation.admission import (
     ADMISSION_TEST_CASES,
     _build_test_pod,
@@ -189,6 +190,36 @@ class TestValidateAdmission:
 
         report = validate_admission(mock_k8s, sec_logger)
         assert report.errors == len(ADMISSION_TEST_CASES)
+
+    def test_authorizer_precedes_every_server_dry_run(self, mock_k8s, sec_logger):
+        ns_obj = MagicMock()
+        ns_obj.metadata.labels = {}
+        mock_k8s.v1.read_namespace.return_value = ns_obj
+        calls = []
+
+        def authorize():
+            calls.append("authorize")
+
+        def create_pod(*args, **kwargs):
+            calls.append("api")
+            return MagicMock()
+
+        mock_k8s.v1.create_namespaced_pod.side_effect = create_pod
+
+        validate_admission(mock_k8s, sec_logger, server_dry_run_authorizer=authorize)
+
+        assert calls[:4] == ["authorize", "api", "authorize", "api"]
+        assert calls.count("authorize") == len(ADMISSION_TEST_CASES)
+        assert calls.count("api") == len(ADMISSION_TEST_CASES)
+
+    def test_authorizer_denial_prevents_server_dry_run(self, mock_k8s, sec_logger):
+        def deny():
+            raise SessionDeniedError("stale tenant binding")
+
+        with pytest.raises(SessionDeniedError):
+            validate_admission(mock_k8s, sec_logger, server_dry_run_authorizer=deny)
+
+        mock_k8s.v1.create_namespaced_pod.assert_not_called()
 
     def test_test_cases_coverage(self):
         """Verify all test cases have required fields."""

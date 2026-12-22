@@ -93,7 +93,7 @@ def test_corrupt_file_returns_empty_state(tmp_path: Path) -> None:
     (tmp_path / ".kimera-state.json").write_text("not valid json{{{", encoding="utf-8")
     with _patch_state_path(tmp_path):
         doc = load_state()
-    assert doc.version == 2
+    assert doc.version == 3
     assert doc.operations == ()
 
 
@@ -112,7 +112,7 @@ def test_intent_record_precedes_mutation(tmp_path: Path) -> None:
         begin_run("ns")
         record_intent("make_vulnerable", "a", "svc-a", "ns", target_uid="u1")
         ops = pending_operations("ns")
-    assert ops[0].state is OperationState.INTENDED
+    assert ops[0].state is OperationState.IN_PROGRESS
 
 
 def test_mutation_success_records_applied(tmp_path: Path) -> None:
@@ -171,5 +171,5 @@ def test_journal_save_is_atomic(tmp_path: Path) -> None:
         record_intent("make_vulnerable", "a", "svc-a", "ns", target_uid="u1")
     state_file = tmp_path / ".kimera-state.json"
     data = json.loads(state_file.read_text(encoding="utf-8"))
-    assert data["version"] == 2
+    assert data["version"] == 3
     assert list(tmp_path.glob("*.tmp")) == []

@@ -12,67 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Static scanner for Kubernetes mutation call sites.
+"""Static scanner contract for Kubernetes mutation call sites."""
 
-Parses Python source with ``ast`` and reports every call site of a
-Kubernetes write-verb API method. Never imports or executes the analyzed
-code.
-"""
-
-import ast
-from dataclasses import dataclass
 from pathlib import Path
 
-# Kubernetes client write verbs. A new write path that does not go through
-# one of these names is not a Kubernetes object mutation.
-_MUTATION_METHODS = frozenset(
-    {
-        "patch_namespaced_deployment",
-        "create_namespaced_network_policy",
-        "delete_namespaced_network_policy",
-        "create_namespaced_daemon_set",
-        "delete_namespaced_daemon_set",
-        "create_namespaced_service_account",
-        "delete_namespaced_service_account",
-        "create_cluster_role",
-        "create_cluster_role_binding",
-        "delete_cluster_role",
-        "delete_cluster_role_binding",
-        "create_namespaced_role",
-        "create_namespaced_role_binding",
-        "delete_namespaced_role",
-        "delete_namespaced_role_binding",
-        "create_namespaced_pod",
-        "delete_namespaced_pod",
-        "patch_namespace",
-        "delete_collection_namespaced_event",
-    }
-)
-
-
-@dataclass(frozen=True)
-class Site:
-    """One Kubernetes write-verb call site."""
-
-    module: str
-    qualname: str
-    target: str
-    lineno: int
-
-    @property
-    def key(self) -> tuple[str, str, str]:
-        return (self.module, self.qualname, self.target)
-
-    def describe(self) -> str:
-        return f"{self.module}::{self.qualname} calls {self.target} (line {self.lineno})"
+from tests.policy.mutation_entry_point_scanner import scan_mutation_source
+from tests.policy.mutation_site import Site
 
 
 def scan_source(source: str, module: str) -> list[Site]:
-    """Scan one Python source string for mutation write-verb call sites."""
-    tree = ast.parse(source)
-    sites: list[Site] = []
-    _visit(tree, module, [], sites)
-    return sites
+    """Scan one Python source string without importing or executing it."""
+    return scan_mutation_source(source, module)
 
 
 def scan_tree(src_root: Path, package: str) -> list[Site]:
@@ -86,35 +36,16 @@ def scan_tree(src_root: Path, package: str) -> list[Site]:
     return sites
 
 
-def _visit(node: ast.AST, module: str, scope: list[str], sites: list[Site]) -> None:
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            _visit(child, module, [*scope, child.name], sites)
-        elif isinstance(child, ast.Call) and _mutation_target(child.func):
-            qualname = ".".join(scope) if scope else "<module>"
-            sites.append(
-                Site(module=module, qualname=qualname, target=child.func.attr, lineno=child.lineno)
-            )
-            _visit(child, module, scope, sites)
-        else:
-            _visit(child, module, scope, sites)
-
-
-def _mutation_target(func: ast.expr) -> bool:
-    return isinstance(func, ast.Attribute) and func.attr in _MUTATION_METHODS
-
-
 def diff_inventory(sites: list[Site], entries: list[dict]) -> tuple[list[Site], list[dict]]:
-    """Compare scanned sites against inventory entries by (module, qualname, target)."""
+    """Compare scanned sites against inventory entries by stable key and occurrence count."""
     site_groups: dict[tuple[str, str, str], list[Site]] = {}
     for site in sites:
         site_groups.setdefault(site.key, []).append(site)
 
     entry_groups: dict[tuple[str, str, str], list[dict]] = {}
     for entry in entries:
-        entry_groups.setdefault((entry["module"], entry["qualname"], entry["target"]), []).append(
-            entry
-        )
+        key = (entry["module"], entry["qualname"], entry["target"])
+        entry_groups.setdefault(key, []).append(entry)
 
     unclassified: list[Site] = []
     stale: list[dict] = []

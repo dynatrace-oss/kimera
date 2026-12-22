@@ -23,6 +23,8 @@ from collections.abc import Callable
 
 from rich.table import Table
 
+from kimera.domain.mutation import MutationWriter
+
 from ...application.config.schemas import NetworkTopologyEntry
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console
@@ -42,6 +44,10 @@ def validate_controls(
     control_type: str = "all",
     output_json: bool = False,
     network_topology: dict[str, NetworkTopologyEntry] | None = None,
+    *,
+    mutation_writer: MutationWriter | None = None,
+    run_id: str | None = None,
+    server_dry_run_authorizer: Callable[[], object] | None = None,
 ) -> list[ValidationReport]:
     """Run security control validation for the given type(s).
 
@@ -52,6 +58,9 @@ def validate_controls(
         output_json: If True, print JSON output instead of Rich tables.
         network_topology: Profile topology, so declared external egress is checked
             alongside the pod-to-pod flows.
+        mutation_writer: Guarded write surface for experiment-validation writes.
+        run_id: Owning run identifier used by guarded probe validation.
+        server_dry_run_authorizer: Authorization hook for server-side dry-run requests.
 
     Returns:
         List of ValidationReport objects.
@@ -60,9 +69,17 @@ def validate_controls(
 
     validators: dict[ControlType, Callable[[], ValidationReport]] = {
         ControlType.NETWORK_POLICY: lambda: validate_network_policies(
-            k8s, logger, network_topology
+            k8s,
+            logger,
+            network_topology,
+            mutation_writer=mutation_writer,
+            run_id=run_id,
         ),
-        ControlType.ADMISSION: lambda: validate_admission(k8s, logger),
+        ControlType.ADMISSION: lambda: validate_admission(
+            k8s,
+            logger,
+            server_dry_run_authorizer=server_dry_run_authorizer,
+        ),
         ControlType.RBAC: lambda: validate_rbac(k8s, logger),
     }
 

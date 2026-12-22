@@ -186,7 +186,14 @@ def generate(
             logger.info("Cancelled")
             return
 
-    applier = ResourceApplier(k8s, logger)
+    applier = ResourceApplier(
+        k8s,
+        logger,
+        mutation_writer=ctx.obj.get("mutation_writer")
+        if ctx.obj.get("environment_guarded")
+        else None,
+        run_id=ctx.obj.get("run_id"),
+    )
 
     family = policy.MUTATE_DEPLOYMENT if mode == "exploit" else policy.MUTATE_NETWORK_POLICY
     if not config.dry_run:
@@ -195,7 +202,7 @@ def generate(
     op_action = "make_vulnerable" if mode == "exploit" else "apply"
     operation_id = (
         record_intent(op_action, exploit_type, output, config.namespace)
-        if not config.dry_run
+        if not config.dry_run and not ctx.obj.get("environment_guarded")
         else None
     )
 

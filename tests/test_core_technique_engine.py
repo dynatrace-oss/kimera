@@ -14,7 +14,7 @@
 
 
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 import yaml
@@ -211,6 +211,17 @@ class TestExecuteTechnique:
 
         assert result.success is False
         assert any("Exec failed" in e for e in result.evidence)
+
+    def test_api_mode_threads_mutation_writer(self) -> None:
+        registry = TechniqueRegistry()
+        k8s = MagicMock()
+        k8s.namespace = "demo"
+        writer = MagicMock()
+
+        with patch("kimera.core.technique_engine.execute_api_technique") as execute_api:
+            execute_technique(k8s, registry, "DE2", mutation_writer=writer)
+
+        assert execute_api.call_args.kwargs["mutation_writer"] is writer
 
     @pytest.mark.parametrize(
         "technique_id,target_pod,expected_evidence_fragment",

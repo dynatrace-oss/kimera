@@ -97,16 +97,24 @@ def run_technique(
     if not definition:
         raise click.ClickException(f"Technique {technique_id!r} is not in the registry.")
 
-    if not dry_run:
+    config = ctx.obj.get("config")
+    effective_dry_run = dry_run or bool(getattr(config, "dry_run", False))
+    if not effective_dry_run:
         _require_mutation(policy.MUTATE_NAMESPACE, k8s.namespace, 1)
 
+    mutation_writer = (
+        ctx.obj.get("mutation_writer")
+        if ctx.obj.get("environment_guarded") and not effective_dry_run
+        else None
+    )
     result = execute_technique(
         k8s=k8s,
         registry=registry,
         technique_id=technique_id,
         target_pod=target_pod,
         params=params,
-        dry_run=dry_run,
+        dry_run=effective_dry_run,
+        mutation_writer=mutation_writer,
     )
 
     if output_json:
@@ -119,5 +127,7 @@ def run_technique(
     for line in result.impact:
         console.print(f"  ! {line}")
     if result.raw_output:
-        console.print("[INFO] Resolved probe script:" if dry_run else "[INFO] Probe output:")
+        console.print(
+            "[INFO] Resolved probe script:" if effective_dry_run else "[INFO] Probe output:"
+        )
         console.print(result.raw_output, highlight=False)

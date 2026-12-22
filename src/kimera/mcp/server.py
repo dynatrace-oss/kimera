@@ -36,9 +36,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from ..container.core.k8s_client import K8sClient
 from ..core import policy
 from ..core.assessor import assess_namespace
-from ..core.enumerator import enumerate_targets
-from ..core.findings import AssessmentReport, TechniqueResult
 from ..core.technique_engine import TechniqueRegistry, execute_technique
+from . import composition
+from .tools import assessment, enumeration, remediation, technique, validation
 
 logger = logging.getLogger(__name__)
 
@@ -69,15 +69,16 @@ mcp_server = MCPServer(
 )
 
 
-def _get_k8s(namespace: str, kubeconfig: str | None = None) -> K8sClient:  # noqa: ARG001
+def _get_k8s(namespace: str, kubeconfig: str | None = None) -> K8sClient:
     """Create a K8sClient for the given namespace.
 
     The client is created per-call rather than held as server state so that
     different tool invocations can target different namespaces.
-    ``kubeconfig`` is accepted for API compatibility but K8sClient uses the
-    ambient kubeconfig (in-cluster or ``~/.kube/config``).
+    ``kubeconfig`` is accepted for API compatibility but never used: without a
+    server-process environment profile the client uses ambient credentials, and
+    with one the profile alone selects credentials and the authorized boundary.
     """
-    return K8sClient(namespace=namespace)
+    return composition.resolve_client(namespace, kubeconfig, client_factory=K8sClient)
 
 
 def _require_mutation(operation: str, namespace: str, mutations: int) -> None:
@@ -88,6 +89,9 @@ def _require_mutation(operation: str, namespace: str, mutations: int) -> None:
 
 
 # ── Tools ─────────────────────────────────────────────────────────────
+#
+# Registration only. Wrappers inject this module's globals, read at call time,
+# so composition and test patching both stay anchored to this module.
 
 
 @mcp_server.tool()
@@ -104,18 +108,7 @@ def list_techniques(
                privilege-escalation, lateral-movement, defense-validation).
                Omit to list all.
     """
-    if phase:
-        ids = _registry.list_by_phase(phase)
-        techniques = [t for t in _registry.list_techniques() if t["id"] in ids]
-    else:
-        techniques = _registry.list_techniques()
-
-    return {
-        "techniques": techniques,
-        "total": len(techniques),
-        "summary": f"{len(techniques)} techniques available"
-        + (f" in phase '{phase}'" if phase else " across all phases"),
-    }
+    return technique.list_techniques(_registry, phase)
 
 
 @mcp_server.tool()
@@ -137,14 +130,9 @@ def assess_target(
         namespace: Kubernetes namespace to scan.
         kubeconfig: Accepted for compatibility. The client uses ambient credentials.
     """
-    decision = policy.decide(policy.assessment_request(namespace))
-    if not decision.allowed:
-        raise ToolError(decision.reason)
-    k8s = _get_k8s(namespace, kubeconfig)
-    report: AssessmentReport = assess_namespace(k8s)
-    data: dict[str, Any] = report.model_dump()
-    data["summary"] = report.to_summary()
-    return data
+    return assessment.assess_target(
+        namespace, kubeconfig, get_k8s=_get_k8s, assess=assess_namespace
+    )
 
 
 @mcp_server.tool()
@@ -165,19 +153,7 @@ def enumerate_attack_surface(
         namespace: Kubernetes namespace to enumerate.
         kubeconfig: Path to kubeconfig file (optional).
     """
-    k8s = _get_k8s(namespace, kubeconfig)
-    inventory = enumerate_targets(k8s)
-
-    dep_count = len(inventory.get("deployments", []))
-    svc_count = len(inventory.get("services", []))
-    secret_count = len(inventory.get("secrets_metadata", []))
-    netpol_count = len(inventory.get("network_policies", []))
-
-    inventory["summary"] = (
-        f"Namespace '{namespace}': {dep_count} deployments, {svc_count} services, "
-        f"{secret_count} secrets, {netpol_count} network policies"
-    )
-    return inventory
+    return enumeration.enumerate_attack_surface(namespace, kubeconfig, get_k8s=_get_k8s)
 
 
 @mcp_server.tool()
@@ -226,52 +202,20 @@ def attempt_technique(
         noise_budget: Stealth level (stealth, cautious, aggressive). Default: aggressive.
         kubeconfig: Path to kubeconfig file (optional).
     """
-    k8s = _get_k8s(namespace, kubeconfig)
-
-    # Enforce noise budget
-    technique = _registry.get(technique_id)
-    if technique and noise_budget != "aggressive":
-        noise_levels = {"stealth": ["very-low"], "cautious": ["very-low", "low", "medium"]}
-        allowed = noise_levels.get(noise_budget, [])
-        meta = _registry._registry_data.get(technique_id, {})
-        tech_noise = meta.get("noise", "high")
-        if tech_noise not in allowed:
-            return {
-                "technique_id": technique_id,
-                "blocked_by": "noise_budget",
-                "noise_budget": noise_budget,
-                "technique_noise": tech_noise,
-                "summary": (
-                    f"Technique {technique_id} blocked: noise level '{tech_noise}' "
-                    f"exceeds budget '{noise_budget}'. "
-                    f"Allowed levels: {allowed}"
-                ),
-            }
-        if noise_budget == "cautious" and technique.mode == "exec":
-            return {
-                "technique_id": technique_id,
-                "blocked_by": "noise_budget",
-                "noise_budget": noise_budget,
-                "summary": (
-                    f"Technique {technique_id} blocked: exec-mode techniques "
-                    f"are not allowed in cautious mode (detectable by Falco/Tetragon)."
-                ),
-            }
-
-    if not dry_run:
-        _require_mutation(policy.MUTATE_NAMESPACE, namespace, 1)
-
-    result: TechniqueResult = execute_technique(
-        k8s=k8s,
-        registry=_registry,
+    return technique.attempt_technique(
         technique_id=technique_id,
+        namespace=namespace,
         target_pod=target_pod,
         params=params,
         dry_run=dry_run,
+        noise_budget=noise_budget,
+        kubeconfig=kubeconfig,
+        registry=_registry,
+        get_k8s=_get_k8s,
+        require_mutation=_require_mutation,
+        execute=execute_technique,
+        compose_writer=composition.experiment_writer_for_client,
     )
-    data: dict[str, Any] = result.model_dump()
-    data["summary"] = result.to_summary()
-    return data
 
 
 @mcp_server.tool()
@@ -297,40 +241,14 @@ def validate_defense(
         control_type: Type of control to test (admission, network-policy, rbac, all).
         kubeconfig: Path to kubeconfig file (optional).
     """
-    from ..container.core.logger import SecurityLogger
-    from ..container.validation.engine import validate_controls
-
-    k8s = _get_k8s(namespace, kubeconfig)
-    log = SecurityLogger(logging.getLogger(f"kimera.mcp.{namespace}"))
-
-    if control_type in ("network-policy", "admission", "all"):
-        _require_mutation(policy.RUN_PROBE_POD, namespace, 1)
-
-    reports = validate_controls(
-        k8s=k8s,
-        logger=log,
-        control_type=control_type,
-        output_json=False,
+    return validation.validate_defense(
+        namespace,
+        control_type,
+        kubeconfig,
+        get_k8s=_get_k8s,
+        require_mutation=_require_mutation,
+        compose_validation=composition.validation_guards_for_client,
     )
-
-    results = []
-    for report in reports:
-        results.append(report.to_dict())
-
-    total_passed = sum(r.passed for r in reports)
-    total_failed = sum(r.failed for r in reports)
-
-    return {
-        "reports": results,
-        "total_passed": total_passed,
-        "total_failed": total_failed,
-        "all_secure": total_failed == 0,
-        "summary": (
-            f"Validated {control_type} controls in '{namespace}': "
-            f"{total_passed} passed, {total_failed} failed"
-            + (" — defenses are holding" if total_failed == 0 else " — GAPS FOUND")
-        ),
-    }
 
 
 @mcp_server.tool()
@@ -347,27 +265,7 @@ def get_remediation(
         check_id: Finding check_id from assess_target results
                   (e.g. "privileged_mode", "host_pid", "missing_resource_limits").
     """
-    from ..core.assessor import _load_checks
-
-    checks = _load_checks()
-    for check in checks:
-        if check.get("id") == check_id:
-            return {
-                "check_id": check_id,
-                "title": check.get("title", ""),
-                "severity": check.get("severity", ""),
-                "remediation": check.get("remediation", ""),
-                "mitre_id": check.get("mitre_id", ""),
-                "mitre_name": check.get("mitre_name", ""),
-                "cis_controls": check.get("cis_controls", []),
-                "summary": f"Remediation for {check_id}: {check.get('remediation', 'N/A')}",
-            }
-
-    return {
-        "check_id": check_id,
-        "error": f"Unknown check_id: {check_id}",
-        "summary": f"No remediation found for check_id '{check_id}'",
-    }
+    return remediation.get_remediation(check_id)
 
 
 @mcp_server.tool()
@@ -380,21 +278,7 @@ def reload_techniques() -> dict[str, Any]:
     This enables runtime extension: drop a YAML file defining a new attack
     technique and it becomes available as an MCP tool parameter.
     """
-    old_count = _registry.technique_count
-    _registry.reload()
-    new_count = _registry.technique_count
-    added = new_count - old_count
-
-    return {
-        "previous_count": old_count,
-        "current_count": new_count,
-        "added": added,
-        "techniques": _registry.list_techniques(),
-        "summary": (
-            f"Reloaded: {new_count} techniques"
-            + (f" (+{added} new)" if added > 0 else " (no changes)")
-        ),
-    }
+    return technique.reload_techniques(_registry)
 
 
 # ── Entry point ───────────────────────────────────────────────────────

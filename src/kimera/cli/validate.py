@@ -53,13 +53,21 @@ def validate_control(ctx: click.Context, control_type: str, output_json: bool) -
     k8s = ctx.obj["k8s"]
     config = ctx.obj["config"]
 
+    if config.dry_run and control_type != "rbac":
+        logger.info("DRY RUN: Validation probes with object-write semantics were not run")
+        return
+
     if control_type in ("network-policy", "admission", "all"):
         _require_mutation(policy.RUN_PROBE_POD, config.namespace, 1)
 
+    guarded = bool(ctx.obj.get("environment_guarded"))
     validate_controls(
         k8s,
         logger,
         control_type=control_type,
         output_json=output_json,
         network_topology=config.network_topology,
+        mutation_writer=ctx.obj.get("mutation_writer") if guarded else None,
+        run_id=ctx.obj.get("run_id") if guarded else None,
+        server_dry_run_authorizer=ctx.obj.get("server_dry_run_authorizer") if guarded else None,
     )

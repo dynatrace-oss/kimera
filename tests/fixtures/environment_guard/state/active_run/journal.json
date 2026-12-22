@@ -1,0 +1,8 @@
+{
+  "schema_version": 3,
+  "run_id": "00000000-0000-0000-0000-000000000010",
+  "cluster_uid": "00000000-0000-0000-0000-000000000001",
+  "namespace_uid": "00000000-0000-0000-0000-000000000002",
+  "profile_digest": "__PROFILE_DIGEST__",
+  "operations": []
+}

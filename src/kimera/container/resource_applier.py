@@ -17,11 +17,21 @@ from typing import Any
 
 import yaml
 
+from kimera.domain.mutation import (
+    MUTATE_NETWORK_POLICY,
+    EffectSpec,
+    MutationWriter,
+    WriteOutcome,
+)
+
 from .core.k8s_client import K8sClient
 from .core.logger import SecurityLogger
+from .resource_apply_effects import ResourceApplyResult, create_effect, execute_effects
+from .resource_apply_exploits import apply_exploit_patch_file
 
 TOOLKIT_LABEL = "app.kubernetes.io/managed-by"
 TOOLKIT_LABEL_VALUE = "kimera"
+RUN_ID_LABEL = "kimera.io/run-id"
 
 # Resource kinds we know how to apply
 SUPPORTED_KINDS = {"NetworkPolicy"}
@@ -34,17 +44,25 @@ class ResourceApplier:
     resources, and records operations in the journal for clean revert.
     """
 
-    def __init__(self, k8s: K8sClient, logger: SecurityLogger) -> None:
-        """Initialize with Kubernetes client and logger."""
+    def __init__(
+        self,
+        k8s: K8sClient,
+        logger: SecurityLogger,
+        mutation_writer: MutationWriter | None = None,
+        run_id: str | None = None,
+    ) -> None:
+        """Configure the applier with an optional explicit mutation writer."""
         self.k8s = k8s
         self.logger = logger
+        self.mutation_writer = mutation_writer
+        self.run_id = run_id
 
     def apply_from_file(
         self,
         path: str | Path,
         namespace: str | None = None,
         dry_run: bool = False,
-    ) -> tuple[int, int]:
+    ) -> ResourceApplyResult:
         """Apply Kubernetes resources from a YAML file.
 
         Args:
@@ -53,27 +71,44 @@ class ResourceApplier:
             dry_run: If True, validate but do not apply.
 
         Returns:
-            Tuple of (applied_count, total_count).
+            Legacy ``(applied_count, total_count)`` pair carrying declared effects
+            and any writer outcomes.
         """
         ns = namespace or self.k8s.namespace
         resources = self._parse_yaml(path)
 
         if not resources:
             self.logger.warning(f"No valid resources found in {path}")
-            return 0, 0
+            return ResourceApplyResult(0, 0)
 
-        applied = 0
-        for resource in resources:
-            self._inject_label(resource)
-            self._inject_namespace(resource, ns)
-
-            if self._apply_resource(resource, ns, dry_run):
-                applied += 1
+        effects: list[EffectSpec] = []
+        outcomes: tuple[WriteOutcome, ...] = ()
+        if self.mutation_writer is not None and not dry_run:
+            for resource in resources:
+                self._inject_label(resource)
+                self._inject_namespace(resource, ns)
+                effects.append(create_effect(resource))
+            outcomes = execute_effects(self.mutation_writer, MUTATE_NETWORK_POLICY, tuple(effects))
+            applied = len(outcomes)
+        else:
+            applied = 0
+            for resource in resources:
+                self._inject_label(resource)
+                self._inject_namespace(resource, ns)
+                effects.append(create_effect(resource))
+                success = self._apply_resource(resource, ns, dry_run)
+                if success:
+                    applied += 1
 
         if not dry_run:
             self._report(applied, len(resources), "resources", path)
 
-        return applied, len(resources)
+        return ResourceApplyResult(
+            applied,
+            len(resources),
+            effects=tuple(effects),
+            outcomes=outcomes,
+        )
 
     def _report(self, applied: int, total: int, noun: str, path: str | Path) -> None:
         """Report an apply outcome at a severity that matches what happened."""
@@ -142,6 +177,8 @@ class ResourceApplier:
             labels[TOOLKIT_LABEL] = TOOLKIT_LABEL_VALUE
             name = metadata.get("name", "unknown")
             self.logger.info(f"Injected {TOOLKIT_LABEL}: {TOOLKIT_LABEL_VALUE} on {name}")
+        if self.run_id is not None:
+            labels[RUN_ID_LABEL] = self.run_id
 
     def _inject_namespace(self, resource: dict[str, Any], namespace: str) -> None:
         """Set the namespace on a resource if not already set."""
@@ -154,7 +191,7 @@ class ResourceApplier:
         path: str | Path,
         namespace: str | None = None,
         dry_run: bool = False,
-    ) -> tuple[int, int]:
+    ) -> ResourceApplyResult:
         """Apply exploit patches from a YAML file to deployments.
 
         Each YAML document must have ``target.deployment``, ``type``, and ``patches``
@@ -166,47 +203,10 @@ class ResourceApplier:
             dry_run: If True, validate but do not apply.
 
         Returns:
-            Tuple of (applied_count, total_count).
+            Legacy ``(applied_count, total_count)`` pair carrying declared effects
+            and any writer outcomes.
         """
-        path = Path(path)
-
-        if not path.exists():
-            self.logger.error(f"File not found: {path}")
-            return 0, 0
-
-        try:
-            text = path.read_text()
-            docs = [d for d in yaml.safe_load_all(text) if d is not None]
-        except (OSError, yaml.YAMLError) as e:
-            self.logger.error(f"Failed to read {path}: {e}")
-            return 0, 0
-
-        if not docs:
-            self.logger.warning(f"No exploit patches found in {path}")
-            return 0, 0
-
-        applied = 0
-        for doc in docs:
-            target = doc.get("target", {})
-            deployment = target.get("deployment")
-            patches = doc.get("patches", [])
-
-            if not deployment or not patches:
-                self.logger.warning("Skipping document: missing target.deployment or patches")
-                continue
-
-            exploit_type = doc.get("type", "unknown")
-            self.logger.info(f"Applying {exploit_type} patches to {deployment}...")
-
-            if self.k8s.patch_deployment(deployment, patches, dry_run):
-                applied += 1
-                if not dry_run:
-                    self.logger.success(f"Applied {exploit_type} exploit to {deployment}")
-
-        if not dry_run:
-            self._report(applied, len(docs), "exploit patches", path)
-
-        return applied, len(docs)
+        return apply_exploit_patch_file(self, path, namespace, dry_run)
 
     def _apply_resource(self, resource: dict[str, Any], namespace: str, dry_run: bool) -> bool:
         """Apply a single resource to the cluster."""

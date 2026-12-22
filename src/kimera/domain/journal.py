@@ -18,14 +18,23 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from .object_ref import ObjectRef
+
 
 class OperationState(StrEnum):
     """Lifecycle state of one recorded side effect."""
 
-    INTENDED = "intended"
+    IN_PROGRESS = "in_progress"
     APPLIED = "applied"
     FAILED = "failed"
     CLEANUP_VERIFIED = "cleanup_verified"
+
+
+class OperationClass(StrEnum):
+    """Whether an operation is part of the experiment or its recovery."""
+
+    EXPERIMENT = "experiment"
+    RECOVERY = "recovery"
 
 
 class ReceiptState(StrEnum):
@@ -38,7 +47,7 @@ class ReceiptState(StrEnum):
 
 
 class RunPhase(StrEnum):
-    """ValidationRun phases reachable from the legacy journal projection."""
+    """ValidationRun phases reachable from the journal projection."""
 
     COMPLETED = "Completed"
     OBSERVING = "Observing"
@@ -47,6 +56,7 @@ class RunPhase(StrEnum):
 
 
 _REDACTED = "<redacted>"
+RECEIPT_MAX_BYTES = 1024
 
 _SCALAR = Annotated[str, Field(max_length=255)]
 _DIGEST = Annotated[str, Field(max_length=128)]
@@ -67,17 +77,16 @@ class RunRecord(_Record):
 
 
 class OperationRecord(_Record):
-    """One recorded side effect under a run."""
+    """One recorded object side effect under a run."""
 
     operation_id: UUID
     run_id: UUID
     action: _SCALAR
     exploit_type: _SCALAR
-    service: _SCALAR
-    namespace: _SCALAR
+    target: ObjectRef
+    operation_class: OperationClass = OperationClass.EXPERIMENT
+    cleanup_of: UUID | None = None
     state: OperationState
-    target_uid: _SCALAR | None = None
-    resource_version: _SCALAR | None = None
     digest: _DIGEST | None = None
     result: _SCALAR | None = None
     bundle_ref: _REF | None = None
@@ -86,17 +95,37 @@ class OperationRecord(_Record):
     failed_at: AwareDatetime | None = None
     verified_at: AwareDatetime | None = None
 
+    @property
+    def service(self) -> str:
+        """Return the legacy service anchor when it is a verified object name."""
+        return self.target.name or ""
+
+    @property
+    def namespace(self) -> str:
+        """Return the target namespace for namespaced legacy consumers."""
+        return self.target.namespace or ""
+
+    @property
+    def target_uid(self) -> str | None:
+        """Return the target UID for legacy consumers."""
+        return self.target.uid
+
+    @property
+    def resource_version(self) -> str | None:
+        """Return the target resourceVersion for legacy consumers."""
+        return self.target.resource_version
+
 
 class JournalDocument(_Record):
-    """The on-disk journal. ``version: 1`` is migrated into this shape on read."""
+    """The on-disk journal. Versions 1 and 2 are migration inputs only."""
 
-    version: Literal[2] = 2
+    version: Literal[3] = 3
     runs: tuple[RunRecord, ...] = ()
     operations: tuple[OperationRecord, ...] = ()
 
 
 class Receipt(_Record):
-    """Bounded operation receipt. No payload fields."""
+    """Bounded operation receipt. No payload fields or object specifications."""
 
     operation_id: UUID
     run_id: UUID
@@ -130,7 +159,7 @@ def redact_secret(value: str) -> str:
 def receipt_state(state: OperationState) -> ReceiptState:
     """Map one operation state to its receipt state."""
     return {
-        OperationState.INTENDED: ReceiptState.INTENT_RECORDED,
+        OperationState.IN_PROGRESS: ReceiptState.INTENT_RECORDED,
         OperationState.APPLIED: ReceiptState.APPLIED,
         OperationState.FAILED: ReceiptState.FAILED,
         OperationState.CLEANUP_VERIFIED: ReceiptState.CLEANUP_VERIFIED,
@@ -144,7 +173,7 @@ def project_phase(
     if manual_recovery:
         return RunPhase.MANUAL_RECOVERY_REQUIRED
     states = {op.state for op in operations}
-    if OperationState.INTENDED in states:
+    if OperationState.IN_PROGRESS in states:
         return RunPhase.EXECUTING
     if OperationState.APPLIED in states:
         return RunPhase.OBSERVING
@@ -159,19 +188,46 @@ def _outcome(operations: tuple[OperationRecord, ...]) -> str | None:
         return "succeeded"
     if (
         OperationState.FAILED in states
-        and OperationState.INTENDED not in states
+        and OperationState.IN_PROGRESS not in states
         and OperationState.APPLIED not in states
     ):
         return "failed"
     return None
 
 
+def _receipt_size(receipt: Receipt) -> int:
+    return len(receipt.model_dump_json().encode("utf-8"))
+
+
+def _bounded_receipt(receipt: Receipt) -> Receipt:
+    bounded = receipt
+    for field in ("result", "bundle_ref", "digest", "target_uid"):
+        if _receipt_size(bounded) <= RECEIPT_MAX_BYTES:
+            return bounded
+        bounded = bounded.model_copy(update={field: None})
+    return bounded
+
+
+def _receipt(operation: OperationRecord) -> Receipt:
+    return _bounded_receipt(
+        Receipt(
+            operation_id=operation.operation_id,
+            run_id=operation.run_id,
+            state=receipt_state(operation.state),
+            target_uid=operation.target.uid,
+            digest=operation.digest,
+            result=operation.result,
+            bundle_ref=operation.bundle_ref,
+        )
+    )
+
+
 def migrate(journal: JournalDocument) -> MigrationResult:
-    """Map a journal document onto run statuses and operation receipts."""
+    """Map a journal document onto run statuses and bounded operation receipts."""
     by_run: dict[UUID, tuple[OperationRecord, ...]] = {}
-    for op in journal.operations:
-        by_run.setdefault(op.run_id, ())
-        by_run[op.run_id] = (*by_run[op.run_id], op)
+    for operation in journal.operations:
+        by_run.setdefault(operation.run_id, ())
+        by_run[operation.run_id] = (*by_run[operation.run_id], operation)
 
     runs = tuple(
         RunStatus(
@@ -181,16 +237,5 @@ def migrate(journal: JournalDocument) -> MigrationResult:
         )
         for run in journal.runs
     )
-    receipts = tuple(
-        Receipt(
-            operation_id=op.operation_id,
-            run_id=op.run_id,
-            state=receipt_state(op.state),
-            target_uid=op.target_uid,
-            digest=op.digest,
-            result=op.result,
-            bundle_ref=op.bundle_ref,
-        )
-        for op in journal.operations
-    )
+    receipts = tuple(_receipt(operation) for operation in journal.operations)
     return MigrationResult(runs=runs, receipts=receipts)

@@ -36,7 +36,7 @@ Demonstrates one exploit against a mapped workload. Run with no argument to list
 - `--service` — workload to exploit. Defaults to the profile's `exploit_mappings` entry for the type.
 - `--json` — write a findings document to stdout; all other output goes to stderr.
 
-The `vulnerable` mode, and the `demo` mode once confirmed, call the exploit's make-vulnerable path, which does not honor the global `--dry-run`. See [safety model](/kimera/concepts/safety-model/).
+Under the global `--dry-run`, `vulnerable` mode previews the make-vulnerable path and `demo` mode does not inject the vulnerability before demonstrating. See [safety model](/kimera/concepts/safety-model/).
 
 ## `kimera exploit-all`
 
@@ -87,6 +87,12 @@ Reverses the operations recorded in the journal (`.kimera-state.json`) for the `
 
 - `EXPLOIT_TYPE` — revert only this exploit type instead of the whole journal.
 
+## `kimera complete-manual-recovery`
+
+Closes a guarded run that the operator repaired by hand, after the runbook's manual-recovery steps. Requires `--environment-profile` or `KIMERA_ENVIRONMENT_PROFILE`; the command verifies the repaired state against the run baseline before it closes the run and releases the environment lock. It exits non-zero while the run remains open. See [authorized environment profiles](/kimera/reference/configuration/#authorized-environment-profiles).
+
+- `--acknowledge-missing-object-accounting` — confirm that automatic object accounting is unavailable for the repaired run. Without it the command refuses to close the run.
+
 ## `kimera status`
 
 Prints the namespace state, each deployment's ready replicas, and a quick security check of the targeted workloads.
@@ -99,7 +105,7 @@ Applies Kubernetes resources from a YAML file and records the operation in the j
 
 ## `kimera validate-control`
 
-Tests whether security controls block attacks. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. The command exits 0 whatever the verdicts, so a pipeline reads the result from `--json` rather than the exit code. See [defense validation](/kimera/concepts/defense-validation/).
+Tests whether security controls block attacks. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. Under the global `--dry-run`, network-policy and admission probes are skipped while RBAC analysis still runs. The command exits 0 whatever the verdicts, so a pipeline reads the result from `--json` rather than the exit code. See [defense validation](/kimera/concepts/defense-validation/).
 
 - `--type` — one of `network-policy`, `admission`, `rbac`, or `all`. Default `all`.
 - `--json` — emit results as JSON.
@@ -161,7 +167,7 @@ Runs one technique against a target and reports its evidence.
 - `TECHNIQUE_ID` — technique to run.
 - `--pod` — target pod for `exec`-mode techniques.
 - `--param KEY=VALUE` — value for a `{{ KEY }}` placeholder in the technique's probes. Repeatable.
-- `--dry-run` — print the resolved probe script without running it. This is the subcommand's own flag; the global `--dry-run` has no effect here.
+- `--dry-run` — print the resolved probe script without running it. The global `--dry-run` selects the same preview.
 - `--json` — emit the result as JSON.
 
 Parameter values are substituted into probe fields by plain text replacement, neither validated nor shell-quoted. See [safety model](/kimera/concepts/safety-model/).

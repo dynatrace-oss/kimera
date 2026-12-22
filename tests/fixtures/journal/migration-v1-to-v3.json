@@ -1,0 +1,69 @@
+{
+  "version": 3,
+  "runs": [
+    {
+      "run_id": "6846cfd6-2a14-5ab2-a85f-78efa9df5c53",
+      "namespace": "example",
+      "started_at": "2026-01-01T00:00:00Z",
+      "manual_recovery": false
+    },
+    {
+      "run_id": "f4137258-67bf-5306-95cf-225481ed53ca",
+      "namespace": "example",
+      "started_at": "2026-01-01T00:00:01Z",
+      "manual_recovery": false
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "34a80202-f639-5307-9e24-564d137a043d",
+      "run_id": "6846cfd6-2a14-5ab2-a85f-78efa9df5c53",
+      "action": "make_vulnerable",
+      "exploit_type": "privileged-containers",
+      "target": {
+        "api_version": "apps/v1",
+        "kind": "Deployment",
+        "name": "example-deployment",
+        "namespace": "example",
+        "scope": "namespaced",
+        "uid": null,
+        "resource_version": null
+      },
+      "operation_class": "experiment",
+      "cleanup_of": null,
+      "state": "applied",
+      "digest": null,
+      "result": null,
+      "bundle_ref": null,
+      "intent_at": null,
+      "applied_at": "2026-01-01T00:00:00Z",
+      "failed_at": null,
+      "verified_at": null
+    },
+    {
+      "operation_id": "7a04a8f4-b75f-52e8-a2f8-329ad02569d8",
+      "run_id": "f4137258-67bf-5306-95cf-225481ed53ca",
+      "action": "make_vulnerable",
+      "exploit_type": "missing-network-policies",
+      "target": {
+        "api_version": null,
+        "kind": null,
+        "name": null,
+        "namespace": "example",
+        "scope": null,
+        "uid": null,
+        "resource_version": null
+      },
+      "operation_class": "experiment",
+      "cleanup_of": null,
+      "state": "applied",
+      "digest": null,
+      "result": null,
+      "bundle_ref": null,
+      "intent_at": null,
+      "applied_at": "2026-01-01T00:00:01Z",
+      "failed_at": null,
+      "verified_at": null
+    }
+  ]
+}
