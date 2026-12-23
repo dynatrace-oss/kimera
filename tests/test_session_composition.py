@@ -51,7 +51,7 @@ def test_open_passes_trusted_profile_and_explicit_client(
         "profile_path": None,
         "profile": profile,
         "kubernetes_client": kubernetes_client,
-        "kwargs": {},
+        "kwargs": {"approval_path": None},
     }
     assert session.record is record
     assert session.writer is writer
