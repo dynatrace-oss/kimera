@@ -70,7 +70,7 @@ These are design risks, not observed incidents. The environment-guard contract i
 
 ## Future side-effect authority
 
-The Go controller is the future side-effect authority, not a shipped control. Python proposes and reports. The approval issuer authenticates the approver separately from request submission. The controller verifies signature, issuer, audience, subject, expiry and revocation, then consumes the nonce in durable state. The receipt binds the authenticated subject, cluster and namespace identity, target UID, operation and plan digest. Caller-supplied identity and tool discovery cannot grant approval. Kubernetes still authorizes each API request under its acting identity.
+The Go controller is the future side-effect authority, not a shipped control. Python proposes and reports. The approval issuer authenticates the approver separately from request submission. The controller verifies signature, issuer, audience, subject, expiry and revocation, then consumes the nonce in durable state. The receipt binds the authenticated subject, cluster and namespace identity, target UID, recipe and plan digest. Caller-supplied identity and tool discovery cannot grant approval. Kubernetes still authorizes each API request under its acting identity.
 
 Before each effect, Go must verify target, scope, current policy and the applicable budget. The operator sets finite hard ceilings for operations, mutations, elapsed time and concurrency. Requests and approvals can lower those ceilings. Go denies new work if a limit would be exceeded or if authorization or budget state is missing, invalid, expired or unverifiable.
 

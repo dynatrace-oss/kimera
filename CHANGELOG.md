@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added the [lifecycle CRD APIs](docs/architecture/lifecycle-api.md) `ValidationRecipe`, `ValidationRun`, `ValidationApproval`, `ApprovalNonce` and `RemediationPlan` with generated deepcopy, structural schemas and CEL transition rules
 - Added bounded inline evidence metadata to `EvidenceBundle`: content hashes, schema versions, provider references, retention and redaction status
+- Added the `controller/approval` receipt verifier with strict RFC 7515 payload, timestamp grammar and trust-bundle parsing, key revocation and single-use nonce consumption
 - Added the [CLI baseline regression suite](tests/baseline/) characterizing offline assess, generate, apply, revert and rollback behavior as migration evidence
 - Added [Go engineering checks](docs/development/go-standards.md) with pinned toolchain verification, offline envtest assets and advisory vulnerability scanning
 - Added [environment guard operator documentation](docs/security/environment-guard-runbook.md) for the approved `--environment-profile` contract, covering exact preflight, verified recovery, manual state loss, external drift, and cleanup-evidence limits
