@@ -1,2 +1,6 @@
 node_modules/
 docs/node_modules/
+docs/dist/
+docs/public/generated/
+tmp/
+docs/architecture/lifecycle-api-reference.md

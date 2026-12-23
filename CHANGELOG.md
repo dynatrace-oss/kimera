@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a task-oriented documentation hierarchy with page-level audience, prerequisite, risk, expected-result and cleanup metadata
+- Added public documentation routers, `CITATION.cff`, issue forms and a pull request template
 - Added the [lifecycle CRD APIs](docs/architecture/lifecycle-api.md) `ValidationRecipe`, `ValidationRun`, `ValidationApproval`, `ApprovalNonce` and `RemediationPlan` with generated deepcopy, structural schemas and CEL transition rules
 - Added bounded inline evidence metadata to `EvidenceBundle`: content hashes, schema versions, provider references, retention and redaction status
 - Added the `controller/approval` receipt verifier with strict RFC 7515 payload, timestamp grammar and trust-bundle parsing, key revocation and single-use nonce consumption
@@ -37,9 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 - Added a versioned operation journal with run and operation identity, atomic writes and crash reconciliation, plus a [migration contract](docs/architecture/journal-migration.md) to ValidationRun receipts
 
-
 ### Changed
 
+- Changed `README.md` into a concise capability router with release status, compatibility limits, a verified quickstart and an authorized lab boundary
+- Changed documentation navigation to tutorial, how-to, reference and explanation sections with redirects from previous routes
 - Changed `ValidationRun` targets to the nested exact-target shape: `target.namespaces` keyed by name with up to 8 exact workload UIDs per namespace, so a workload outside a declared target namespace is unrepresentable
 
 ### Removed
@@ -48,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Corrected container image, Kubernetes compatibility, PyPI package and planned operator claims across user documentation
+- Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
+- Corrected the environment guard runbook key-loading example passing `password` as a keyword argument, which credential scanners flag as a password assignment; the example now passes it positionally
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
 
 ### Security

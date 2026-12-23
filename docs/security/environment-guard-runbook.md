@@ -173,7 +173,7 @@ def instant(value: datetime) -> str:
 
 profile_path, key_path, artifact_path = (Path(value) for value in sys.argv[1:4])
 password = getpass.getpass("key passphrase: ").encode("utf-8")
-key = load_pem_private_key(key_path.read_bytes(), password=password)
+key = load_pem_private_key(key_path.read_bytes(), password)
 public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
 now = datetime.now(UTC).replace(microsecond=0)
 not_before = now - timedelta(minutes=5)

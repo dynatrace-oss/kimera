@@ -1,0 +1,50 @@
+name: Bug report
+description: Report incorrect behavior in Kimera.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a suspected vulnerability here. Use the private process in `SECURITY.md`.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: State the command or tool input, the expected result and the actual result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Provide the smallest command sequence or MCP input that reproduces the behavior.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kimera version
+      description: Output of `kimera --version`, or the source revision for a source install.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, installation method, operating system, Kubernetes version and whether the target was kind, local, managed or in-cluster.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output and logs
+      description: Paste relevant output. Remove credentials, tokens, private hostnames and unrelated object data.
+      render: text
+  - type: checkboxes
+    id: authorization
+    attributes:
+      label: Authorization
+      options:
+        - label: The reproduction used only a cluster or environment I own or am explicitly authorized to test.
+          required: true

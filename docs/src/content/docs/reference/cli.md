@@ -1,24 +1,31 @@
 ---
 title: CLI
-description: This reference lists the CLI commands.
+description: "CLI commands, global options, output behavior, exit codes and mutation or recovery boundaries."
+audience: "Users and operators looking up exact kimera command behavior"
+prerequisites:
+  - "Authorized use"
+risk: "None; this reference performs no operation"
+expected_result: "The reader can select the exact command, flags and recovery path for a task"
+cleanup: "No cleanup applies"
 ---
 
 The `kimera` command groups every assessment, exploitation and remediation command. Options defined on the group apply to all of them and go before the command name.
 
 Global options:
 
+- `--version` — print the package version and exit.
 - `-n`, `--namespace` — target namespace. Default `default`. A profile named after the namespace loads automatically when it exists.
 - `-p`, `--profile` — config profile name. Overrides the namespace-matched profile.
-- `--environment-profile` — strict environment authorization profile for guarded mutation execution. Also read from `KIMERA_ENVIRONMENT_PROFILE`.
-- `--approval` — signed approval artifact required when that environment profile opts in. Also read from `KIMERA_APPROVAL`.
-- `--dry-run` — preview changes without applying them.
+- `--environment-profile` — strict environment authorization profile for experimental guarded mutation execution in this integration tree. Also read from `KIMERA_ENVIRONMENT_PROFILE`.
+- `--approval` — signed approval artifact required when that experimental environment profile opts in. Also read from `KIMERA_APPROVAL`.
+- `--dry-run` — preview object changes where implemented. It does not make every command inert; `exploit` demo mode still executes probe scripts in the target pod.
 - `--debug` — enable debug output.
 - `-v`, `--verbose` — enable verbose output.
 - `--non-interactive` — never prompt; assume the safe answer at every confirmation.
 - `--yes` — affirm destructive confirmations. Takes effect only with `--non-interactive`.
 
 :::caution
-Several commands below change cluster state: they apply vulnerabilities, apply generated resources, create probe pods, or roll deployments back. Run them only against a cluster you own or are authorized to test. See [authorized use](/kimera/authorized-use/).
+Several commands below change cluster state: they apply vulnerabilities, apply generated resources, create probe pods, or roll deployments back. They belong only against a cluster the operator owns or is authorized to test. [Authorized use](/kimera/explanation/authorized-use/) defines that boundary.
 :::
 
 ## `kimera assess`
@@ -27,18 +34,18 @@ Scans every deployment in the namespace against the CIS Kubernetes Benchmark che
 
 - `--json` — emit the report as JSON instead of a table.
 
-An optional `SERVICE` argument is accepted but the scan always covers every deployment in the namespace.
+An optional `SERVICE` argument is accepted but the scan always covers every deployment in the namespace. A failure to list Deployments is logged and produces an empty report, so zero scanned workloads is not evidence that the API read succeeded.
 
 ## `kimera exploit`
 
-Demonstrates one exploit against a mapped workload. Run with no argument to list the available exploit types.
+Demonstrates one exploit against a mapped workload. Invocation with no argument lists the available exploit types.
 
 - `EXPLOIT_TYPE` — exploit to run, for example `privileged-containers`.
 - `--mode` — one of `info`, `vulnerable`, or `demo`. Default `demo`.
 - `--service` — workload to exploit. Defaults to the profile's `exploit_mappings` entry for the type.
 - `--json` — write a findings document to stdout; all other output goes to stderr.
 
-Under the global `--dry-run`, `vulnerable` mode previews the make-vulnerable path and `demo` mode does not inject the vulnerability before demonstrating. See [safety model](/kimera/concepts/safety-model/).
+Under the global `--dry-run`, `vulnerable` mode previews the make-vulnerable path and `demo` mode does not inject the vulnerability before demonstrating. The demonstration still executes its probe scripts in the target pod against the current configuration. The [safety model](/kimera/explanation/safety-model/) defines the boundary.
 
 ## `kimera exploit-all`
 
@@ -85,13 +92,13 @@ Rolls every targeted workload back to revision 1.
 
 ## `kimera revert`
 
-Reverses the operations recorded in the journal (`.kimera-state.json`) for the `-n` namespace, then deletes the whole journal file, including any entries for other namespaces. MCP and `kimera technique run` actions are never journaled, so revert cannot undo them. See [revert](/kimera/getting-started/revert/) and the [safety model](/kimera/concepts/safety-model/).
+Reverses the pending operations recorded in the legacy journal (`.kimera-state.json`) for the `-n` namespace. Applied NetworkPolicy entries are marked cleanup-verified after their matching cleanup requests; that journal label is not independent proof of absence. MCP and `kimera technique run` actions are never journaled in the legacy path, so revert cannot undo them. With an environment profile, the command instead runs the experimental guarded recovery contract. [Operations](/kimera/how-to/operations/) and the [safety model](/kimera/explanation/safety-model/) define the recovery boundary.
 
-- `EXPLOIT_TYPE` — revert only this exploit type instead of the whole journal.
+- `EXPLOIT_TYPE` — revert this exploit type through its exploit class and active profile mapping instead of reading the whole journal.
 
 ## `kimera complete-manual-recovery`
 
-Closes a guarded run that the operator repaired by hand, after the runbook's manual-recovery steps. Requires `--environment-profile` or `KIMERA_ENVIRONMENT_PROFILE`; the command verifies the repaired state against the run baseline before it closes the run and releases the environment lock. It exits non-zero while the run remains open. See [authorized environment profiles](/kimera/reference/configuration/#authorized-environment-profiles).
+Closes a guarded run that the operator repaired by hand, after the runbook's manual-recovery steps. Requires `--environment-profile` or `KIMERA_ENVIRONMENT_PROFILE`; the command verifies the repaired state against the run baseline before it closes the run and releases the environment lock. It exits non-zero while the run remains open. [Authorized environment profiles](/kimera/reference/configuration/#authorized-environment-profiles) define the configuration surface.
 
 - `--acknowledge-missing-object-accounting` — confirm that automatic object accounting is unavailable for the repaired run. Without it the command refuses to close the run.
 
@@ -101,20 +108,20 @@ Prints the namespace state, each deployment's ready replicas, and a quick securi
 
 ## `kimera apply`
 
-Applies Kubernetes resources from a YAML file and records the operation in the journal.
+Applies supported Kubernetes resources from a YAML file. `NetworkPolicy` is the only supported resource kind. A non-dry-run unguarded apply records the operation in the legacy journal; guarded experimental execution uses its own operation records.
 
 - `FILE` — path to the YAML manifest to apply.
 
 ## `kimera validate-control`
 
-Tests whether security controls block attacks. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. Under the global `--dry-run`, network-policy and admission probes are skipped while RBAC analysis still runs. The command exits 0 whatever the verdicts, so a pipeline reads the result from `--json` rather than the exit code. See [defense validation](/kimera/concepts/defense-validation/).
+Tests whether security controls block attacks. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. Under the global `--dry-run`, `--type rbac` still runs; every other `--type`, including `all`, returns before validation. The command exits 0 whatever the verdicts, so a pipeline reads the result from `--json` rather than the exit code. [Defense validation](/kimera/explanation/defense-validation/) defines the verdict semantics.
 
 - `--type` — one of `network-policy`, `admission`, `rbac`, or `all`. Default `all`.
 - `--json` — emit results as JSON.
 
 ## `kimera enforce`
 
-Manages Cilium-based NetworkPolicy enforcement. The command is a group with three subcommands.
+Reports Cilium-based NetworkPolicy enforcement and prints installation or removal guidance. It does not install or uninstall the CNI. The command is a group with three subcommands.
 
 ### `enforce enable`
 
@@ -149,7 +156,7 @@ Generates remediation or exploit YAML with an LLM, then optionally applies it.
 Runs a query against an observability provider in the provider's own query language and prints the records.
 
 - `QUERY_STRING` — the query to run.
-- `--provider` — provider to query. Default `dynatrace`.
+- `--provider` — provider to query. Default and only registered value `dynatrace`.
 - `--json` — emit records as JSON.
 
 ## `kimera technique`
@@ -172,4 +179,4 @@ Runs one technique against a target and reports its evidence.
 - `--dry-run` — print the resolved probe script without running it. The global `--dry-run` selects the same preview.
 - `--json` — emit the result as JSON.
 
-Parameter values are substituted into probe fields by plain text replacement, neither validated nor shell-quoted. See [safety model](/kimera/concepts/safety-model/).
+Parameter values are substituted into probe fields by plain text replacement, neither validated nor shell-quoted. The [safety model](/kimera/explanation/safety-model/) defines the boundary.
