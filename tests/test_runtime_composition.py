@@ -75,6 +75,21 @@ class FakeCoreApi:
         self.configmaps[key] = stored
         return deepcopy(stored)
 
+    def delete_namespaced_config_map(
+        self, name: str, namespace: str, body: Any | None = None
+    ) -> None:
+        key = (namespace, name)
+        if key not in self.configmaps:
+            raise ApiException(status=404, reason="Not Found")
+        preconditions = getattr(body, "preconditions", None)
+        expected_version = getattr(preconditions, "resource_version", None)
+        if (
+            expected_version is not None
+            and self.configmaps[key].metadata.resource_version != expected_version
+        ):
+            raise ApiException(status=409, reason="Conflict")
+        del self.configmaps[key]
+
 
 class FakeKubernetesClient:
     def __init__(self, core: FakeCoreApi) -> None:

@@ -9,6 +9,8 @@ Global options:
 
 - `-n`, `--namespace` — target namespace. Default `default`. A profile named after the namespace loads automatically when it exists.
 - `-p`, `--profile` — config profile name. Overrides the namespace-matched profile.
+- `--environment-profile` — strict environment authorization profile for guarded mutation execution. Also read from `KIMERA_ENVIRONMENT_PROFILE`.
+- `--approval` — signed approval artifact required when that environment profile opts in. Also read from `KIMERA_APPROVAL`.
 - `--dry-run` — preview changes without applying them.
 - `--debug` — enable debug output.
 - `-v`, `--verbose` — enable verbose output.

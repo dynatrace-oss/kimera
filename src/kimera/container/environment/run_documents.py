@@ -17,6 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from kimera.domain.mutation import MutationFamily
+
 from .baseline_capture import Baseline, BaselineSnapshot
 from .object_state import coerce_object_reference
 from .operation_state import TERMINAL_OUTCOMES, operation_outcome
@@ -24,7 +26,11 @@ from .state_store import StateStore, check_run_consistency
 
 
 def read_consistent_documents(
-    lock_store: Any, state_root: Path, lock: Any
+    lock_store: Any,
+    state_root: Path,
+    lock: Any,
+    *,
+    evaluate_approval_state: bool = True,
 ) -> dict[str, dict[str, Any]]:
     """Read the three consistent durable run documents."""
     consistency = check_run_consistency(
@@ -33,6 +39,8 @@ def read_consistent_documents(
         namespace_uid=str(lock_store.namespace_uid),
         run_id=lock.run_id,
         profile_digest=lock.profile_digest,
+        approval_digest=lock.approval_digest if evaluate_approval_state else None,
+        evaluate_approval_state=evaluate_approval_state,
     )
     if not consistency.consistent:
         raise ValueError("local guarded-run state is inconsistent")
@@ -47,6 +55,29 @@ def read_consistent_documents(
             raise ValueError(f"local state document is invalid: {file_name}")
         documents[file_name] = document
     return documents
+
+
+def read_approval_scope(
+    lock_store: Any, state_root: Path, lock: Any
+) -> tuple[frozenset[str], int] | None:
+    """Read the durable approval scope for an approval-bound run."""
+    if lock.approval_digest is None:
+        return None
+    documents = read_consistent_documents(lock_store, state_root, lock)
+    scope = documents["run.json"].get("approval_scope")
+    if not isinstance(scope, dict):
+        raise ValueError("approval scope is missing from durable run state")
+    families = scope.get("families")
+    max_operations = scope.get("max_operations")
+    vocabulary = {family.value for family in MutationFamily}
+    if (
+        not isinstance(families, list)
+        or any(not isinstance(family, str) or family not in vocabulary for family in families)
+        or type(max_operations) is not int
+        or max_operations <= 0
+    ):
+        raise ValueError("approval scope in durable run state is malformed")
+    return frozenset(families), max_operations
 
 
 def baseline_from_document(document: dict[str, Any], namespace: str) -> Baseline:

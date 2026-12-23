@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import base64
 import hashlib
 import re
 from datetime import UTC, datetime
@@ -53,6 +54,7 @@ _TOP_LEVEL_FIELDS = frozenset(
         "dynatrace",
         "state_dir",
         "measurement_matrix",
+        "approval",
     }
 )
 
@@ -133,6 +135,30 @@ class _DynatraceProfile(_Record):
         return value
 
 
+class ApprovalProfile(_Record):
+    """Inline trusted Ed25519 public keys for signed experiment approval."""
+
+    trusted_keys: Annotated[tuple[StrictStr, ...], Field(min_length=1)]
+
+    @field_validator("trusted_keys")
+    @classmethod
+    def _validate_trusted_keys(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        decoded_keys: list[bytes] = []
+        for encoded in values:
+            try:
+                decoded = base64.b64decode(encoded.encode("ascii"), validate=True)
+            except (ValueError, UnicodeEncodeError) as exc:
+                raise ValueError("trusted key must use standard base64") from exc
+            if len(decoded) != 32:
+                raise ValueError("trusted key must be the raw 32-byte public key")
+            if base64.b64encode(decoded).decode("ascii") != encoded:
+                raise ValueError("trusted key must use canonical standard base64")
+            decoded_keys.append(decoded)
+        if len(set(decoded_keys)) != len(decoded_keys):
+            raise ValueError("trusted keys must not contain duplicates")
+        return values
+
+
 class EnvironmentProfile(_Record):
     """Validated authorization profile plus the digest of its exact source bytes."""
 
@@ -149,6 +175,7 @@ class EnvironmentProfile(_Record):
     dynatrace: _DynatraceProfile
     state_dir: Path
     measurement_matrix: MeasurementMatrix
+    approval: ApprovalProfile | None = None
     digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
     @field_validator("state_dir")
@@ -220,6 +247,15 @@ def _validate_document(data: dict[Any, Any], digest: str) -> EnvironmentProfile:
             raise ProfileValidationError("profile", "top-level YAML keys must be strings")
         if key not in _TOP_LEVEL_FIELDS:
             raise ProfileValidationError(key.lower(), "unknown field")
+    approval = data.get("approval")
+    if "approval" in data and not isinstance(approval, dict):
+        raise ProfileValidationError("approval", "must be a mapping")
+    if isinstance(approval, dict):
+        for key in approval:
+            if type(key) is not str:
+                raise ProfileValidationError("approval", "approval YAML keys must be strings")
+            if key != "trusted_keys":
+                raise ProfileValidationError(f"approval.{key.lower()}", "unknown field")
     try:
         return EnvironmentProfile(**data, digest=digest)
     except ValidationError as exc:

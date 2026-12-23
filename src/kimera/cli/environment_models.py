@@ -47,6 +47,7 @@ class CompositionPlan(NamedTuple):
     profile_path: Path | None
     profile: Any | None
     client_kwargs: dict[str, Any]
+    approval_path: Path | None
 
 
 class ActiveComposition(NamedTuple):

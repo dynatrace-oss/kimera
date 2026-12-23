@@ -50,6 +50,7 @@ classifiers = [
 ]
 dependencies = [
     "click>=8.3.3",
+    "cryptography>=50.0",
     "httpx2>=2.12.0,<3",
     "kubernetes>=36.0.3",
     "pydantic>=2.0.0,<3",
@@ -104,7 +105,6 @@ dev = [
     "types-pyyaml>=6.0.12.20260906",
     # The suite covers the optional integrations, so a dev install carries them.
     "kimera[all]",
-    "cryptography>=50.0",
 ]
 
 [tool.ruff.format]

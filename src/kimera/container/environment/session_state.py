@@ -16,6 +16,10 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from kimera.domain.approval import ApprovalGrant
+from kimera.domain.mutation import MutationFamily
+
+from .approval_state import append_approval_consumption
 from .state_store import StateStore
 from .utc_format import format_utc_instant
 
@@ -29,9 +33,19 @@ def write_initial_state(
     profile_digest: str,
     username: str,
     now: datetime,
+    approval: ApprovalGrant | None = None,
 ) -> None:
-    """Write initial run, journal, and baseline state documents."""
+    """Write initial run, journal, baseline, and approval-consumption documents."""
     environment_dir = store.ensure_environment_dir(cluster_uid, namespace_uid)
+    if approval is not None:
+        append_approval_consumption(
+            store,
+            cluster_uid=cluster_uid,
+            namespace_uid=namespace_uid,
+            grant=approval,
+            run_id=run_id,
+            now=now,
+        )
     opened_at = format_utc_instant(now)
     common = {
         "run_id": run_id,
@@ -39,13 +53,28 @@ def write_initial_state(
         "namespace_uid": namespace_uid,
         "profile_digest": profile_digest,
     }
+    run_document = {
+        "schema_version": 1,
+        **common,
+        "creator_username": username,
+        "opened_at": opened_at,
+    }
+    if approval is not None:
+        run_document["approval_scope"] = {
+            "families": [
+                family.value for family in MutationFamily if family in approval.payload.families
+            ],
+            "max_operations": approval.payload.max_operations,
+        }
+        run_document["approval_evidence"] = {
+            "artifact_digest": approval.artifact_digest,
+            "nonce": approval.payload.nonce,
+            "key_fingerprint": approval.key_fingerprint,
+            "not_before": format_utc_instant(approval.payload.not_before),
+            "expires_at": format_utc_instant(approval.payload.expires_at),
+        }
     documents = {
-        "run.json": {
-            "schema_version": 1,
-            **common,
-            "creator_username": username,
-            "opened_at": opened_at,
-        },
+        "run.json": run_document,
         "journal.json": {"schema_version": 3, **common, "operations": []},
         "baseline.json": {
             "schema_version": 1,

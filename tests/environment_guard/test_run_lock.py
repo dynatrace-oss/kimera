@@ -162,11 +162,20 @@ class FakeCluster:
             self.replace_history.append(dict(replacement.data))
             return copy.deepcopy(replacement)
 
-    def delete_namespaced_config_map(self, name: str, namespace: str) -> None:
+    def delete_namespaced_config_map(
+        self, name: str, namespace: str, body: Any | None = None
+    ) -> None:
         with self._mutex:
             key = (namespace, name)
             if key not in self._config_maps:
                 raise FakeApiError(404, "configmaps not found")
+            preconditions = getattr(body, "preconditions", None)
+            expected_version = getattr(preconditions, "resource_version", None)
+            if (
+                expected_version is not None
+                and self._config_maps[key].metadata.resource_version != expected_version
+            ):
+                raise FakeApiError(409, "resourceVersion conflict")
             del self._config_maps[key]
             self.write_log.append(f"delete configmap {namespace}/{name}")
 
@@ -333,6 +342,19 @@ def test_lock_acquisition_race_has_one_winner(tmp_path: Path) -> None:
     with pytest.raises(FakeApiError) as conflict:
         cluster.create_namespaced_config_map(NAMESPACE, replacement)
     assert conflict.value.status == 409
+
+
+def test_conditional_delete_preserves_a_replaced_lock(tmp_path: Path) -> None:
+    _, digest = write_profile(tmp_path)
+    cluster = FakeCluster()
+    store = open_run_lock(cluster, digest)
+    original = store.read()
+    changed = store.compare_and_swap(original.resource_version, phase="recovery-required")
+
+    assert store.delete_if_current(original.resource_version) is False
+    assert store.read() is not None
+    assert store.delete_if_current(changed.resource_version) is True
+    assert store.read() is None
 
 
 def test_concurrent_object_mutations_are_serialized(tmp_path: Path) -> None:

@@ -12,12 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import hashlib
 import json
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
+
+from tests.environment_guard.approval_support import generate_approval_key, sign_payload
 
 from .entities_stub import DT_AUTH_ENV, DT_AUTH_VALUE, EntitiesStub, write_ca_and_leaf
 from .fixture_workload import install_fixture_workload
@@ -79,6 +83,7 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
     )
     state_dir = runtime_dir / "state"
     profile_path = runtime_dir / "environment-profile.yaml"
+    approval_key = generate_approval_key()
     write_profile(
         profile_path,
         cluster_uid=str(cluster_uid),
@@ -91,7 +96,26 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
         sentinel_ip=sentinel_ip,
         state_dir=state_dir,
         dynatrace_origin=entities_stub.origin,
+        approval_trusted_keys=[approval_key.public_key_b64],
     )
+    approval_now = datetime.now(tz=UTC)
+    approval_payload_document = {
+        "version": 1,
+        "nonce": f"kind-track-{uuid4().hex}",
+        "profile_digest": hashlib.sha256(profile_path.read_bytes()).hexdigest(),
+        "caller": {
+            "username": str(caller_username),
+            "groups": caller_groups,
+            "extra": {},
+        },
+        "families": ["mutate_deployment", "mutate_network_policy", "run_probe_pod"],
+        "max_operations": 20,
+        "not_before": (approval_now - timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
+        "expires_at": (approval_now + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
+    }
+    approval_artifact = sign_payload(approval_payload_document, approval_key)
+    approval_path = runtime_dir / "approval.jws"
+    approval_path.write_text(approval_artifact, encoding="ascii")
 
     environment = LaneEnvironment(
         repo_root=REPO_ROOT,
@@ -105,6 +129,8 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
         caller_username=str(caller_username),
         sentinel_ip=sentinel_ip,
         profile_path=profile_path,
+        approval_path=approval_path,
+        approval_artifact=approval_artifact,
         state_dir=state_dir,
         ca_file=ca_file,
         entities_stub=entities_stub,

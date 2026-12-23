@@ -23,7 +23,9 @@ from uuid import UUID, uuid4
 from kubernetes import client
 
 from kimera.application.config.environment_profile import load_environment_profile
+from kimera.domain.approval import ApprovalGrant
 from kimera.domain.environment import (
+    AuthenticatedCaller,
     EnvironmentIdentity,
     EnvironmentSession,
     RelaxationMode,
@@ -33,6 +35,8 @@ from kimera.domain.environment import (
 from ..core.k8s_client import K8sClient
 from ..mutation.guarded_writer import GuardedMutationWriter
 from ..mutation.write_handlers import KubernetesWriteHandler
+from .approval import ApprovalVerificationError, verify_approval_artifact
+from .approval_state import ApprovalStateError, read_approval_ledger
 from .baseline_capture import capture_baseline
 from .baseline_documents import (
     BaselineDocumentError,
@@ -55,13 +59,14 @@ from .measurements import evaluate_baseline_outcomes, validate_measurement_outco
 from .operation_budget import JournalOperationBudget
 from .preflight import PreflightVerifier
 from .recovery_composition import compose_recovery_runtime as compose_recovery_runtime
+from .run_documents import read_approval_scope
 from .run_journal import open_run_journal
 from .run_state import RunStateStore
 from .server_dry_run_composition import (
     compose_server_dry_run_authorizer as compose_server_dry_run_authorizer,
 )
 from .session import admit_experiment
-from .state_store import StateStore
+from .state_store import StateIntegrityError, StateStore
 
 
 @dataclass(frozen=True)
@@ -94,6 +99,7 @@ def compose_guarded_runtime(
     monotonic: Callable[[], float] = time.monotonic,
     run_id_factory: Callable[[], UUID] = uuid4,
     selected_context_exists: bool | None = None,
+    approval_path: Path | None = None,
 ) -> GuardedRuntime:
     """Compose the production guarded runtime in the approved admission order."""
     now_clock = clock or (lambda: datetime.now(tz=UTC))
@@ -144,6 +150,13 @@ def compose_guarded_runtime(
         now = aware_now(now_clock)
     except ValueError as exc:
         raise CompositionDeniedError(str(exc)) from exc
+    approval = _verify_opening_approval(
+        profile=profile,
+        lock_store=lock_store,
+        approval_path=approval_path,
+        caller=caller,
+        now=now,
+    )
     admission = admit_experiment(
         lock_store=lock_store,
         state_root=profile.state_dir,
@@ -153,6 +166,8 @@ def compose_guarded_runtime(
         run_deadline_seconds=profile.run_deadline_seconds,
         candidate_run_id=str(run_id_factory()),
         profile_valid_until=profile.valid_until,
+        approval=approval,
+        approval_required=profile.approval is not None,
     )
     if admission.outcome == "denied" or admission.run_id is None:
         raise CompositionDeniedError(admission.reason or "experiment admission denied")
@@ -162,6 +177,21 @@ def compose_guarded_runtime(
     run_deadline = parse_instant(lock.deadline_expiry)
     if run_deadline is None:
         raise CompositionDeniedError("admitted run deadline is malformed")
+    if profile.approval is not None and lock.approval_digest is None:
+        raise CompositionDeniedError("run lock is missing approval evidence")
+    if profile.approval is not None and admission.outcome == "opened" and approval is None:
+        raise CompositionDeniedError("missing approval artifact")
+    approval_scope = None
+    if lock.approval_digest is not None:
+        try:
+            approval_scope = read_approval_scope(lock_store, profile.state_dir, lock)
+        except (ValueError, OSError, StateIntegrityError) as exc:
+            raise CompositionDeniedError(str(exc)) from exc
+    if approval_scope is None:
+        effective_families = frozenset(family.value for family in profile.mutation_families)
+        effective_max_operations = profile.max_operations
+    else:
+        effective_families, effective_max_operations = approval_scope
 
     session = EnvironmentSession(
         identity=EnvironmentIdentity(
@@ -172,8 +202,8 @@ def compose_guarded_runtime(
         profile_digest=profile.digest,
         run_id=UUID(admission.run_id),
         username=caller.username,
-        mutation_families=frozenset(family.value for family in profile.mutation_families),
-        max_operations=profile.max_operations,
+        mutation_families=effective_families,
+        max_operations=effective_max_operations,
         phase=RunPhase(lock.phase),
         run_deadline=run_deadline,
         convergence_deadline_seconds=profile.convergence_deadline_seconds,
@@ -205,7 +235,7 @@ def compose_guarded_runtime(
         lock_store=lock_store,
         budget=JournalOperationBudget(
             journal_store=journal_store,
-            max_operations=profile.max_operations,
+            max_operations=effective_max_operations,
             run_id=UUID(admission.run_id),
         ),
         policy=policy_port or LocalMutationPolicy(namespace=environment.namespace_name),
@@ -241,6 +271,44 @@ def compose_guarded_runtime(
         admission_outcome=admission.outcome,
         baseline_measurements=measurements,
     )
+
+
+def _verify_opening_approval(
+    *,
+    profile: Any,
+    lock_store: LockStore,
+    approval_path: Path | None,
+    caller: AuthenticatedCaller,
+    now: datetime,
+) -> ApprovalGrant | None:
+    if profile.approval is None:
+        return None
+    try:
+        existing_lock = lock_store.read()
+    except Exception as exc:
+        raise CompositionDeniedError("run lock cannot be read") from exc
+    if existing_lock is not None:
+        return None
+    if approval_path is None:
+        raise CompositionDeniedError("missing approval artifact")
+    try:
+        ledger = read_approval_ledger(
+            profile.state_dir,
+            cluster_uid=lock_store.cluster_uid,
+            namespace_uid=lock_store.namespace_uid,
+        )
+        return verify_approval_artifact(
+            approval_path,
+            trusted_keys=profile.approval.trusted_keys,
+            profile_digest=profile.digest,
+            caller=caller,
+            profile_families=profile.mutation_families,
+            profile_max_operations=profile.max_operations,
+            now=now,
+            consumed_nonces={entry.nonce for entry in ledger.entries},
+        )
+    except (ApprovalVerificationError, ApprovalStateError, StateIntegrityError) as exc:
+        raise CompositionDeniedError(str(exc)) from exc
 
 
 def _capture_first_run_baseline(

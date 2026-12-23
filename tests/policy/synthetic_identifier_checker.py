@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import ast
+import base64
 import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -30,6 +31,13 @@ _ARN = re.compile(r"\barn:aws:[^\s\"',]+")
 _JWT = re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
 _DYNATRACE_TOKEN = re.compile(r"\bdt0c01\.[A-Za-z0-9]+\.[A-Za-z0-9]+\b")
 _CLOUD_ACCESS_KEY = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
+_SHA256_HEX = re.compile(r"\b[0-9a-fA-F]{64}\b")
+_RAW_ED25519_KEY = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{43}=(?![A-Za-z0-9+/=])")
+_PRIVATE_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+_APPROVAL_HEX_CONTEXT = re.compile(
+    r"approval|fingerprint|\bkid\b|(?:profile|artifact)[_-]?digest", re.IGNORECASE
+)
+_APPROVAL_ARTIFACT_CONTEXT = re.compile(r"approval|artifact|\bjws\b", re.IGNORECASE)
 _ASSIGNMENT = re.compile(
     r"(?:^|[\s{,])(?:-\s*)?[\"']?([A-Za-z_][A-Za-z0-9_-]*)[\"']?\s*[:=]\s*[\"']?([^\"'\s,}]+)"
 )
@@ -40,6 +48,7 @@ _ENVIRONMENT_KEYS = frozenset(
 _ENVIRONMENT_URL_KEY = re.compile(
     r"origin|server|tenant|endpoint|kubeconfig|cluster", re.IGNORECASE
 )
+_KEYED_VALUE_PREFIX = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*[\"']?\s*[:=]\s*[\"']?$")
 _UUID_KEY = re.compile(r"uid|run_?id|operation_?id", re.IGNORECASE)
 _SECRET_KEYS = set(
     "apikey apitoken bearertoken clientsecret kubeconfigdata password secret token".split()
@@ -123,6 +132,19 @@ def _tenant_host(value: str) -> bool:
     return host is not None and host.endswith(_TENANT_HOST_SUFFIXES)
 
 
+def _canonical_raw_ed25519_key(value: str) -> bool:
+    try:
+        decoded = base64.b64decode(value.encode("ascii"), validate=True)
+    except (UnicodeEncodeError, ValueError):
+        return False
+    return len(decoded) == 32 and base64.b64encode(decoded).decode("ascii") == value
+
+
+def _eddsa_compact_shape(value: str) -> bool:
+    segments = value.split(".")
+    return len(segments) == 3 and len(segments[2]) == 86
+
+
 def _scan_lines(
     path: Path,
     lines: Iterable[tuple[int, str]],
@@ -143,7 +165,8 @@ def _scan_lines(
         if _ENVIRONMENT_URL_KEY.search(line):
             for match in _URL.finditer(line):
                 url = _clean(match.group(0))
-                if not _approved(url, corpus, allow_invalid):
+                keyed = _KEYED_VALUE_PREFIX.search(line[: match.start()]) is not None
+                if not _approved(url, corpus, allow_invalid) and (keyed or _tenant_host(url)):
                     yield from emit(line_number, url, "non-corpus environment URL")
 
         if _UUID_KEY.search(line):
@@ -162,8 +185,34 @@ def _scan_lines(
             if identifier not in corpus:
                 yield from emit(line_number, identifier, "non-corpus account identifier")
 
+        approval_artifact_context = _APPROVAL_ARTIFACT_CONTEXT.search(line) is not None
+        for match in _JWT.finditer(line):
+            identifier = match.group(0)
+            if approval_artifact_context or _eddsa_compact_shape(identifier):
+                if identifier not in corpus:
+                    yield from emit(line_number, identifier, "non-corpus approval artifact")
+            elif not _placeholder_secret(identifier, corpus):
+                yield from emit(line_number, identifier, "token-shaped JWT")
+
+        if _APPROVAL_HEX_CONTEXT.search(line):
+            for match in _SHA256_HEX.finditer(line):
+                identifier = match.group(0)
+                if identifier not in corpus:
+                    yield from emit(
+                        line_number,
+                        identifier,
+                        "non-corpus approval fingerprint or digest",
+                    )
+
+        for match in _RAW_ED25519_KEY.finditer(line):
+            identifier = match.group(0)
+            if identifier not in corpus and _canonical_raw_ed25519_key(identifier):
+                yield from emit(line_number, identifier, "non-corpus approval public key")
+
+        for match in _PRIVATE_KEY_BLOCK.finditer(line):
+            yield from emit(line_number, match.group(0), "private key material")
+
         for pattern, reason in (
-            (_JWT, "token-shaped JWT"),
             (_DYNATRACE_TOKEN, "token-shaped Dynatrace credential"),
             (_CLOUD_ACCESS_KEY, "token-shaped cloud access key"),
         ):
@@ -176,7 +225,11 @@ def _scan_lines(
             key, raw_value = assignment.groups()
             value = _clean(raw_value)
             normalized_key = _normalized_key(key)
-            if value.lower() in _SCALAR_NULLS:
+            if (
+                value.lower() in _SCALAR_NULLS
+                or value.endswith(("(", "[", "{"))
+                or _normalized_key(value) == normalized_key
+            ):
                 continue
             if normalized_key in _SECRET_KEYS:
                 if len(value) >= 8 and not _placeholder_secret(value, corpus):
@@ -206,7 +259,10 @@ def _target_key(targets: list[ast.expr]) -> str | None:
 
 def _walk_value(node: ast.AST, key: str | None) -> Iterator[tuple[str | None, str, int]]:
     """Apply a key context only to a literal that is the direct assigned value."""
-    if isinstance(node, (ast.Constant, ast.JoinedStr)):
+    static_joined = isinstance(node, ast.JoinedStr) and not any(
+        isinstance(part, ast.FormattedValue) for part in node.values
+    )
+    if isinstance(node, ast.Constant) or static_joined:
         yield from _walk_literals(node, key)
     else:
         yield from _walk_literals(node, None)

@@ -71,6 +71,7 @@ def complete_manual_recovery(
             namespace_uid=lock_store.namespace_uid,
             run_id=lock.run_id,
             profile_digest=lock.profile_digest,
+            evaluate_approval_state=False,
         ).consistent
     except (OSError, ValueError, StateIntegrityError):
         local_state_consistent = False

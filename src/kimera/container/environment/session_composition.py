@@ -35,6 +35,7 @@ class EnvironmentSession:
         profile: Any | None = None,
         kubernetes_client: Any,
         admission: str = "experiment",
+        approval_path: Path | None = None,
     ) -> "EnvironmentSession":
         """Open or join the guarded run using trusted profile input and its client."""
         if admission != "experiment":
@@ -47,6 +48,7 @@ class EnvironmentSession:
             profile_path,
             profile=profile,
             kubernetes_client=kubernetes_client,
+            approval_path=approval_path,
         )
         return cls(runtime.session, runtime)
 

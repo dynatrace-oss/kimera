@@ -30,6 +30,9 @@ dynatrace:
   token_env: "KIMERA_EXAMPLE_DT_TOKEN"
   max_entity_age_seconds: 300
 state_dir: "/tmp/kimera-example-state"
+approval:
+  trusted_keys:
+    - "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 measurement_matrix:
   measurements:
     - name: "application-health"

@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import hashlib
+import re
 from types import EllipsisType
 from typing import Any, Final
 
@@ -20,6 +21,7 @@ from kubernetes import client
 from pydantic import BaseModel, ConfigDict
 
 LOCK_SCHEMA_VERSION: Final = "1"
+_HEX_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 LOCK_PHASES: Final = frozenset({"open", "cleaning", "recovery-required", "closed"})
 LOCK_PHASE_TRANSITIONS: Final = {
     "open": frozenset({"cleaning", "recovery-required"}),
@@ -52,6 +54,7 @@ class EnvironmentLock(BaseModel):
     deadline_expiry: str
     schema_version: str
     resource_version: str
+    approval_digest: str | None = None
 
 
 class LockAcquisition(BaseModel):
@@ -92,18 +95,28 @@ def _decode_lock(body: Any) -> EnvironmentLock:
         "deadline_expiry",
         "schema_version",
     }
-    if metadata is None or not isinstance(data, dict) or set(data) != expected_keys:
+    key_set = set(data) if isinstance(data, dict) else set()
+    valid_key_sets = (expected_keys, expected_keys | {"approval_digest"})
+    if metadata is None or not isinstance(data, dict) or key_set not in valid_key_sets:
         raise LockDataError("run lock object is malformed")
     active = data["active_operation_id"]
     phase = _required_string(data, "phase")
     schema_version = _required_string(data, "schema_version")
     resource_version = getattr(metadata, "resource_version", None)
+    approval_digest = data.get("approval_digest")
     if (
         not isinstance(active, str)
         or phase not in LOCK_PHASES
         or schema_version != LOCK_SCHEMA_VERSION
         or not isinstance(resource_version, str)
         or not resource_version
+        or (
+            "approval_digest" in data
+            and (
+                not isinstance(approval_digest, str)
+                or _HEX_DIGEST.fullmatch(approval_digest) is None
+            )
+        )
     ):
         raise LockDataError("run lock object is malformed")
     return EnvironmentLock(
@@ -114,6 +127,7 @@ def _decode_lock(body: Any) -> EnvironmentLock:
         deadline_expiry=_required_string(data, "deadline_expiry"),
         schema_version=schema_version,
         resource_version=resource_version,
+        approval_digest=approval_digest if isinstance(approval_digest, str) else None,
     )
 
 
@@ -128,8 +142,29 @@ class LockStore:
         self.namespace_uid = namespace_uid
         self.name = environment_lock_name(cluster_uid, namespace_uid)
 
-    def acquire(self, *, run_id: str, profile_digest: str, deadline_expiry: str) -> LockAcquisition:
+    def acquire(
+        self,
+        *,
+        run_id: str,
+        profile_digest: str,
+        deadline_expiry: str,
+        approval_digest: str | None = None,
+    ) -> LockAcquisition:
         """Atomically create the lock or observe the winner after a create conflict."""
+        if approval_digest is not None and (
+            not isinstance(approval_digest, str) or _HEX_DIGEST.fullmatch(approval_digest) is None
+        ):
+            raise ValueError("approval digest must be lowercase hexadecimal SHA-256")
+        lock_data = {
+            "run_id": run_id,
+            "phase": "open",
+            "profile_digest": profile_digest,
+            "active_operation_id": "",
+            "deadline_expiry": deadline_expiry,
+            "schema_version": LOCK_SCHEMA_VERSION,
+        }
+        if approval_digest is not None:
+            lock_data["approval_digest"] = approval_digest
         body = client.V1ConfigMap(
             metadata=client.V1ObjectMeta(
                 name=self.name,
@@ -140,14 +175,7 @@ class LockStore:
                 },
                 annotations={},
             ),
-            data={
-                "run_id": run_id,
-                "phase": "open",
-                "profile_digest": profile_digest,
-                "active_operation_id": "",
-                "deadline_expiry": deadline_expiry,
-                "schema_version": LOCK_SCHEMA_VERSION,
-            },
+            data=lock_data,
         )
         try:
             created = self.api.create_namespaced_config_map(namespace=self.namespace, body=body)
@@ -244,6 +272,27 @@ class LockStore:
         except Exception as e:
             if _status(e) == 404:
                 return True
+            raise
+        return True
+
+    def delete_if_current(self, resource_version: str) -> bool:
+        """Delete only the lock incarnation matching the supplied resourceVersion."""
+        if not isinstance(resource_version, str) or not resource_version:
+            raise ValueError("run lock resourceVersion is required")
+        options = client.V1DeleteOptions(
+            preconditions=client.V1Preconditions(resource_version=resource_version)
+        )
+        try:
+            self.api.delete_namespaced_config_map(
+                name=self.name,
+                namespace=self.namespace,
+                body=options,
+            )
+        except Exception as e:
+            if _status(e) == 404:
+                return True
+            if _status(e) == 409:
+                return False
             raise
         return True
 

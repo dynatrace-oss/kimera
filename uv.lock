@@ -1329,6 +1329,7 @@ version = "0.4.5"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "cryptography" },
     { name = "httpx2" },
     { name = "jsonpatch" },
     { name = "kubernetes" },
@@ -1365,7 +1366,6 @@ mcp-server = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "cryptography" },
     { name = "kimera", extra = ["all"] },
     { name = "mypy" },
     { name = "pip" },
@@ -1382,6 +1382,7 @@ dev = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'llm'", specifier = ">=1.4.0" },
     { name = "click", specifier = ">=8.3.3" },
+    { name = "cryptography", specifier = ">=50.0" },
     { name = "httpx2", specifier = ">=2.12.0,<3" },
     { name = "jinja2", marker = "extra == 'llm'", specifier = ">=3.1.0" },
     { name = "jsonpatch", specifier = ">=1.33" },
@@ -1401,7 +1402,6 @@ provides-extras = ["llm", "mcp-server", "litellm", "kev", "all"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "cryptography", specifier = ">=50.0" },
     { name = "kimera", extras = ["all"] },
     { name = "mypy", specifier = ">=2.3.0" },
     { name = "pip", specifier = ">=26.2" },

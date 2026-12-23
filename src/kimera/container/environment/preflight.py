@@ -39,12 +39,8 @@ class VerifiedEnvironment(BaseModel):
     namespace_uid: str
 
 
-class VerifiedCaller(BaseModel):
+class VerifiedCaller(AuthenticatedCaller):
     """Authenticated caller identity verified for one invocation."""
-
-    model_config = ConfigDict(frozen=True)
-
-    username: str
 
 
 class PermissionReview(BaseModel):
@@ -233,7 +229,11 @@ class PreflightVerifier:
             raise PreflightDenied("authenticated caller does not match the authorized predicates")
         if run_creator_username is not None and username != run_creator_username:
             raise PreflightDenied("authenticated username differs from the run creator")
-        return VerifiedCaller(username=username)
+        return VerifiedCaller(
+            username=username,
+            groups=tuple(live_groups),
+            extra={key: tuple(values) for key, values in live_extra.items()},
+        )
 
     def verify_permissions(self) -> None:
         """Verify every exact permission required by enabled families and guard operations."""

@@ -71,17 +71,18 @@ def plan_composition(
     invoked_command: str | None,
     subcommand_args: tuple[str, ...],
     environment_profile: Path | None,
+    approval_path: Path | None,
     target_namespace: str,
     client_side_dry_run: bool,
 ) -> CompositionPlan:
     """Resolve profile credentials and admission mode before constructing a client."""
     operation, uses_legacy_writer = write_operation(invoked_command, subcommand_args)
     if operation is CompositionMode.NONE or client_side_dry_run:
-        return CompositionPlan(CompositionMode.NONE, None, None, {})
+        return CompositionPlan(CompositionMode.NONE, None, None, {}, approval_path)
 
     if environment_profile is None:
         mode = CompositionMode.LEGACY if uses_legacy_writer else CompositionMode.NONE
-        return CompositionPlan(mode, None, None, {})
+        return CompositionPlan(mode, None, None, {}, approval_path)
 
     if explicit_rollback_revision(invoked_command, subcommand_args):
         raise CompositionError(
@@ -97,7 +98,7 @@ def plan_composition(
             "environment profile namespace does not match the selected target namespace"
         )
     client_kwargs = dict(select_credentials(profile).client_kwargs())
-    return CompositionPlan(operation, environment_profile, profile, client_kwargs)
+    return CompositionPlan(operation, environment_profile, profile, client_kwargs, approval_path)
 
 
 def activate_composition(

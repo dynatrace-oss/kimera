@@ -33,6 +33,7 @@ approved:
   caller_usernames:
     - "system:serviceaccount:example:example"
     - "system:serviceaccount:example:other"
+    - "system:serviceaccount:example:example-operator"
   caller_groups:
     - "example-operators"
   caller_extra_keys:
@@ -68,3 +69,15 @@ approved:
   digest_placeholders:
     - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     - "__PROFILE_DIGEST__"
+  approval_public_keys:
+    - "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  approval_key_fingerprints:
+    - "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+    - "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  approval_artifact_digests:
+    - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  approval_nonces:
+    - "approval-nonce-00000001"
+    - "approval-nonce-00000002"
+    - "approval-nonce-00000003"
+    - "approval-nonce-00000004"

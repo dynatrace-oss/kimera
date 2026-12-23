@@ -93,7 +93,12 @@ def recover_run(
         return _failed_without_lock("recovery-required", evaluated_at, "run lock is absent")
 
     try:
-        documents = read_consistent_documents(lock_store, Path(state_root), lock)
+        documents = read_consistent_documents(
+            lock_store,
+            Path(state_root),
+            lock,
+            evaluate_approval_state=False,
+        )
     except (OSError, ValueError, KeyError, StateIntegrityError):
         return RecoveryResult(
             run_id=lock.run_id,

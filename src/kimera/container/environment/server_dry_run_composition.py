@@ -14,6 +14,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from kubernetes import client
@@ -24,12 +25,14 @@ from kimera.domain.environment import (
     evaluate_server_dry_run,
 )
 
+from .approval import ApprovalVerificationError, verify_approval_artifact
+from .approval_state import ApprovalStateError, read_approval_ledger
 from .composition_support import aware_now, default_tenant_binding, validate_client_selection
 from .credentials import select_credentials
 from .lock_store import EnvironmentLock, LockStore
 from .preflight import PreflightVerifier
 from .session_state import read_creator_username
-from .state_store import check_run_consistency
+from .state_store import StateIntegrityError, check_run_consistency
 
 
 def compose_server_dry_run_authorizer(
@@ -41,6 +44,7 @@ def compose_server_dry_run_authorizer(
     tenant_binding: Callable[[], bool] | None = None,
     clock: Callable[[], datetime] | None = None,
     selected_context_exists: bool | None = None,
+    approval_path: Path | None = None,
 ) -> Callable[[], ServerDryRunDecision]:
     """Compose repeatable stateless server-side dry-run admission."""
     credential_kwargs = select_credentials(profile).client_kwargs()
@@ -55,7 +59,7 @@ def compose_server_dry_run_authorizer(
     authorization = authorization_api or client.AuthorizationV1Api()
 
     def authorize() -> ServerDryRunDecision:
-        aware_now(now_clock)
+        now = aware_now(now_clock)
         verifier = PreflightVerifier(
             profile=profile,
             core_api=kubernetes_client.v1,
@@ -80,6 +84,30 @@ def compose_server_dry_run_authorizer(
             lock = lock_store.read()
         except Exception as exc:
             raise SessionDeniedError("server-side dry-run lock state cannot be read") from exc
+        if profile.approval is not None and lock is None:
+            if approval_path is None:
+                raise SessionDeniedError("missing approval artifact")
+            try:
+                consumed_nonces: set[str] = set()
+                if profile.state_dir.exists():
+                    ledger = read_approval_ledger(
+                        profile.state_dir,
+                        cluster_uid=lock_store.cluster_uid,
+                        namespace_uid=lock_store.namespace_uid,
+                    )
+                    consumed_nonces = {entry.nonce for entry in ledger.entries}
+                verify_approval_artifact(
+                    approval_path,
+                    trusted_keys=profile.approval.trusted_keys,
+                    profile_digest=profile.digest,
+                    caller=caller,
+                    profile_families=profile.mutation_families,
+                    profile_max_operations=profile.max_operations,
+                    now=now,
+                    consumed_nonces=consumed_nonces,
+                )
+            except (ApprovalVerificationError, ApprovalStateError, StateIntegrityError) as exc:
+                raise SessionDeniedError(str(exc)) from exc
         return evaluate_server_dry_run(
             profile_digest=profile.digest,
             lock=_lock_payload(lock),
@@ -112,6 +140,8 @@ def _local_state(
                 namespace_uid=lock_store.namespace_uid,
                 run_id=lock.run_id,
                 profile_digest=lock.profile_digest,
+                approval_digest=lock.approval_digest,
+                approval_required=profile.approval is not None,
             ).consistent
             creator = read_creator_username(
                 profile.state_dir,

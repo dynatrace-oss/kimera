@@ -45,6 +45,8 @@ class LaneEnvironment:
         caller_username: str,
         sentinel_ip: str,
         profile_path: Path,
+        approval_path: Path,
+        approval_artifact: str,
         state_dir: Path,
         ca_file: Path,
         entities_stub: EntitiesStub,
@@ -60,6 +62,8 @@ class LaneEnvironment:
         self.caller_username = caller_username
         self.sentinel_ip = sentinel_ip
         self.profile_path = profile_path
+        self.approval_path = approval_path
+        self.approval_artifact = approval_artifact
         self.state_dir = state_dir
         self.ca_file = ca_file
         self.entities_stub = entities_stub
@@ -139,16 +143,23 @@ class LaneEnvironment:
             raise AssertionError("baseline is not an object")
         return decoded
 
-    def cli_environment(self) -> dict[str, str]:
+    def cli_environment(self, *, include_approval: bool = False) -> dict[str, str]:
         """Environment needed by every production CLI subprocess."""
         environment = os.environ.copy()
         environment["KIMERA_ENVIRONMENT_PROFILE"] = str(self.profile_path)
+        environment.pop("KIMERA_APPROVAL", None)
+        if include_approval:
+            environment["KIMERA_APPROVAL"] = str(self.approval_path)
         environment[DT_AUTH_ENV] = DT_AUTH_VALUE
         environment["SSL_CERT_FILE"] = str(self.ca_file)
         return environment
 
     def run_kimera(
-        self, args: list[str], *, timeout: float = 180
+        self,
+        args: list[str],
+        *,
+        timeout: float = 180,
+        include_approval: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         """Run the production CLI in non-interactive mode."""
         return run_argv(
@@ -163,7 +174,7 @@ class LaneEnvironment:
             ],
             timeout=timeout,
             check=False,
-            env=self.cli_environment(),
+            env=self.cli_environment(include_approval=include_approval),
             cwd=self.repo_root,
         )
 

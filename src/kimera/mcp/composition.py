@@ -22,6 +22,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from ..container.core.k8s_client import K8sClient
 
 ENVIRONMENT_PROFILE_ENV = "KIMERA_ENVIRONMENT_PROFILE"
+APPROVAL_ENV = "KIMERA_APPROVAL"
 
 
 class ExperimentWriterComposition(NamedTuple):
@@ -42,6 +43,14 @@ class ValidationGuards(NamedTuple):
 def server_process_profile_path() -> Path | None:
     """Return the operator-configured profile path, never a caller-supplied one."""
     value = os.environ.get(ENVIRONMENT_PROFILE_ENV)
+    if not value:
+        return None
+    return Path(value)
+
+
+def server_process_approval_path() -> Path | None:
+    """Return the operator-configured approval path, never a caller-supplied one."""
+    value = os.environ.get(APPROVAL_ENV)
     if not value:
         return None
     return Path(value)
@@ -112,7 +121,15 @@ def _experiment_writer(profile_path: Path, k8s: K8sClient) -> ExperimentWriterCo
     except ImportError as exc:
         raise ToolError("guarded experiment session composition is unavailable") from exc
     try:
-        session = EnvironmentSession.open(Path(profile_path), kubernetes_client=k8s)
+        approval_path = server_process_approval_path()
+        approval_kwargs: dict[str, Any] = {}
+        if approval_path is not None:
+            approval_kwargs["approval_path"] = approval_path
+        session = EnvironmentSession.open(
+            Path(profile_path),
+            kubernetes_client=k8s,
+            **approval_kwargs,
+        )
     except ToolError:
         raise
     except Exception as exc:
@@ -136,8 +153,12 @@ def _compose_server_dry_run_authorizer(profile_path: Path, k8s: K8sClient) -> Ca
             "compose_server_dry_run_authorizer is not implemented in this build"
         )
     profile = load_server_profile(profile_path)
+    approval_kwargs: dict[str, Any] = {}
+    approval_path = server_process_approval_path()
+    if approval_path is not None:
+        approval_kwargs["approval_path"] = approval_path
     try:
-        authorizer: Any = factory(profile=profile, kubernetes_client=k8s)
+        authorizer: Any = factory(profile=profile, kubernetes_client=k8s, **approval_kwargs)
     except ToolError:
         raise
     except Exception as exc:

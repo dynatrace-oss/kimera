@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import base64
 from pathlib import Path
 
 from tests.policy import synthetic_identifier_checker as checker
@@ -127,3 +128,52 @@ def test_syntax_error_python_falls_back_to_textual(tmp_path: Path) -> None:
     )
     findings = _scan(source)
     assert any("non-corpus environment URL" in finding for finding in findings)
+
+
+def test_python_interpolated_namespace_prefix_is_not_scalar_identifier(tmp_path: Path) -> None:
+    source = tmp_path / "interpolated.py"
+    source.write_text('namespace = f"kind-track-{suffix}"\n', encoding="utf-8")
+    assert _scan(source) == []
+
+
+def test_python_static_fstring_keeps_key_context(tmp_path: Path) -> None:
+    source = tmp_path / "static_interpolated.py"
+    source.write_text('namespace = f"production-payments"\n', encoding="utf-8")
+    findings = _scan(source)
+    assert any("production-payments" in finding for finding in findings)
+
+
+def test_eddsa_shaped_artifact_is_flagged_without_approval_context(tmp_path: Path) -> None:
+    source = tmp_path / "artifact.txt"
+    signature = "test" * 21 + "AA"
+    artifact = f"eyJh.eyJi.{signature}"
+    source.write_text(f"{artifact}\n", encoding="utf-8")
+    findings = _scan(source)
+    assert len(signature) == 86
+    assert any("non-corpus approval artifact" in finding for finding in findings)
+    assert any(artifact in finding for finding in findings)
+
+
+def test_non_corpus_ed25519_public_key_is_flagged(tmp_path: Path) -> None:
+    source = tmp_path / "approval-key.yaml"
+    key = base64.b64encode(bytes(range(32))).decode("ascii")
+    source.write_text(f"approval:\n  trusted_keys:\n    - {key}\n", encoding="utf-8")
+    findings = _scan(source)
+    assert any("non-corpus approval public key" in finding for finding in findings)
+    assert any(key in finding for finding in findings)
+
+
+def test_private_key_material_is_flagged(tmp_path: Path) -> None:
+    source = tmp_path / "key.pem"
+    source.write_text("-----BEGIN PRIVATE KEY-----\n", encoding="utf-8")
+    findings = _scan(source)
+    assert any("private key material" in finding for finding in findings)
+
+
+def test_markdown_project_link_is_not_environment_data(tmp_path: Path) -> None:
+    source = tmp_path / "README.md"
+    source.write_text(
+        "See the [cluster documentation](https://dynatrace-oss.github.io/kimera/).\n",
+        encoding="utf-8",
+    )
+    assert _scan(source) == []

@@ -36,6 +36,7 @@ def write_profile(
     sentinel_ip: str,
     state_dir: Path,
     dynatrace_origin: str,
+    approval_trusted_keys: list[str] | None = None,
 ) -> None:
     """Write the runtime-generated environment authorization profile."""
     valid_until = (datetime.now(tz=UTC) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
@@ -106,5 +107,7 @@ def write_profile(
             ]
         },
     }
+    if approval_trusted_keys is not None:
+        document["approval"] = {"trusted_keys": approval_trusted_keys}
     path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
     parse_environment_profile_schema(path)

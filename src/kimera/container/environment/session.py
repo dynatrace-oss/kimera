@@ -19,6 +19,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from kimera.domain.approval import ApprovalGrant
+
 from .server_dry_run import (
     ServerDryRunDecision,
     SessionDenied,
@@ -74,6 +76,8 @@ def admit_experiment(
     run_deadline_seconds: int,
     candidate_run_id: str,
     profile_valid_until: datetime,
+    approval: ApprovalGrant | None = None,
+    approval_required: bool = False,
 ) -> ExperimentAdmission:
     """Open a run or join it only when digest, caller, phase, deadline, and state match."""
     if profile_valid_until <= now:
@@ -89,12 +93,25 @@ def admit_experiment(
             run_id=candidate_run_id,
             profile_digest=profile_digest,
             deadline_expiry=deadline_expiry,
+            approval_digest=approval.artifact_digest if approval is not None else None,
         )
     except Exception as e:
         return ExperimentAdmission(outcome="denied", reason=f"lock acquisition failed: {e}")
 
     lock = acquisition.lock
     if acquisition.created:
+        if approval_required and approval is None:
+            rollback_error: Exception | None = None
+            rollback_complete = False
+            try:
+                rollback_complete = lock_store.delete_if_current(lock.resource_version)
+            except Exception as e:
+                rollback_error = e
+            reason = "approval evidence is required to open a run"
+            if rollback_error is not None or not rollback_complete:
+                detail = str(rollback_error) if rollback_error is not None else "lock changed"
+                reason = f"{reason}; unapproved lock rollback failed: {detail}"
+            return ExperimentAdmission(outcome="denied", reason=reason)
         try:
             write_initial_state(
                 store,
@@ -104,6 +121,7 @@ def admit_experiment(
                 profile_digest=profile_digest,
                 username=username,
                 now=now,
+                approval=approval,
             )
         except Exception as e:
             return ExperimentAdmission(outcome="denied", reason=f"local run state failed: {e}")
@@ -116,6 +134,7 @@ def admit_experiment(
         profile_digest=profile_digest,
         username=username,
         now=now,
+        approval_required=approval_required,
     )
     if denial is not None:
         return ExperimentAdmission(outcome="denied", run_id=lock.run_id, reason=denial)
@@ -159,6 +178,8 @@ def admit_recovery(
         namespace_uid=namespace_uid,
         run_id=lock.run_id,
         profile_digest=profile_digest,
+        approval_digest=lock.approval_digest,
+        evaluate_approval_state=False,
     ):
         return RecoveryAdmission(
             outcome="denied", run_id=lock.run_id, reason="local run state is inconsistent"
@@ -186,6 +207,9 @@ def _run_state_consistent(
     namespace_uid: str,
     run_id: str,
     profile_digest: str,
+    approval_digest: str | None = None,
+    evaluate_approval_state: bool = True,
+    approval_required: bool = False,
 ) -> bool:
     return check_run_consistency(
         state_root,
@@ -193,6 +217,9 @@ def _run_state_consistent(
         namespace_uid=namespace_uid,
         run_id=run_id,
         profile_digest=profile_digest,
+        approval_digest=approval_digest if evaluate_approval_state else None,
+        evaluate_approval_state=evaluate_approval_state,
+        approval_required=approval_required,
     ).consistent
 
 
@@ -204,6 +231,7 @@ def _join_denial(
     profile_digest: str,
     username: str,
     now: datetime,
+    approval_required: bool = False,
 ) -> str | None:
     if lock.profile_digest != profile_digest:
         return "profile digest mismatch"
@@ -216,6 +244,8 @@ def _join_denial(
         return "run deadline is malformed"
     if now >= deadline:
         return "run deadline has expired"
+    if approval_required and lock.approval_digest is None:
+        return "run lock is missing approval evidence"
 
     cluster_uid = str(lock_store.cluster_uid)
     namespace_uid = str(lock_store.namespace_uid)
@@ -225,6 +255,8 @@ def _join_denial(
         namespace_uid=namespace_uid,
         run_id=lock.run_id,
         profile_digest=profile_digest,
+        approval_digest=lock.approval_digest,
+        approval_required=approval_required,
     ):
         return "local run state is inconsistent"
     creator = read_creator_username(

@@ -67,6 +67,7 @@ def activate_experiment(
         profile=plan.profile,
         kubernetes_client=kubernetes_client,
         admission="experiment",
+        approval_path=plan.approval_path,
     )
     writer = writer_for_session(session)
     run_id = getattr(session, "run_id", None)
@@ -99,7 +100,14 @@ def compose_server_dry_run_authorizer(
         raise CompositionUnavailableError(
             "runtime composition factory compose_server_dry_run_authorizer is unavailable"
         )
-    authorizer = factory(profile=plan.profile, kubernetes_client=kubernetes_client)
+    approval_kwargs: dict[str, Any] = {}
+    if plan.approval_path is not None:
+        approval_kwargs["approval_path"] = plan.approval_path
+    authorizer = factory(
+        profile=plan.profile,
+        kubernetes_client=kubernetes_client,
+        **approval_kwargs,
+    )
     return cast(Callable[[], object], authorizer)
 
 

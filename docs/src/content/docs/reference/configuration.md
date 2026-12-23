@@ -22,7 +22,7 @@ A profile is a YAML file under the config directory's `profiles/` folder. It can
 
 An authorized environment profile is separate from the application config profiles above. In the approved environment-guard contract, it is strict operator-local YAML that authorizes guarded Kubernetes mutation in one exact cluster and namespace. It is never loaded from the packaged config directory, never discovered at a default path, and never selected through an MCP tool argument.
 
-Under that contract, the CLI accepts the path through the global `--environment-profile` option or `KIMERA_ENVIRONMENT_PROFILE`. The MCP server accepts it only from server-process configuration or environment. When no path is supplied, legacy unguarded behavior remains unchanged.
+Under that contract, the CLI accepts the path through the global `--environment-profile` option or `KIMERA_ENVIRONMENT_PROFILE`. The MCP server accepts it only from server-process configuration or environment. When no path is supplied, legacy unguarded behavior remains unchanged. A profile with an `approval` section also requires a signed artifact for opening a run. The CLI accepts that artifact through `--approval` or `KIMERA_APPROVAL`; the MCP server accepts it only from server-process configuration or environment.
 
 The schema is `schema_version: 1`. It pins:
 
@@ -32,10 +32,13 @@ The schema is `schema_version: 1`. It pins:
 - permitted mutation families and a cumulative object-side-effect budget;
 - run and convergence deadlines;
 - the HTTPS Dynatrace tenant origin, token environment-variable name, and entity freshness bound;
+- an optional non-empty list of trusted raw Ed25519 approval public keys;
 - an absolute owner-only state directory;
 - the fixed application and reachability measurement matrix.
 
-The profile contains no credential or token value. The Dynatrace token is read only from the environment variable named by the profile. Unknown fields, duplicate keys, wildcard caller predicates, ambiguous credential selection, relative state paths, and invalid measurement matrices are rejected before API access. The tracked synthetic schema example is `examples/environment-profile.yaml`. Concrete operator profiles remain untracked local data.
+The profile contains no credential, token, or private-key value. The Dynatrace token is read only from the environment variable named by the profile. Unknown fields, duplicate keys, wildcard caller predicates, ambiguous credential selection, malformed approval keys, relative state paths, and invalid measurement matrices are rejected before API access. The tracked synthetic schema example is `examples/environment-profile.yaml`. Concrete operator profiles remain untracked local data.
+
+Approval is necessary only when the profile opts in and never sufficient by itself. Its expiry affects opening only: joins, recovery, cleanup, and manual-recovery completion do not require the artifact. `docs/security/environment-guard-runbook.md` covers issuance, custody, rotation, revocation, failure classes, and the replay residual.
 
 ## Config directory
 
@@ -59,7 +62,7 @@ The mappings in `src/kimera/config/env_mappings.yaml` route these variables into
 | `KIMERA_LOG_LEVEL` | `logging.level` |
 | `KIMERA_LOG_FILE` | `logging.file` |
 
-Two more variables are read outside this mapping table: `KIMERA_CONFIG_DIR` selects the config directory, and `KIMERA_LLM_PROVIDER` forces a completion backend. The Helm server Deployment sets `KIMERA_TARGET_NAMESPACE`, but that name is in no mapping and is read nowhere in the source, so it has no effect; see [Helm values](/kimera/reference/helm/).
+Other variables are read outside this mapping table: `KIMERA_CONFIG_DIR` selects the config directory, `KIMERA_LLM_PROVIDER` forces a completion backend, `KIMERA_ENVIRONMENT_PROFILE` selects the guarded environment profile, and `KIMERA_APPROVAL` selects the signed approval artifact when that profile requires one. The Helm server Deployment sets `KIMERA_TARGET_NAMESPACE`, but that name is in no mapping and is read nowhere in the source, so it has no effect; see [Helm values](/kimera/reference/helm/).
 
 ## Timeouts
 

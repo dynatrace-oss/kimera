@@ -104,6 +104,13 @@ def _require_mutation(operation: str, namespace: str, mutations: int) -> None:
     type=click.Path(dir_okay=False, path_type=Path),
     help="Explicit environment authorization profile for guarded mutation execution.",
 )
+@click.option(
+    "--approval",
+    envvar="KIMERA_APPROVAL",
+    default=None,
+    type=click.Path(path_type=Path),
+    help="Signed approval artifact for guarded experiment opening.",
+)
 @click.option("--debug", is_flag=True, help="Enable debug output")
 @click.option("--dry-run", is_flag=True, help="Preview changes without applying")
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
@@ -124,6 +131,7 @@ def cli(
     namespace: str,
     profile: str | None,
     environment_profile: Path | None,
+    approval: Path | None,
     debug: bool,
     dry_run: bool,
     verbose: bool,
@@ -146,6 +154,7 @@ def cli(
             invoked_command=ctx.invoked_subcommand,
             subcommand_args=subcommand_args,
             environment_profile=environment_profile,
+            approval_path=approval,
             target_namespace=config.namespace,
             client_side_dry_run=config.dry_run,
         )

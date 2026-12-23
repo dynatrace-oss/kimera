@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import hashlib
 import os
 
 import pytest
@@ -40,7 +41,8 @@ def test_first_mutation_opens_run(kind_lane: LaneEnvironment, lane_state: dict[s
             "vulnerable",
             "--service",
             kind_lane.target_name,
-        ]
+        ],
+        include_approval=True,
     )
     assert result.returncode == 0, command_output(result)
 
@@ -50,6 +52,11 @@ def test_first_mutation_opens_run(kind_lane: LaneEnvironment, lane_state: dict[s
     assert lock_data["phase"] == "open"
     assert lock_data["active_operation_id"] == ""
     assert lock_data["profile_digest"] == kind_lane.profile_digest
+    expected_artifact_digest = hashlib.sha256(
+        kind_lane.approval_artifact.encode("ascii")
+    ).hexdigest()
+    assert lock_data["approval_digest"] == expected_artifact_digest
+    assert (kind_lane.environment_state_path / "approvals.json").is_file()
 
     deployment = kind_lane.target_deployment()
     container = deployment["spec"]["template"]["spec"]["containers"][0]
@@ -81,7 +88,7 @@ def test_first_mutation_opens_run(kind_lane: LaneEnvironment, lane_state: dict[s
     lane_state["run_id"] = lock_data["run_id"]
 
 
-def test_compatible_mutation_joins_open_run(
+def test_compatible_mutation_joins_open_run_without_artifact(
     kind_lane: LaneEnvironment, lane_state: dict[str, str]
 ) -> None:
     result = kind_lane.run_kimera(
@@ -200,6 +207,7 @@ def test_crash_reconciliation_blocks_new_mutation(
 def test_recovery_through_production_revert(
     kind_lane: LaneEnvironment, lane_state: dict[str, str]
 ) -> None:
+    kind_lane.approval_path.unlink(missing_ok=True)
     first = kind_lane.run_revert()
     assert first.returncode == 1, command_output(first)
     first_result = recovery_json(first)
@@ -293,3 +301,22 @@ def test_cleanup_verification_evidence(
     assert len(operations) >= 3
     assert {operation["state"] for operation in operations} == {"cleanup_verified"}
     assert {operation["run_id"] for operation in operations} == {run_id}
+
+
+def test_consumed_nonce_cannot_open_after_closure(kind_lane: LaneEnvironment) -> None:
+    kind_lane.approval_path.write_text(kind_lane.approval_artifact, encoding="ascii")
+    denied = kind_lane.run_kimera(
+        [
+            "exploit",
+            "missing-resource-limits",
+            "--mode",
+            "vulnerable",
+            "--service",
+            kind_lane.target_name,
+        ],
+        include_approval=True,
+    )
+
+    assert denied.returncode != 0, command_output(denied)
+    assert "nonce" in (denied.stdout + denied.stderr).lower()
+    assert kind_lane.lock_object() is None
