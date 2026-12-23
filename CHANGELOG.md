@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the [lifecycle CRD APIs](docs/architecture/lifecycle-api.md) `ValidationRecipe`, `ValidationRun`, `ValidationApproval`, `ApprovalNonce` and `RemediationPlan` with generated deepcopy, structural schemas and CEL transition rules
+- Added bounded inline evidence metadata to `EvidenceBundle`: content hashes, schema versions, provider references, retention and redaction status
 - Added the [CLI baseline regression suite](tests/baseline/) characterizing offline assess, generate, apply, revert and rollback behavior as migration evidence
 - Added [Go engineering checks](docs/development/go-standards.md) with pinned toolchain verification, offline envtest assets and advisory vulnerability scanning
 - Added [environment guard operator documentation](docs/security/environment-guard-runbook.md) for the approved `--environment-profile` contract, covering exact preflight, verified recovery, manual state loss, external drift, and cleanup-evidence limits
@@ -32,6 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 - Added a versioned operation journal with run and operation identity, atomic writes and crash reconciliation, plus a [migration contract](docs/architecture/journal-migration.md) to ValidationRun receipts
+
+
+### Changed
+
+- Changed `ValidationRun` targets to the nested exact-target shape: `target.namespaces` keyed by name with up to 8 exact workload UIDs per namespace, so a workload outside a declared target namespace is unrepresentable
+
+### Removed
+
+- Removed the hand-authored `deploy/crds/` evidence CRDs; generated `controller/config/crd/bases/` is the only CRD source
 
 ### Fixed
 

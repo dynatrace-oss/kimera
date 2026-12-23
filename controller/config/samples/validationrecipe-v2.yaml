@@ -1,0 +1,35 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: ValidationRecipe
+metadata:
+  name: mutate-deployment-baseline
+spec:
+  version: validation-recipe/v2
+  preconditions:
+    - namespace_exists
+    - workload_present
+  targetSelector:
+    namespaces:
+      - unguard
+  risk: mutating_bounded
+  expectedSignals:
+    - namespace_assessed
+    - workload_observed
+  evidenceRequirements:
+    - observation_reference
+    - bundle_reference
+  cleanup: rollback_full
+  requiredCapabilities:
+    - entity_topology
+    - runtime_events
+  operations:
+    - type: mutate_deployment
+      parameters:
+        - name: container
+          value: adservice
+        - name: image
+          value: example.com/probe:v1
+  budgets:
+    operations: 4
+    mutations: 8
+    wallClockSeconds: 600
+    concurrency: 2

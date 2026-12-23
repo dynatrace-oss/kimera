@@ -1,0 +1,22 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: ValidationRecipe
+metadata:
+  name: assess-namespace-read-only
+spec:
+  version: validation-recipe/v1
+  preconditions:
+    - namespace_exists
+    - workload_present
+  targetSelector:
+    namespaces:
+      - unguard
+  risk: read_only
+  trustedOperation: assess_namespace
+  expectedSignals:
+    - namespace_assessed
+    - workload_observed
+  evidenceRequirements:
+    - observation_reference
+  cleanup: none
+  requiredCapabilities:
+    - entity_topology

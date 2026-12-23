@@ -1,0 +1,41 @@
+apiVersion: remediation.kimera.dev/v1alpha1
+kind: RemediationPlan
+metadata:
+  name: rplan-unguard-network
+  namespace: kimera-system
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: adservice
+    namespace: unguard
+  proposalDigest: "9999999999999999999999999999999999999999999999999999999999999999"
+  changeSet:
+    - kind: PatchDeployment
+      parameters:
+        - name: field
+          value: spec.template.spec.containers
+  ownershipAnalysis:
+    - path: spec.template.spec.containers
+      manager: kubectl
+      resolution: shared
+  healthGuard:
+    requiredBaselines:
+      - service-health
+      - topology
+  stabilizationSeconds: 300
+  rollback:
+    changeSet:
+      - kind: PatchDeployment
+        parameters:
+          - name: field
+            value: spec.template.spec.containers
+  verificationCriteria:
+    findingRef: kspm-finding-unguard-network
+    window:
+      notBefore: "2027-01-16T00:00:00Z"
+      expiresAt: "2027-01-17T00:00:00Z"
+  verificationWindow:
+    notBefore: "2027-01-15T00:00:00Z"
+    expiresAt: "2027-01-16T00:00:00Z"
+  deadline: "2027-01-17T00:00:00Z"

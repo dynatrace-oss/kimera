@@ -1,0 +1,363 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: validationruns.validation.kimera.dev
+spec:
+  group: validation.kimera.dev
+  names:
+    kind: ValidationRun
+    listKind: ValidationRunList
+    plural: validationruns
+    shortNames:
+    - vrun
+    singular: validationrun
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          ValidationRun is one mutation run. Run objects reside in the operator namespace and carry
+          labels kimera.dev/target-namespace for audit indexing; both are deployment disciplines the
+          schema does not enforce.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ValidationRunSpec is one mutation run bound to a recipe and plan by digest. Identity and
+              digest fields are immutable; approvalRef is set-once; cancel is monotone; suspend and
+              deadline are operational controls. No object specifications, secret values or secret-derived
+              hashes are representable. The transition rules attach at spec rather than the object root so
+              rejections carry structured field attribution.
+            properties:
+              approvalRef:
+                description: |-
+                  approvalRef names the ValidationApproval in the operator namespace. Optional at creation;
+                  immutable once attached.
+                maxLength: 253
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                type: string
+              budget:
+                description: |-
+                  budget overrides the recipe ceilings downward only. The comparison against the recipe
+                  object is impossible in CEL and is the reconciler's fail-closed duty.
+                minProperties: 1
+                properties:
+                  concurrency:
+                    format: int32
+                    maximum: 16
+                    minimum: 1
+                    type: integer
+                  mutations:
+                    format: int32
+                    maximum: 128
+                    minimum: 1
+                    type: integer
+                  operations:
+                    format: int32
+                    maximum: 128
+                    minimum: 1
+                    type: integer
+                  wallClockSeconds:
+                    format: int32
+                    maximum: 86400
+                    minimum: 1
+                    type: integer
+                type: object
+              cancel:
+                description: 'cancel requests termination. Monotone: once true it
+                  never returns to false or absent.'
+                type: boolean
+              deadline:
+                description: deadline bounds the run lifetime as an RFC 3339 timestamp.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              planDigest:
+                description: planDigest is the SHA-256 of the canonical plan document.
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+                x-kubernetes-validations:
+                - message: planDigest is immutable
+                  rule: self == oldSelf
+              recipeDigest:
+                description: recipeDigest is the SHA-256 of the canonical reconstructed
+                  recipe document.
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+                x-kubernetes-validations:
+                - message: recipeDigest is immutable
+                  rule: self == oldSelf
+              recipeRef:
+                description: recipeRef names the cluster-scoped ValidationRecipe in
+                  DNS subdomain format.
+                maxLength: 253
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                type: string
+                x-kubernetes-validations:
+                - message: recipeRef is immutable
+                  rule: self == oldSelf
+              suspend:
+                description: suspend halts progression while true. Absent means false.
+                type: boolean
+              target:
+                description: target selects the mutation scope.
+                properties:
+                  namespaces:
+                    description: namespaces lists 1 to 8 distinct target namespace
+                      entries keyed by name.
+                    items:
+                      description: NamespaceTarget is one target namespace plus the
+                        exact workloads pinned inside it.
+                      properties:
+                        name:
+                          description: name is the namespace in DNS-label format.
+                          maxLength: 63
+                          minLength: 1
+                          pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                          type: string
+                        workloads:
+                          description: |-
+                            workloads pins exact target objects keyed by UID, at most 8 per namespace. Total
+                            explicit workload capacity is exactly 64 by construction (8 namespaces times 8),
+                            matching the Go verifier's target_uids cap. Absent means namespace-scope targeting;
+                            the reconciler validates recipe scope against workload presence fail-closed.
+                          items:
+                            description: |-
+                              WorkloadRef is one exact workload target pinned by object UID. The namespace is the
+                              containing namespace entry, never a workload member.
+                            properties:
+                              kind:
+                                maxLength: 128
+                                minLength: 1
+                                type: string
+                              name:
+                                description: name is the workload object name in DNS
+                                  subdomain format.
+                                maxLength: 253
+                                minLength: 1
+                                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                                type: string
+                              uid:
+                                description: uid is the workload object UID.
+                                maxLength: 36
+                                pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                                type: string
+                            required:
+                            - kind
+                            - name
+                            - uid
+                            type: object
+                          maxItems: 8
+                          type: array
+                          x-kubernetes-list-map-keys:
+                          - uid
+                          x-kubernetes-list-type: map
+                      required:
+                      - name
+                      type: object
+                    maxItems: 8
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                required:
+                - namespaces
+                type: object
+                x-kubernetes-validations:
+                - message: target is immutable
+                  rule: self == oldSelf
+            required:
+            - deadline
+            - planDigest
+            - recipeDigest
+            - recipeRef
+            - target
+            type: object
+            x-kubernetes-validations:
+            - message: approvalRef is immutable once set
+              rule: '!has(oldSelf.approvalRef) || (has(self.approvalRef) && self.approvalRef
+                == oldSelf.approvalRef)'
+            - message: cancel cannot be revoked
+              rule: '!(has(oldSelf.cancel) && oldSelf.cancel) || (has(self.cancel)
+                && self.cancel)'
+          status:
+            description: |-
+              ValidationRunStatus conforms to the journal-migration contract. outcome is absent until
+              terminal; terminal is phase Completed — ManualRecoveryRequired is a halting state, not a
+              resolution.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+              outcome:
+                description: outcome is the terminal result, absent until terminal.
+                enum:
+                - Succeeded
+                - Failed
+                - Cancelled
+                - TimedOut
+                - CleanupFailed
+                type: string
+              phase:
+                description: phase is the lifecycle position.
+                enum:
+                - Accepted
+                - AwaitingApproval
+                - Preparing
+                - Executing
+                - Observing
+                - Cleaning
+                - CleanupVerified
+                - Completed
+                - ManualRecoveryRequired
+                type: string
+              receipts:
+                description: receipts carries at most 64 bounded correlation records
+                  keyed by operation_id.
+                items:
+                  description: |-
+                    OperationReceipt is one bounded correlation record. The keys are pinned verbatim by the
+                    journal-migration receipt contract in snake_case: no object specifications, no secret
+                    values, no secret-derived hashes. Overflow beyond the receipts array bound spills to an
+                    EvidenceBundle reference; a correlation reference is never truncated.
+                  properties:
+                    bundle_ref:
+                      description: bundle_ref is the external evidence bundle reference.
+                      maxLength: 512
+                      type: string
+                    digest:
+                      description: digest is the operation content digest.
+                      maxLength: 128
+                      type: string
+                    operation_id:
+                      description: operation_id is the journal operation identifier.
+                      maxLength: 36
+                      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                      type: string
+                    result:
+                      description: result is the bounded result handle.
+                      maxLength: 255
+                      type: string
+                    run_id:
+                      description: run_id is the journal run identifier.
+                      maxLength: 36
+                      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                      type: string
+                    state:
+                      description: state is the pinned receipt state.
+                      enum:
+                      - intent-recorded
+                      - applied
+                      - failed
+                      - cleanup-verified
+                      type: string
+                    target_uid:
+                      description: target_uid is the typed target object UID.
+                      maxLength: 255
+                      type: string
+                  required:
+                  - operation_id
+                  - run_id
+                  - state
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - operation_id
+                x-kubernetes-list-type: map
+            required:
+            - phase
+            type: object
+            x-kubernetes-validations:
+            - message: outcome is present only when phase is Completed
+              rule: '!has(self.outcome) || self.phase == ''Completed'''
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,7 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: ValidationApproval
+metadata:
+  name: appr-9f86d081884c7d659a2feaa0c55ad015a3bf4f1b
+  namespace: kimera-system
+spec:
+  receipt: eyJhbGciOiJFZERTQSIsImtpZCI6IjAwdW5kZXItdGhlLXRlc3QifQ.eyJpc3MiOiJraW1lcmEtdHJ1c3QtYnVuZGxlIiwic3ViIjoiY2x1c3Rlci1vcGVyYXRvciIsIm5vbmNlIjoiZTdiYzViOTg2MGNlZjFiOWE1MDA5M2ZkZDhmOTNlYTg3In0.zmFuay1zaWduYXR1cmUtcGxhY2Vob2xkZXItZm9yLWFwcHJvdmFsLXNhbXBsZS1vbmx5

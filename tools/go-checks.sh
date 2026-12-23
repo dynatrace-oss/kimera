@@ -21,11 +21,14 @@ pin=$(awk '/^toolchain / {print $2}' go.mod)
 [[ $pin =~ ^go[0-9]+\.[0-9]+\.[0-9]+$ && $(go env GOVERSION) == "$pin" ]] || die "Expected local toolchain: $pin"
 host=$(go env GOHOSTOS)-$(go env GOHOSTARCH)
 envtest="envtest-v1.35.0-$host.tar.gz"
+envtest_floor="envtest-v1.30.3-$host.tar.gz"
 lint="golangci-lint-2.15.0-$host"
 imports=golang.org/x/tools/cmd/goimports
 scanner=golang.org/x/vuln/cmd/govulncheck
+cgen=sigs.k8s.io/controller-tools/cmd/controller-gen
 imports_version=v0.53.0
 scanner_version=v1.10.0
+cgen_version=v0.20.1
 
 verify_archive() {
     local sum
@@ -48,7 +51,8 @@ go-provision)
     go mod tidy -diff
     GOBIN="$cache" go install "$imports@$imports_version"
     GOBIN="$cache" go install "$scanner@$scanner_version"
-    for name in "$envtest" "$lint.tar.gz"; do
+    GOBIN="$cache" go install "$cgen@$cgen_version"
+    for name in "$envtest" "$envtest_floor" "$lint.tar.gz"; do
         if [[ $name == "$envtest" && -n ${ENVTEST_ARCHIVE:-} ]]; then
             cp "$ENVTEST_ARCHIVE" "$work/$name"
         elif [[ -f $cache/$name ]]; then
@@ -56,7 +60,7 @@ go-provision)
             continue
         else
             repo=kubernetes-sigs/controller-tools
-            release=envtest-v1.35.0
+            release="${name%-$host.tar.gz}"
             if [[ $name == "$lint.tar.gz" ]]; then repo=golangci/golangci-lint; release=v2.15.0; fi
             curl -fsSL --retry 3 "https://github.com/$repo/releases/download/$release/$name" -o "$work/$name"
         fi
@@ -64,12 +68,31 @@ go-provision)
         mv "$work/$name" "$cache/$name"
     done
     ;;
+go-generate)
+    verify_tool "$cgen" "$cgen_version"
+    verify_tool "$imports" "$imports_version"
+    "$cache/controller-gen" object paths=./api/...
+    # controller-gen emits the metav1 import unaliased; normalize generated files so the
+    # tree is goimports-clean end to end.
+    "$cache/goimports" -w api/
+    "$cache/controller-gen" crd paths=./api/... output:crd:dir=config/crd/bases
+    go run ./cmd/apiref config/crd/bases "$root/docs/architecture/lifecycle-api-reference.md"
+    ;;
 go-check)
     verify_tool "$imports" "$imports_version"
+    verify_tool "$cgen" "$cgen_version"
     verify_archive "$envtest" "$cache"
+    verify_archive "$envtest_floor" "$cache"
     verify_archive "$lint.tar.gz" "$cache"
     tar -xzf "$cache/$envtest" -C "$work"
     tar -xzf "$cache/$lint.tar.gz" -C "$work" "$lint/golangci-lint"
+    cp -R "$root/controller" "$work/copy"
+    (cd "$work/copy" && "$cache/controller-gen" object paths=./api/... && "$cache/goimports" -w api/ \
+        && "$cache/controller-gen" crd paths=./api/... output:crd:dir=config/crd/bases)
+    diff -r "$work/copy/api" "$root/controller/api" || die 'Generated deepcopy is stale; run bash tools/go-checks.sh go-generate'
+    diff -r "$work/copy/config/crd/bases" "$root/controller/config/crd/bases" || die 'Generated CRDs are stale; run bash tools/go-checks.sh go-generate'
+    (cd "$work/copy" && go run ./cmd/apiref config/crd/bases "$work/reference.md")
+    diff "$work/reference.md" "$root/docs/architecture/lifecycle-api-reference.md" || die 'Generated API reference is stale; run bash tools/go-checks.sh go-generate'
     export KUBEBUILDER_ASSETS="$work/controller-tools/envtest" KUBECONFIG=/dev/null USE_EXISTING_CLUSTER=false
     unset TEST_ASSET_KUBE_APISERVER TEST_ASSET_ETCD TEST_ASSET_KUBECTL KUBERNETES_SERVICE_HOST KUBERNETES_SERVICE_PORT
     for tool in kube-apiserver kubectl etcd; do

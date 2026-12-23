@@ -1,0 +1,209 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: approvalnonces.validation.kimera.dev
+spec:
+  group: validation.kimera.dev
+  names:
+    kind: ApprovalNonce
+    listKind: ApprovalNonceList
+    plural: approvalnonces
+    shortNames:
+    - apnc
+    singular: approvalnonce
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          ApprovalNonce is the durable cluster-scoped replay/revocation record. It deliberately has no
+          ownerReference to any namespaced ValidationApproval and survives deletion of that object.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ApprovalNonceSpec is immutable and minimal by design (amended seed D7). It stores no receipt
+              bytes, no raw nonce, no key material and no subject claim. The object name is the
+              deterministic nonce-<full lowercase hex sha256 of the nonce>; the full hash is used so that
+              object-name collision is the replay/revocation collision mechanism, enforced by the API
+              server. The raw nonce is never stored because the hash name is sufficient for equality.
+              Correct derivation is creator discipline: the schema cannot verify the hash without the raw
+              nonce, and uniqueness is the only property the control needs. A consumed record cannot
+              transition to revoked; the cross-field rules make that structural. Retention cleanup may
+              delete a record only after expiresAt plus the operator-configured retention interval.
+            properties:
+              consumedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              consumedBy:
+                description: consumedBy is the run UID that consumed the nonce.
+                maxLength: 36
+                pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                type: string
+              expiresAt:
+                description: expiresAt is the receipt expiry; the receipt is intrinsically
+                  unusable after it.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              issuer:
+                description: issuer is the trust-bundle issuer identity string.
+                maxLength: 256
+                minLength: 1
+                type: string
+              keyId:
+                description: keyId is the lowercase hex SHA-256 of the verifying raw
+                  32-byte public key.
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+              receiptDigest:
+                description: receiptDigest is the SHA-256 of the compact JWS receipt.
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+              revocationReason:
+                maxLength: 512
+                minLength: 1
+                type: string
+              revokedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              state:
+                description: |-
+                  state is Consumed for a one-use consumption record, Revoked for a pre-consumption
+                  revocation record.
+                enum:
+                - Consumed
+                - Revoked
+                type: string
+            required:
+            - expiresAt
+            - issuer
+            - keyId
+            - receiptDigest
+            - state
+            type: object
+            x-kubernetes-validations:
+            - message: consumedBy and consumedAt are present or absent together
+              rule: (has(self.consumedBy) && has(self.consumedAt)) || (!has(self.consumedBy)
+                && !has(self.consumedAt))
+            - message: revocationReason requires revokedAt
+              rule: '!has(self.revocationReason) || has(self.revokedAt)'
+            - message: a Consumed record carries no revocation evidence
+              rule: self.state != 'Consumed' || (!has(self.revokedAt) && !has(self.revocationReason))
+            - message: a Revoked record carries no consumption evidence
+              rule: self.state != 'Revoked' || (!has(self.consumedBy) && !has(self.consumedAt))
+            - message: spec is immutable
+              rule: self == oldSelf
+          status:
+            description: ApprovalNonceStatus carries the uniform minimal lifecycle
+              status.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
