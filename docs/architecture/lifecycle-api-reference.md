@@ -334,4 +334,3 @@ CEL validation rules:
 | spec.recipeRef | `self == oldSelf` | recipeRef is immutable |
 | spec.target | `self == oldSelf` | target is immutable |
 | status | `!has(self.outcome) || self.phase == 'Completed'` | outcome is present only when phase is Completed |
-

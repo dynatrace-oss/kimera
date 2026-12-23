@@ -53,7 +53,7 @@ func main() {
 			out.WriteString("\n")
 		}
 	}
-	must(os.WriteFile(os.Args[2], []byte(out.String()), 0o644))
+	must(os.WriteFile(os.Args[2], []byte(strings.TrimRight(out.String(), "\n")+"\n"), 0o644))
 }
 
 func must(err error) {
