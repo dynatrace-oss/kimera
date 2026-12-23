@@ -76,7 +76,8 @@ Thumbs.db
 logs/
 
 # Temporary files
-tmp/*
+/tmp/*
+!/tmp/README.md
 temp/*
 
 # coverage reports
