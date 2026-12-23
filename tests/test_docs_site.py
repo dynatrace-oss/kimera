@@ -222,7 +222,9 @@ def test_diagram_counts_equal_registry_counts() -> None:
 
 def test_the_readme_carries_the_png_export_of_the_architecture_diagram() -> None:
     images = [
-        t for t in _readme_targets() if t.endswith("docs/src/assets/diagrams/architecture-thumbnail.png")
+        t
+        for t in _readme_targets()
+        if t.endswith("docs/src/assets/diagrams/architecture-thumbnail.png")
     ]
     assert images
     assert (REPO / "docs" / "src" / "assets" / "diagrams" / "architecture-thumbnail.png").is_file()
