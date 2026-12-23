@@ -7,3 +7,14 @@ markdownlint:
 
 markdownlint-fix:
 	docker run -v $(CURDIR):/workdir --rm  $(MD_LINT_CLI_IMAGE)  "**/*.md" --fix
+
+.PHONY: go-provision go-check go-advisory
+
+go-provision:
+	bash tools/go-checks.sh $@
+
+go-check:
+	bash tools/go-checks.sh $@
+
+go-advisory:
+	bash tools/go-checks.sh $@

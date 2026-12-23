@@ -1,0 +1,8 @@
+e733f72effc8a8076f2c8eb892de4aeb4bb54ea02082808ce3e51f80f2ff85e2  envtest-v1.35.0-darwin-amd64.tar.gz
+3c6b1ebd745b82daed47605fb565f7c670c8a3344b57a377a914d013b6b9eef0  envtest-v1.35.0-darwin-arm64.tar.gz
+5716719def14a3fec3ed285e5e8c4280e6268854039b5073a96e8c0adafb1c02  envtest-v1.35.0-linux-amd64.tar.gz
+5057fb45eecf246929da768b21d32434b8c96e22a78ef6cdfe912f1a67aae45a  envtest-v1.35.0-linux-arm64.tar.gz
+767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8  golangci-lint-2.15.0-darwin-amd64.tar.gz
+d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5  golangci-lint-2.15.0-darwin-arm64.tar.gz
+9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  golangci-lint-2.15.0-linux-amd64.tar.gz
+b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998  golangci-lint-2.15.0-linux-arm64.tar.gz

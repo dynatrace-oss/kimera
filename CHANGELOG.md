@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the [CLI baseline regression suite](tests/baseline/) characterizing offline assess, generate, apply, revert and rollback behavior as migration evidence
+- Added [Go engineering checks](docs/development/go-standards.md) with pinned toolchain verification, offline envtest assets and advisory vulnerability scanning
 - Added [environment guard operator documentation](docs/security/environment-guard-runbook.md) for the approved `--environment-profile` contract, covering exact preflight, verified recovery, manual state loss, external drift, and cleanup-evidence limits
 - Added [`recipe.Verify`](docs/architecture/recipe-contract.md) to compare a read-only assessment recipe and its concrete namespace plan against two expected digests offline
 - Added [`ProviderBinding` and `EvidenceBundle`](docs/architecture/evidence-api.md) as namespaced passive evidence projections with bounded structural schemas and `/status`
