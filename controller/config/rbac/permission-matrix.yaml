@@ -1,0 +1,207 @@
+# Canonical RBAC permission matrix for the Kimera operator, schema kimera-rbac-matrix/v1.
+#
+# Binding inputs: task list TICKET (lines 691-701 and 313-321), rbac-design-decisions.md
+# B1-B10, rbac-matrix-seed.md, reconciler-design-decisions.md R9. This file is the single
+# source of truth: the kubebuilder marker packages, the generated RBAC manifests, the
+# ValidatingAdmissionPolicy runner allowlist and the human permission document are all
+# generated from it and the generation diff is enforced in the go gate. TICKET consumes
+# this file for the audit-log comparison.
+#
+# Logical scope vocabulary: cluster (cluster-scoped binding), operator-namespace (the
+# operator residence namespace), managed-namespaces (deployment-configured target
+# namespaces). The render section is the test cluster development profile instance; it controls
+# concrete object placement only, never the permission content.
+apiVersion: kimera-rbac-matrix/v1
+kind: PermissionMatrix
+render:
+  operatorNamespace: kimera-system
+  managedNamespaces:
+    - unguard
+controller:
+  serviceAccount: kimera-controller
+  roles:
+    - name: kimera-controller-cluster
+      scope: cluster
+      concern: Cluster-scoped reads and one-use controls the reconciler needs everywhere
+      rules:
+        - concern: ValidationRecipe read
+          apiGroups: [validation.kimera.dev]
+          resources: [validationrecipes]
+          verbs: [get, list, watch]
+        - concern: ApprovalNonce consume and read
+          note: create is the atomic one-use consumption control of seed D7
+          apiGroups: [validation.kimera.dev]
+          resources: [approvalnonces]
+          verbs: [create, get, list, watch]
+        - concern: Preflight reporting
+          note: SSAR/SSRR output is operator evidence, never an authorization input
+          apiGroups: [authorization.k8s.io]
+          resources: [selfsubjectaccessreviews, selfsubjectrulesreviews]
+          verbs: [create]
+        - concern: Environment identity verification
+          note: direct-reads kube-system and target Namespace objects to verify cluster UID and namespace UIDs; no informer consumer exists
+          apiGroups: [""]
+          resources: [namespaces]
+          verbs: [get]
+    - name: kimera-controller-nonce-retention
+      scope: cluster
+      concern: ApprovalNonce retention deletion, tightly separated so it can be unbound independently
+      rules:
+        - concern: ApprovalNonce retention delete
+          note: only expired-plus-retention records may be deleted; retention is operator configuration owned by TICKET
+          apiGroups: [validation.kimera.dev]
+          resources: [approvalnonces]
+          verbs: [delete]
+    - name: kimera-controller-operator
+      scope: operator-namespace
+      concern: Lifecycle objects and operations in the operator residence namespace
+      rules:
+        - concern: ValidationRun reconcile
+          note: the reconciler never creates or deletes runs; users and the MCP surface own creation
+          apiGroups: [validation.kimera.dev]
+          resources: [validationruns]
+          verbs: [get, list, watch]
+        - concern: ValidationRun status write
+          note: SSA or update-with-retry per reconciler R8
+          apiGroups: [validation.kimera.dev]
+          resources: [validationruns/status]
+          verbs: [update, patch]
+        - concern: ValidationRun finalizers
+          apiGroups: [validation.kimera.dev]
+          resources: [validationruns/finalizers]
+          verbs: [update, patch]
+        - concern: ValidationApproval consume
+          apiGroups: [validation.kimera.dev]
+          resources: [validationapprovals]
+          verbs: [get, list, watch]
+        - concern: ValidationApproval status write
+          note: consumedBy/consumedAt evidence only after the nonce create succeeds
+          apiGroups: [validation.kimera.dev]
+          resources: [validationapprovals/status]
+          verbs: [update, patch]
+        - concern: Evidence read
+          apiGroups: [evidence.kimera.dev]
+          resources: [providerbindings, evidencebundles]
+          verbs: [get, list, watch]
+        - concern: Operational events
+          apiGroups: [""]
+          resources: [events]
+          verbs: [create, patch]
+        - concern: Leader election leases
+          note: TICKET owns the mechanism
+          apiGroups: [coordination.k8s.io]
+          resources: [leases]
+          verbs: [create, get, update]
+    - name: kimera-controller-managed
+      scope: managed-namespaces
+      concern: Run-owned workloads, target observation and target locks in each managed namespace
+      rules:
+        - concern: Run-owned Jobs
+          note: delete is used label-scoped to kimera.dev/run-id for cleanup
+          apiGroups: [batch]
+          resources: [jobs]
+          verbs: [create, get, list, watch, delete]
+        - concern: Run-owned Pods
+          apiGroups: [""]
+          resources: [pods]
+          verbs: [create, get, list, watch, delete]
+        - concern: Run-owned Pod logs
+          note: probe results are collected from run-owned pod logs
+          apiGroups: [""]
+          resources: [pods/log]
+          verbs: [get]
+        - concern: Target workload observation
+          note: read-only; the controller never patches target workloads directly
+          apiGroups: [apps]
+          resources: [deployments, statefulsets, daemonsets]
+          verbs: [get, list, watch]
+        - concern: Service observation
+          apiGroups: [""]
+          resources: [services]
+          verbs: [get, list, watch]
+        - concern: NetworkPolicy observation
+          apiGroups: [networking.k8s.io]
+          resources: [networkpolicies]
+          verbs: [get, list, watch]
+        - concern: Operational events
+          apiGroups: [""]
+          resources: [events]
+          verbs: [create, patch]
+        - concern: Target lock leases
+          note: TICKET owns the mechanism
+          apiGroups: [coordination.k8s.io]
+          resources: [leases]
+          verbs: [create, get, update, delete]
+revoker:
+  serviceAccount: kimera-revoker
+  concern: Narrowly authorized receipt revoker/issuer identity of the ApprovalNonce ADR
+  roles:
+    - name: kimera-revoker
+      scope: cluster
+      concern: Pre-consumption receipt revocation records and nothing broader
+      rules:
+        - concern: ApprovalNonce revocation create
+          note: the deterministic object name is the collision control; AlreadyExists is the evidence, so no read is needed
+          apiGroups: [validation.kimera.dev]
+          resources: [approvalnonces]
+          verbs: [create]
+runners:
+  - class: api-observer
+    apiAccess: read-only
+    concern: API-first assessment reads in the approved namespace; the initial API-using runner class
+    roles:
+      - rules:
+          - concern: Target workload observation
+            apiGroups: [apps]
+            resources: [deployments, statefulsets, daemonsets]
+            verbs: [get, list]
+          - concern: Service and Pod observation
+            apiGroups: [""]
+            resources: [services, pods]
+            verbs: [get, list]
+          - concern: NetworkPolicy observation
+            apiGroups: [networking.k8s.io]
+            resources: [networkpolicies]
+            verbs: [get, list]
+  - class: connectivity-probe
+    apiAccess: none
+    concern: Fixed-entrypoint connectivity checks; reports through pod logs
+    roles: []
+  - class: boundary-probe
+    apiAccess: none
+    concern: File-boundary, capability and process checks; reports through pod logs
+    roles: []
+  - class: measurement
+    apiAccess: none
+    concern: HTTP and TCP measurement probes; reports through pod logs
+    roles: []
+reserved:
+  - identity: kimera-controller
+    concern: RemediationPlan read and status write
+    scope: operator-namespace
+    apiGroups: [remediation.kimera.dev]
+    resources: [remediationplans, remediationplans/status]
+    note: reserved row per B6; exact verbs are finalized when the remediation reconciler lands, and the generation diff records the activation
+  - identity: kimera-runner-<operation-class>
+    concern: Mutation executor classes
+    scope: managed-namespaces
+    apiGroups: []
+    resources: []
+    note: slot held for the TICKET operation registry; per-operation minimal verbs only, never wildcards; not in the runner allowlist until declared
+hardDenials:
+  - slug: no-wildcard-verbs-or-resources
+    description: No rule may use a wildcard verb, resource or API group.
+  - slug: no-secret-list-watch
+    description: No identity may list or watch Secrets.
+  - slug: no-cluster-rbac-mutation
+    description: No identity may mutate roles, clusterroles, rolebindings or clusterrolebindings.
+  - slug: no-bind-escalate-impersonate
+    description: No identity may use the bind, escalate or impersonate verbs.
+  - slug: no-tokenrequest-creation
+    description: No identity may create serviceaccounts/token; the bound projected token inside the Pod is the only credential path.
+  - slug: no-node-mutation
+    description: No identity may mutate node objects.
+  - slug: no-webhook-or-crd-mutation
+    description: No identity may mutate webhook configurations or custom resource definitions.
+  - slug: no-system-masters
+    description: No binding may reference the system:masters group.

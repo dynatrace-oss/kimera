@@ -1,0 +1,48 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kimera-controller-operator
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - create
+  - get
+  - update
+- apiGroups:
+  - evidence.kimera.dev
+  resources:
+  - evidencebundles
+  - providerbindings
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - validationapprovals
+  - validationruns
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - validationapprovals/status
+  - validationruns/finalizers
+  - validationruns/status
+  verbs:
+  - patch
+  - update

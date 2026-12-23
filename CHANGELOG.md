@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
 - Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
 - Added a versioned operation journal with run and operation identity, atomic writes and crash reconciliation, plus a [migration contract](docs/architecture/journal-migration.md) to ValidationRun receipts
+- Added the [operator RBAC permission matrix](docs/architecture/permission-matrix.md) at `controller/config/rbac/permission-matrix.yaml` with generated ClusterRoles, namespace-scoped RoleBindings, runner ServiceAccounts and a regeneration diff in `tools/go-checks.sh`
+- Added the `kimera-runner-admission` ValidatingAdmissionPolicy constraining controller-written and run-labeled Pods and Jobs to approved runner ServiceAccounts, digest-pinned images, both run labels and probe security defaults
+- Added the `kimera-run-deletion` ValidatingAdmissionPolicy restricting controller deletion of Pods and Jobs to run-labeled objects
+- Added the `controller/permdeny` permission-denial classifier translating apiserver forbidden responses into the `PermissionsVerified=False` blocked condition with reason `RBACDenied` and a bounded requeue
 
 ### Changed
 
@@ -64,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `--dry-run` still permitting mutation through `exploit`, `technique`, `rollback`, and `validate-control`; those paths now preview locally or skip object-writing probes
 - Restricted CLI `assess` and MCP `assess_target` to one read-only assessment per request in a namespace with a valid Kubernetes name
 - Restricted every CLI and MCP mutation path to the closed local admission policy, denying malformed or unknown operations before any cluster write
+- Restricted the controller identity to matrix-declared permissions, with envtest proof at Kubernetes 1.35.0 and 1.30.3 that wildcard verbs, Secret list/watch, cluster-RBAC mutation, bind/escalate/impersonate, TokenRequest creation, node mutation and webhook/CRD mutation are denied
+- Restricted experiment runner identities to per-class namespace-scoped permissions, with zero Kubernetes API access for the connectivity, boundary and measurement classes
 - Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 

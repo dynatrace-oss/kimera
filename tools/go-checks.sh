@@ -44,6 +44,24 @@ verify_tool() {
         '.Path == $p and .Main.Version == $v and .GoVersion == $go' >/dev/null || die "Expected $1@$2 built with $pin"
 }
 
+# generate_rbac regenerates every RBAC/admission artifact of the permission matrix.
+# rbacgen renders the matrix-owned artifacts; controller-gen renders each ClusterRole.
+generate_rbac() {
+    local cdir="$1" doc="$2" role pkg tmpd
+    tmpd=$(mktemp -d /tmp/kimera-rbacgen.XXXXXXXXXX)
+    (
+        set -e
+        cd "$cdir"
+        go run ./cmd/rbacgen config/rbac/permission-matrix.yaml . "$doc"
+        while read -r role pkg; do
+            case "$role" in '' | \#*) continue ;; esac
+            "$cache/controller-gen" "rbac:roleName=$role" "paths=./$pkg" "output:rbac:artifacts:config=$tmpd"
+            mv "$tmpd/role.yaml" "config/rbac/clusterrole-$role.yaml"
+        done <config/rbac/generated-roles.txt
+    )
+    rm -rf "$tmpd"
+}
+
 case "$1" in
 go-provision)
     mkdir -p "$cache"
@@ -77,6 +95,7 @@ go-generate)
     "$cache/goimports" -w api/
     "$cache/controller-gen" crd paths=./api/... output:crd:dir=config/crd/bases
     go run ./cmd/apiref config/crd/bases "$root/docs/architecture/lifecycle-api-reference.md"
+    generate_rbac "$root/controller" "$root/docs/architecture/permission-matrix.md"
     ;;
 go-check)
     verify_tool "$imports" "$imports_version"
@@ -93,6 +112,11 @@ go-check)
     diff -r "$work/copy/config/crd/bases" "$root/controller/config/crd/bases" || die 'Generated CRDs are stale; run bash tools/go-checks.sh go-generate'
     (cd "$work/copy" && go run ./cmd/apiref config/crd/bases "$work/reference.md")
     diff "$work/reference.md" "$root/docs/architecture/lifecycle-api-reference.md" || die 'Generated API reference is stale; run bash tools/go-checks.sh go-generate'
+    generate_rbac "$work/copy" "$work/permission-matrix.md"
+    diff -r "$work/copy/config/rbac" "$root/controller/config/rbac" || die 'Generated RBAC artifacts are stale; run bash tools/go-checks.sh go-generate'
+    diff -r "$work/copy/config/admission" "$root/controller/config/admission" || die 'Generated admission artifacts are stale; run bash tools/go-checks.sh go-generate'
+    diff -r "$work/copy/internal/rbacmarkers" "$root/controller/internal/rbacmarkers" || die 'Generated RBAC markers are stale; run bash tools/go-checks.sh go-generate'
+    diff "$work/permission-matrix.md" "$root/docs/architecture/permission-matrix.md" || die 'Generated permission matrix document is stale; run bash tools/go-checks.sh go-generate'
     export KUBEBUILDER_ASSETS="$work/controller-tools/envtest" KUBECONFIG=/dev/null USE_EXISTING_CLUSTER=false
     unset TEST_ASSET_KUBE_APISERVER TEST_ASSET_ETCD TEST_ASSET_KUBECTL KUBERNETES_SERVICE_HOST KUBERNETES_SERVICE_PORT
     for tool in kube-apiserver kubectl etcd; do

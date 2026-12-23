@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kimera-controller-operator
+  namespace: kimera-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kimera-controller-operator
+subjects:
+- kind: ServiceAccount
+  name: kimera-controller
+  namespace: kimera-system

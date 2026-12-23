@@ -1,0 +1,8 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: kimera-runner-admission.validation.kimera.dev
+spec:
+  policyName: kimera-runner-admission.validation.kimera.dev
+  validationActions:
+  - Deny

@@ -1,0 +1,36 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kimera-controller-cluster
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - namespaces
+  verbs:
+  - get
+- apiGroups:
+  - authorization.k8s.io
+  resources:
+  - selfsubjectaccessreviews
+  - selfsubjectrulesreviews
+  verbs:
+  - create
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - approvalnonces
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - validationrecipes
+  verbs:
+  - get
+  - list
+  - watch
