@@ -274,6 +274,15 @@
       "detail": "api=api"
     },
     {
+      "module": "kimera.container.environment.lock_store",
+      "qualname": "LockStore.delete_if_current",
+      "target": "delete_namespaced_config_map",
+      "classification": "persisted-mutation",
+      "write_mechanism": "raw-api",
+      "boundary": "guard-infrastructure",
+      "detail": "api=api"
+    },
+    {
       "module": "kimera.container.make_vulnerable.rbac_abuse",
       "qualname": "RBACExploit.make_vulnerable",
       "target": "create_namespaced_role",
