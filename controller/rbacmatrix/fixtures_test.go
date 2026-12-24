@@ -32,6 +32,14 @@ const (
 	imageGood      = "registry.example.com/kimera/probe@" + digestA
 	jsonStrict     = "application/json"
 	controllerUser = "system:serviceaccount:" + operatorNamespace + ":" + controllerSA
+	// tenantWriterUser is the non-controller oracle of the B12 authorship evidence: an
+	// identity holding Pod/Job write permission in the managed namespace, exactly the
+	// adoption-forgery actor of review finding F-B. The cert user needs no ServiceAccount
+	// object; authorization matches the exact username against the test-only binding.
+	tenantWriterUser = "system:serviceaccount:" + managedNamespace + ":tenant-writer"
+
+	jobControllerSAUser       = "system:serviceaccount:kube-system:job-controller"
+	kubeControllerManagerUser = "system:kube-controller-manager"
 )
 
 func runLabels() obj {

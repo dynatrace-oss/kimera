@@ -327,6 +327,96 @@ func TestAdmissionArtifactsExist(t *testing.T) {
 	}
 }
 
+// TestRunnerAdmissionAuthorshipValidation pins the amended B12 authorship reservation on
+// the generated artifacts: exactly one leading authorship validation, the Pod-only
+// job-controller exemption, no ownerReference condition, and template-label closure in both
+// the authorship expression and the scope escape wrapping every shape validation. The
+// behavioral proof is the envtest authorship family; this scan keeps the expressions
+// exactly-once and current on every plain go test run.
+func TestRunnerAdmissionAuthorshipValidation(t *testing.T) {
+	const authorshipMsg = "only the controller may create or update run-labeled workloads, " +
+		"except that job-controller identities may create or update run-labeled Pods"
+	const controllerIdentity = "system:serviceaccount:kimera-system:kimera-controller"
+	const jobControllerIdentity = "system:serviceaccount:kube-system:job-controller"
+	const kubeManagerIdentity = "system:kube-controller-manager"
+	const templateLabelsMsg = "job pod template must carry Kimera run labels"
+	occurrences := 0
+	shapeValidations := 0
+	for _, document := range listObjects(t, admissionDir(t)) {
+		if document["kind"] != "ValidatingAdmissionPolicy" {
+			continue
+		}
+		meta, _ := document["metadata"].(obj)
+		policyName, _ := meta["name"].(string)
+		spec, _ := document["spec"].(obj)
+		validations, _ := spec["validations"].([]any)
+		if policyName == "kimera-runner-admission.validation.kimera.dev" && len(validations) < 2 {
+			t.Errorf("create/update policy has %d validations, want authorship plus shape validations", len(validations))
+		}
+		for index, item := range validations {
+			entry, _ := item.(obj)
+			expression, _ := entry["expression"].(string)
+			if policyName == "kimera-runner-admission.validation.kimera.dev" && index > 0 {
+				shapeValidations++
+				objectFragment := "object.spec.template.metadata.labels"
+				wantObjectReferences := 2
+				if entry["message"] == templateLabelsMsg {
+					// The scope escape carries two references; that validation's own dimension
+					// carries three more.
+					wantObjectReferences = 5
+				}
+				if count := strings.Count(expression, objectFragment); count != wantObjectReferences {
+					t.Errorf("shape validation %d references %s %d times, want %d including the scope escape: %s", index, objectFragment, count, wantObjectReferences, expression)
+				}
+				oldFragment := "oldObject.spec.template.metadata.labels"
+				if count := strings.Count(expression, oldFragment); count != 2 {
+					t.Errorf("shape validation %d references %s %d times, want two scope-escape references: %s", index, oldFragment, count, expression)
+				}
+			}
+			if entry["message"] != authorshipMsg {
+				continue
+			}
+			occurrences++
+			if policyName != "kimera-runner-admission.validation.kimera.dev" {
+				t.Errorf("authorship validation found in wrong policy %s", policyName)
+			}
+			if index != 0 {
+				t.Errorf("authorship validation at index %d, want leading position 0", index)
+			}
+			for _, fragment := range []string{
+				"request.userInfo.username",
+				controllerIdentity,
+				"kimera.dev/run-id",
+				"oldObject",
+				"object.spec.template.metadata.labels",
+				"oldObject.spec.template.metadata.labels",
+				"object.kind == 'Job' && has(object.spec.template.metadata)",
+				"object.kind == 'Job' && has(oldObject.spec.template.metadata)",
+				"object.kind == 'Pod' && request.userInfo.username in ['" + controllerIdentity + "', '" + jobControllerIdentity + "', '" + kubeManagerIdentity + "']",
+				"object.kind == 'Job' && request.userInfo.username == '" + controllerIdentity + "'",
+			} {
+				if !strings.Contains(expression, fragment) {
+					t.Errorf("authorship expression does not reference %s: %s", fragment, expression)
+				}
+			}
+			for _, identity := range []string{jobControllerIdentity, kubeManagerIdentity} {
+				if count := strings.Count(expression, identity); count != 1 {
+					t.Errorf("authorship expression references %s %d times, want exactly one Pod-scoped exemption", identity, count)
+				}
+			}
+			if strings.Contains(expression, "ownerReference") {
+				t.Errorf("authorship expression carries an ownerReference condition: %s", expression)
+			}
+		}
+	}
+	if occurrences != 1 {
+		t.Errorf("authorship validation occurrences = %d, want exactly 1 across every admission artifact", occurrences)
+	}
+	if shapeValidations == 0 {
+		t.Error("no create/update shape validations scanned; template-closure oracle would be vacuous")
+	}
+}
+
 // TestRunnerIsolationPolicyShape pins the network isolation contract of B10.7 on the
 // artifacts: every kimera-runner-isolation policy selects run-labeled pods and carries
 // both policyTypes with empty rule lists — default-deny in both directions, relaxable

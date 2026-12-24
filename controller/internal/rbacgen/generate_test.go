@@ -91,6 +91,108 @@ func TestUnknownFieldRefused(t *testing.T) {
 	}
 }
 
+// TestCheckedInArtifactsCurrent is the static currency proof: a fresh render of the
+// canonical matrix must reproduce the checked-in generated tree byte for byte. The
+// comparison covers every file the generator owns — the admission artifacts, the
+// matrix-owned rbac artifacts, the marker packages and the human document — and excludes
+// only the generator inputs (permission-matrix.yaml) and the controller-gen outputs
+// (clusterrole-*.yaml) that the shell loop of the go gate regenerates in the same pass.
+// Extra files in the checked-in generated directories fail the test just as content drift
+// does: a stale artifact is never invisible.
+func TestCheckedInArtifactsCurrent(t *testing.T) {
+	dir := t.TempDir()
+	controller := filepath.Join(dir, "controller")
+	for _, sub := range []string{"config/rbac", "config/admission", "internal/rbacmarkers"} {
+		if err := os.MkdirAll(filepath.Join(controller, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	docOut := filepath.Join(dir, "permission-matrix.md")
+	if err := Generate(matrixPath(t), controller, docOut); err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+	checkedIn := filepath.Join(repoRoot(t), "controller")
+
+	exempt := func(rel string) bool {
+		base := filepath.Base(rel)
+		return base == "permission-matrix.yaml" || strings.HasPrefix(base, "clusterrole-")
+	}
+	rendered := map[string]string{}
+	for _, base := range []string{"config/rbac", "config/admission", "internal/rbacmarkers"} {
+		root := filepath.Join(controller, base)
+		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if entry.IsDir() {
+				return nil
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(controller, path)
+			if err != nil {
+				return err
+			}
+			rendered[rel] = string(raw)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(rendered) == 0 {
+		t.Fatal("generation produced no artifacts")
+	}
+	for rel, want := range rendered {
+		raw, err := os.ReadFile(filepath.Join(checkedIn, rel))
+		if err != nil {
+			t.Errorf("checked-in artifact %s missing: %v", rel, err)
+			continue
+		}
+		if string(raw) != want {
+			t.Errorf("checked-in artifact %s is stale; regenerate with the existing generator path", rel)
+		}
+	}
+	for _, base := range []string{"config/rbac", "config/admission", "internal/rbacmarkers"} {
+		root := filepath.Join(checkedIn, base)
+		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if entry.IsDir() {
+				return nil
+			}
+			rel, err := filepath.Rel(checkedIn, path)
+			if err != nil {
+				return err
+			}
+			if exempt(rel) {
+				return nil
+			}
+			if _, ok := rendered[rel]; !ok {
+				t.Errorf("checked-in artifact %s is not reproduced by the generator; stale orphan", rel)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	docRaw, err := os.ReadFile(filepath.Join(repoRoot(t), "docs", "architecture", "permission-matrix.md"))
+	if err != nil {
+		t.Fatalf("read checked-in document: %v", err)
+	}
+	docWant, err := os.ReadFile(docOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(docRaw) != string(docWant) {
+		t.Error("checked-in permission matrix document is stale; regenerate with the existing generator path")
+	}
+}
+
 func TestGenerationDeterministic(t *testing.T) {
 	render := func() map[string]string {
 		dir := t.TempDir()

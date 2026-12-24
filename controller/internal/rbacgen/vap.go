@@ -50,15 +50,63 @@ func controllerUsername(m *Matrix) string {
 	return "system:serviceaccount:" + m.Render.OperatorNamespace + ":" + m.Controller.ServiceAccount
 }
 
+// Both control-plane identities are required because the job controller's identity is
+// cluster-configuration-dependent (B12.6).
+const (
+	jobControllerUsername         = "system:serviceaccount:kube-system:job-controller"
+	kubeControllerManagerUsername = "system:kube-controller-manager"
+)
+
+func metadataRunLabeled(prefix string) string {
+	return "(has(" + prefix + ".metadata.labels) && '" + RunLabelKey + "' in " + prefix + ".metadata.labels)"
+}
+
+func templateRunLabeled(prefix string) string {
+	return "(object.kind == 'Job' && has(" + prefix + ".spec.template.metadata) && has(" + prefix + ".spec.template.metadata.labels) && '" + RunLabelKey + "' in " + prefix + ".spec.template.metadata.labels)"
+}
+
+// runLabeled is the B12.7 label test of one object version: metadata counts for Pods and
+// Jobs, template metadata counts only for Jobs. The new object's kind gates the template
+// access even for oldObject; kind is immutable across an UPDATE, and the guard keeps Pod
+// admission from evaluating the Job-only path.
+func runLabeled(prefix string) string {
+	return "(" + metadataRunLabeled(prefix) + " || " + templateRunLabeled(prefix) + ")"
+}
+
+func newObjectLabeled() string {
+	return runLabeled("object")
+}
+
+// oldObjectLabeled is the same test on the pre-update object. The operation guard
+// short-circuits the oldObject access on CREATE, where oldObject is null.
+func oldObjectLabeled() string {
+	return "(request.operation == 'UPDATE' && " + runLabeled("oldObject") + ")"
+}
+
 // scopeEscape is the out-of-scope guard of every create/update validation (B10.1): a
 // request escapes the policy only when the actor is not the exact controller identity AND
-// neither the new object nor — on UPDATE — the old object carries the run label. The
-// operation guard short-circuits the oldObject access on CREATE, where oldObject is null;
-// CEL && and || short-circuit, so the access never evaluates there.
+// neither the new object nor — on UPDATE — the old object carries the run label.
 func scopeEscape(m *Matrix) string {
-	newLabeled := "(has(object.metadata.labels) && '" + RunLabelKey + "' in object.metadata.labels)"
-	oldLabeled := "(request.operation == 'UPDATE' && has(oldObject.metadata.labels) && '" + RunLabelKey + "' in oldObject.metadata.labels)"
-	return "!(request.userInfo.username == '" + controllerUsername(m) + "' || " + newLabeled + " || " + oldLabeled + ")"
+	return "!(request.userInfo.username == '" + controllerUsername(m) + "' || " + newObjectLabeled() + " || " + oldObjectLabeled() + ")"
+}
+
+// authorshipValidation renders the amended B12 reservation: a labeled Pod may be authored
+// by the exact controller identity or either job-controller control-plane identity, while
+// a labeled Job remains controller-only (B12.6). No ownerReference condition is sound
+// because finalizer removal also applies to orphaned pods. The expression is self-scoping
+// and leads the list, so a non-controller's composite violation surfaces authorship. The
+// exemption widens authorship only; the label-keyed B10 shape validations still bind the
+// exempt actors (B12.8).
+func authorshipValidation(m *Matrix) validation {
+	controller := controllerUsername(m)
+	podAuthors := celList([]string{controller, jobControllerUsername, kubeControllerManagerUsername})
+	podAuthorship := "(object.kind == 'Pod' && request.userInfo.username in " + podAuthors + ")"
+	jobAuthorship := "(object.kind == 'Job' && request.userInfo.username == '" + controller + "')"
+	return validation{
+		Expression: "!(" + newObjectLabeled() + " || " + oldObjectLabeled() + ") || (" + podAuthorship + " || " + jobAuthorship + ")",
+		Message: "only the controller may create or update run-labeled workloads, " +
+			"except that job-controller identities may create or update run-labeled Pods",
+	}
 }
 
 // inScope conditions one dimension check on the admission scope: out-of-scope requests
@@ -69,9 +117,11 @@ func inScope(escape, check string) string {
 
 // validations renders the full validation set of the runner admission policy. The messages
 // are contractual: the envtest admission suite pins each fragment to its dimension. The
-// label validation leads because the apiserver reports only the first failing validation,
-// and a composite violation — the controller creating an unlabeled workload — must surface
-// the boundary dimension, not an arbitrary probe default.
+// authorship validation leads (B12): the apiserver reports only the first failing
+// validation, and a non-controller touching run-labeled objects must surface the
+// authorship dimension. The label validation follows because a composite violation by the
+// controller — creating an unlabeled workload — must surface the boundary dimension, not
+// an arbitrary probe default.
 func validations(m *Matrix) []validation {
 	runners := celList(func() []string {
 		out := []string{}
@@ -232,7 +282,8 @@ func validations(m *Matrix) []validation {
 			Message:    "job pod template must carry Kimera run labels",
 		},
 	}
-	out := make([]validation, 0, len(core))
+	out := make([]validation, 0, len(core)+1)
+	out = append(out, authorshipValidation(m))
 	for _, v := range core {
 		out = append(out, validation{Expression: inScope(escape, v.Expression), Message: v.Message})
 	}

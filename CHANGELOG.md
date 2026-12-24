@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restricted every CLI and MCP mutation path to the closed local admission policy, denying malformed or unknown operations before any cluster write
 - Restricted the controller identity to matrix-declared permissions, with envtest proof at Kubernetes 1.35.0 and 1.30.3 that wildcard verbs, Secret list/watch, cluster-RBAC mutation, bind/escalate/impersonate, TokenRequest creation, node mutation and webhook/CRD mutation are denied
 - Restricted experiment runner identities to per-class namespace-scoped permissions, with zero Kubernetes API access for the connectivity, boundary and measurement classes
+- Restricted run-labeled workload authorship to the controller ServiceAccount, with a Pod-only exemption for `system:serviceaccount:kube-system:job-controller` and `system:kube-controller-manager` and Job template-label closure proven at Kubernetes 1.35.0 and 1.30.3
 - Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 

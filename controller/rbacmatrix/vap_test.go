@@ -36,8 +36,10 @@ func TestRunnerAdmissionPolicy(t *testing.T) {
 // Contractual validation messages of the boundary dimensions, shared by the table cases
 // and the boundary evidence block.
 const (
-	denyRunLabelsMsg = "run workloads must carry the run-id and operation-id labels"
-	denyDeleteMsg    = "the controller may delete only run-labeled pods and jobs"
+	denyRunLabelsMsg  = "run workloads must carry the run-id and operation-id labels"
+	denyDeleteMsg     = "the controller may delete only run-labeled pods and jobs"
+	denyAuthorshipMsg = "only the controller may create or update run-labeled workloads, " +
+		"except that job-controller identities may create or update run-labeled Pods"
 )
 
 // vapCase is one admission table row: a mutated workload that must be admitted or denied,
@@ -86,6 +88,22 @@ func mutateWorkload(workload obj, kind string, fn func(spec obj)) {
 		return
 	}
 	fn(podSpecOf(workload))
+}
+
+func requireTemplateOnlyRunLabel(t *testing.T, workload obj) {
+	t.Helper()
+	metadata, _ := workload["metadata"].(obj)
+	labels, _ := metadata["labels"].(obj)
+	if _, found := labels[runLabel]; found {
+		t.Fatal("template-only fixture carries the run label in object metadata")
+	}
+	spec, _ := workload["spec"].(obj)
+	template, _ := spec["template"].(obj)
+	templateMetadata, _ := template["metadata"].(obj)
+	templateLabels, _ := templateMetadata["labels"].(obj)
+	if _, found := templateLabels[runLabel]; !found {
+		t.Fatal("template-only fixture does not carry the run label in template metadata")
+	}
 }
 
 func freshWorkload(kind, name string) obj {
@@ -289,18 +307,86 @@ func runVAPEvidence(t *testing.T, version string) {
 	}
 	t.Cleanup(func() { testenv.Check(t, out.Close()) })
 	t.Log("raw:", out.Name())
+
+	// Seed the pre-policy template-only Job used by the UPDATE closure row. It cannot
+	// exist once the amended policy is active, so it models an object that predates the
+	// policy; its template immutability is exactly the laundering surface B12.7 closes.
+	preNamespace := admin("POST", "/api/v1/namespaces", jsonStrict, obj{"apiVersion": "v1", "kind": "Namespace", "metadata": obj{"name": managedNamespace}})
+	write(obj{"control": "pre-policy-namespace", "code": preNamespace.Code, "message": preNamespace.Body["message"]})
+	if preNamespace.Code != 201 {
+		t.Fatalf("pre-policy namespace create: HTTP %d: %v", preNamespace.Code, preNamespace.Body["message"])
+	}
+	legacyTemplateJob := compliantJob("vap-auth-update-template-only-job", runnerConn, false)
+	delete(legacyTemplateJob["metadata"].(obj)["labels"].(obj), runLabel)
+	preJob := admin("POST", "/apis/batch/v1/namespaces/"+managedNamespace+"/jobs", jsonStrict, legacyTemplateJob)
+	write(obj{"control": "pre-policy-template-only-job", "code": preJob.Code, "message": preJob.Body["message"]})
+	if preJob.Code != 201 {
+		t.Fatalf("pre-policy template-only job create: HTTP %d: %v", preJob.Code, preJob.Body["message"])
+	}
+	requireTemplateOnlyRunLabel(t, preJob.Body)
+
 	installArtifacts(t, admin, write)
 
 	user, err := env.AddUser(envtest.User{Name: controllerUser}, nil)
 	testenv.Check(t, err)
 	controller := testenv.APIClient(t, user.Config())
 
+	// The non-controller oracle of the B12 authorship evidence: a write-capable tenant in
+	// the managed namespace, bound through a test-only Role/RoleBinding pair that exists
+	// only inside this disposable cluster. It is never a generated artifact: the pair
+	// models the F-B attacker and lets the exact job-controller cert users reach admission.
+	tenantUser, err := env.AddUser(envtest.User{Name: tenantWriterUser}, nil)
+	testenv.Check(t, err)
+	tenant := testenv.APIClient(t, tenantUser.Config())
+	jobControllerCert, err := env.AddUser(envtest.User{Name: jobControllerSAUser}, nil)
+	testenv.Check(t, err)
+	jobController := testenv.APIClient(t, jobControllerCert.Config())
+	kubeManagerCert, err := env.AddUser(envtest.User{Name: kubeControllerManagerUser}, nil)
+	testenv.Check(t, err)
+	kubeManager := testenv.APIClient(t, kubeManagerCert.Config())
+	tenantRole := obj{
+		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "Role",
+		"metadata": obj{"name": "vap-test-tenant-writer", "namespace": managedNamespace},
+		"rules": []obj{
+			{"apiGroups": []string{""}, "resources": []string{"pods"}, "verbs": []string{"get", "create", "update", "patch"}},
+			{"apiGroups": []string{"batch"}, "resources": []string{"jobs"}, "verbs": []string{"get", "create", "update"}},
+		},
+	}
+	tenantBinding := obj{
+		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "RoleBinding",
+		"metadata": obj{"name": "vap-test-tenant-writer", "namespace": managedNamespace},
+		"roleRef":  obj{"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "vap-test-tenant-writer"},
+		"subjects": []obj{
+			{"kind": "ServiceAccount", "name": "tenant-writer", "namespace": managedNamespace},
+			{"kind": "ServiceAccount", "name": "job-controller", "namespace": "kube-system"},
+			{"kind": "User", "apiGroup": "rbac.authorization.k8s.io", "name": kubeControllerManagerUser},
+		},
+	}
+	for _, fixtureRBAC := range []obj{tenantRole, tenantBinding} {
+		kind, _ := fixtureRBAC["kind"].(string)
+		resource := "roles"
+		if kind == "RoleBinding" {
+			resource = "rolebindings"
+		}
+		rb := admin("POST", "/apis/rbac.authorization.k8s.io/v1/namespaces/"+managedNamespace+"/"+resource, jsonStrict, fixtureRBAC)
+		write(obj{"control": "tenant-rbac", "kind": kind, "code": rb.Code, "message": rb.Body["message"]})
+		if rb.Code != 201 {
+			t.Fatalf("install tenant %s: HTTP %d: %v", kind, rb.Code, rb.Body["message"])
+		}
+	}
+
+	// The shape table runs as the exact controller identity, the one actor authorized for
+	// both labeled kinds. The B12.6 exemption also reaches Pod shape validations; the
+	// dedicated shape-violation row below proves those actors remain bound. This table is
+	// the B12.3 evidence that authorship never escapes any B10 dimension for the controller.
+	// The matrix grants the controller pods/jobs create in managed namespaces, so each
+	// request passes real RBAC before admission evaluates it.
 	create := func(workload obj) testenv.Reply {
 		kind, _ := workload["kind"].(string)
 		if kind == "Job" {
-			return admin("POST", "/apis/batch/v1/namespaces/"+managedNamespace+"/jobs?dryRun=All", jsonStrict, workload)
+			return controller("POST", "/apis/batch/v1/namespaces/"+managedNamespace+"/jobs?dryRun=All", jsonStrict, workload)
 		}
-		return admin("POST", "/api/v1/namespaces/"+managedNamespace+"/pods?dryRun=All", jsonStrict, workload)
+		return controller("POST", "/api/v1/namespaces/"+managedNamespace+"/pods?dryRun=All", jsonStrict, workload)
 	}
 
 	// Activation probe: a violating labeled job must be denied once the binding is live.
@@ -334,8 +420,10 @@ func runVAPEvidence(t *testing.T, version string) {
 		}
 	}
 
-	// Unlabeled workloads escape the policy entirely by design (B4): namespace RBAC is
-	// the boundary for other actors.
+	// Unlabeled workloads escape the policy entirely by design (B4, B12.2): namespace RBAC
+	// is the boundary for other actors. The write-capable tenant is the precise oracle: a
+	// non-controller with real Pod write permission, whose shape-non-compliant unlabeled
+	// workload must be admitted untouched.
 	unlabeled := obj{
 		"apiVersion": "v1", "kind": "Pod",
 		"metadata": obj{"name": "vap-unlabeled", "namespace": managedNamespace},
@@ -344,14 +432,15 @@ func runVAPEvidence(t *testing.T, version string) {
 			"containers":         []obj{{"name": "c", "image": "registry.example.com/unclean:latest"}},
 		},
 	}
-	ru := create(unlabeled)
+	ru := tenant("POST", "/api/v1/namespaces/"+managedNamespace+"/pods?dryRun=All", jsonStrict, unlabeled)
 	write(obj{"control": "unlabeled", "code": ru.Code, "message": ru.Body["message"]})
 	if ru.Code != 201 {
 		t.Errorf("unlabeled pod affected by policy: HTTP %d: %v", ru.Code, ru.Body["message"])
 	}
 
 	// Partial labeling: the run-id label alone triggers the policy; operation-id presence
-	// is enforced inside it.
+	// is enforced inside it. The actor is the controller, so authorship passes and the
+	// denial is attributable to the label dimension exactly.
 	partial := testenv.CloneObj(unlabeled)
 	partial["metadata"].(obj)["name"] = "vap-partial-label"
 	partial["metadata"].(obj)["labels"] = obj{runLabel: runLabelV}
@@ -360,8 +449,12 @@ func runVAPEvidence(t *testing.T, version string) {
 	if rp.Code != 422 {
 		t.Errorf("run-labeled non-compliant pod admitted: HTTP %d", rp.Code)
 	}
+	if !strings.Contains(fmt.Sprint(rp.Body["message"]), denyRunLabelsMsg) {
+		t.Errorf("partial-label denial does not carry the label dimension: %v", rp.Body["message"])
+	}
 
 	testBoundaryEvidence(t, admin, controller, write)
+	testAuthorshipEvidence(t, controller, tenant, jobController, kubeManager, preJob.Body, write)
 
 	// Removing the binding removes the block: the previously denied workload is admitted.
 	del := admin("DELETE", "/apis/admissionregistration.k8s.io/v1/validatingadmissionpolicybindings/"+policyVAP, jsonStrict, nil)
@@ -379,10 +472,12 @@ func runVAPEvidence(t *testing.T, version string) {
 }
 
 // testBoundaryEvidence proves the corrected admission boundary of B10 with real objects:
-// the exact controller identity cannot create an unlabeled workload, run labels cannot be
-// shed through update, and the controller cannot delete foreign objects — while compliant
-// labeled controller workloads admit, run-owned deletes succeed, and other actors stay
-// outside the delete control. Every case lands as a named row in the raw jsonl evidence.
+// the exact controller identity cannot create an unlabeled workload, and the controller
+// cannot delete foreign objects — while compliant labeled controller workloads admit,
+// run-owned deletes succeed, and other actors stay outside the delete control. The
+// label-shedding dimension of B10.2/B12.4 lives in testAuthorshipEvidence, because under
+// B12 its precise actor is the non-controller. Every case lands as a named row in the raw
+// jsonl evidence.
 func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write func(obj)) {
 	t.Helper()
 	podPath := "/api/v1/namespaces/" + managedNamespace + "/pods"
@@ -434,42 +529,18 @@ func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write 
 	deny("unlabeled-controller-create", controller("POST", podPath, jsonStrict, bare), policyVAP, denyRunLabelsMsg)
 
 	// A compliant labeled controller-created workload is admitted (B10.3) and later
-	// serves as the run-owned deletion fixture.
+	// serves as the run-owned deletion fixture. The job row is the same positive control
+	// for the second matched kind.
 	ro := controller("POST", podPath, jsonStrict, compliantPod("vap-boundary-owned", runnerConn, false))
 	row("labeled-controller-create", ro)
 	if ro.Code != 201 {
 		t.Fatalf("labeled-controller-create: HTTP %d, want 201: %v", ro.Code, ro.Body["message"])
 	}
-
-	// Label removal on UPDATE is denied through the old-object scope clause (B10.2):
-	// the pod update sheds run-id, the job update sheds operation-id. The updates run
-	// as admin — the controller carries no pod or job update verb at all — because the
-	// scope clause under test is the label path, not the actor path.
-	rc := admin("POST", podPath, jsonStrict, compliantPod("vap-boundary-relabel", runnerConn, false))
-	if rc.Code != 201 {
-		t.Fatalf("relabel fixture create: HTTP %d: %v", rc.Code, rc.Body["message"])
+	jo := controller("POST", jobPath, jsonStrict, compliantJob("vap-boundary-owned-job", runnerConn, false))
+	row("labeled-controller-create-job", jo)
+	if jo.Code != 201 {
+		t.Errorf("labeled-controller-create-job: HTTP %d, want 201: %v", jo.Code, jo.Body["message"])
 	}
-	gp := admin("GET", podPath+"/vap-boundary-relabel", jsonStrict, nil)
-	if gp.Code != 200 {
-		t.Fatalf("relabel fixture get: HTTP %d", gp.Code)
-	}
-	livePod := gp.Body
-	podLabels, _ := livePod["metadata"].(obj)["labels"].(obj)
-	delete(podLabels, runLabel)
-	deny("run-label-removal", admin("PUT", podPath+"/vap-boundary-relabel", jsonStrict, livePod), policyVAP, denyRunLabelsMsg)
-
-	rj := admin("POST", jobPath, jsonStrict, compliantJob("vap-boundary-relabel-job", runnerConn, false))
-	if rj.Code != 201 {
-		t.Fatalf("relabel job fixture create: HTTP %d: %v", rj.Code, rj.Body["message"])
-	}
-	gj := admin("GET", jobPath+"/vap-boundary-relabel-job", jsonStrict, nil)
-	if gj.Code != 200 {
-		t.Fatalf("relabel job fixture get: HTTP %d", gj.Code)
-	}
-	liveJob := gj.Body
-	jobLabels, _ := liveJob["metadata"].(obj)["labels"].(obj)
-	delete(jobLabels, opLabel)
-	deny("operation-label-removal", admin("PUT", jobPath+"/vap-boundary-relabel-job", jsonStrict, liveJob), policyVAP, denyRunLabelsMsg)
 
 	// The deletion boundary (B10.6): the controller may delete only run-labeled objects.
 	// The foreign object is unlabeled and admin-created — outside the create/update
@@ -496,4 +567,138 @@ func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write 
 	if ra.Code != 200 {
 		t.Errorf("foreign-delete-admin: HTTP %d, want 200: the delete control must not restrict other actors", ra.Code)
 	}
+}
+
+// testAuthorshipEvidence proves the B12 run-label authorship reservation against the real
+// apiserver. The oracle actor is the write-capable tenant: a non-controller holding real
+// Pod/Job write permission in the managed namespace, exactly the adoption-forgery actor of
+// review finding F-B. Every CREATE or UPDATE whose new or old object carries the run label
+// must be denied for this actor — even when the object is fully shape-compliant, because
+// shape compliance does not save a non-controller request (B12.1). Label removal is denied
+// through the old-object clause (B12.4), and label stamping of a tenant-owned unlabeled
+// object through the new-object clause. The amended rows also prove the Pod-only
+// job-controller exemptions and template-label closure. Every denial is exact: HTTP 422
+// naming the policy and the responsible dimension.
+func testAuthorshipEvidence(t *testing.T, controller, tenant, jobController, kubeManager testenv.Caller, templateOnlyJob obj, write func(obj)) {
+	t.Helper()
+	podPath := "/api/v1/namespaces/" + managedNamespace + "/pods"
+	jobPath := "/apis/batch/v1/namespaces/" + managedNamespace + "/jobs"
+	row := func(name string, r testenv.Reply) {
+		write(obj{"family": "authorship", "case": name, "code": r.Code, "message": r.Body["message"]})
+	}
+	denyExact := func(name string, r testenv.Reply, message string) {
+		row(name, r)
+		text := fmt.Sprint(r.Body["message"])
+		if r.Code != 422 {
+			t.Errorf("%s: HTTP %d, want 422: %v", name, r.Code, r.Body["message"])
+		}
+		if !strings.Contains(text, policyVAP) {
+			t.Errorf("%s: denial does not name policy %s: %v", name, policyVAP, text)
+		}
+		if !strings.Contains(text, message) {
+			t.Errorf("%s: denial message %q does not carry dimension %q", name, text, message)
+		}
+	}
+	deny := func(name string, r testenv.Reply) {
+		denyExact(name, r, denyAuthorshipMsg)
+	}
+	admit := func(name string, r testenv.Reply, want int) {
+		row(name, r)
+		if r.Code != want {
+			t.Errorf("%s: HTTP %d, want %d: %v", name, r.Code, want, r.Body["message"])
+		}
+	}
+	annotate := func(live obj, key string) {
+		meta, _ := live["metadata"].(obj)
+		annotations, _ := meta["annotations"].(obj)
+		if annotations == nil {
+			annotations = obj{}
+			meta["annotations"] = annotations
+		}
+		annotations[key] = "x"
+	}
+
+	// Exact denial: fully compliant labeled creates carrying correct run and operation
+	// labels — the adoption-forgery pre-create of F-B.
+	deny("tenant-create-compliant-pod", tenant("POST", podPath+"?dryRun=All", jsonStrict, compliantPod("vap-auth-tcreate-pod", runnerConn, false)))
+	deny("tenant-create-compliant-job", tenant("POST", jobPath+"?dryRun=All", jsonStrict, compliantJob("vap-auth-tcreate-job", runnerConn, false)))
+
+	// B12.6: the two control-plane identities may author compliant run-labeled Pods.
+	// The real create gives the PATCH-as-UPDATE row a live object, matching the writes
+	// the cluster job controller makes.
+	jcCreate := jobController("POST", podPath, jsonStrict, compliantPod("vap-auth-jc-create-pod", runnerConn, false))
+	admit("job-controller-create-compliant-pod", jcCreate, 201)
+	if jcCreate.Code == 201 {
+		patch := obj{"metadata": obj{"annotations": obj{"job-controller-note": "x"}}}
+		admit("job-controller-update-compliant-pod", jobController("PATCH", podPath+"/vap-auth-jc-create-pod", "application/merge-patch+json", patch), 200)
+	}
+	kcmCreate := kubeManager("POST", podPath, jsonStrict, compliantPod("vap-auth-kcm-create-pod", runnerConn, false))
+	admit("kube-controller-manager-create-compliant-pod", kcmCreate, 201)
+	if kcmCreate.Code == 201 {
+		patch := obj{"metadata": obj{"annotations": obj{"kube-controller-manager-note": "x"}}}
+		admit("kube-controller-manager-update-compliant-pod", kubeManager("PATCH", podPath+"/vap-auth-kcm-create-pod", "application/merge-patch+json", patch), 200)
+	}
+
+	// Jobs receive no exemption: the job-controller identity remains a non-controller
+	// author for them, and shape violations still bind the exempt Pod authors.
+	deny("job-controller-create-compliant-job", jobController("POST", jobPath+"?dryRun=All", jsonStrict, compliantJob("vap-auth-jc-create-job", runnerConn, false)))
+	shapeViolation := compliantPod("vap-auth-jc-shape-pod", runnerConn, false)
+	podSpecOf(shapeViolation)["serviceAccountName"] = "default"
+	denyExact("job-controller-shape-violating-pod", jobController("POST", podPath+"?dryRun=All", jsonStrict, shapeViolation), "runner serviceAccountName must name an approved runner ServiceAccount")
+
+	// B12.7: a Job whose run-id appears only in the pod template is still run-labeled.
+	// A non-controller cannot launder exempt run-labeled Pods through it.
+	laundered := compliantJob("vap-auth-template-only-job", runnerConn, false)
+	delete(laundered["metadata"].(obj)["labels"].(obj), runLabel)
+	requireTemplateOnlyRunLabel(t, laundered)
+	deny("tenant-create-template-labeled-job", tenant("POST", jobPath+"?dryRun=All", jsonStrict, laundered))
+
+	// Exact denial: mutation of a labeled object that keeps both labels and stays fully
+	// compliant — only the actor dimension fails. The fixture POST response is the live
+	// object and carries the resourceVersion the update needs.
+	fixture := controller("POST", podPath, jsonStrict, compliantPod("vap-auth-update", runnerConn, false))
+	if fixture.Code != 201 {
+		t.Fatalf("update fixture create: HTTP %d: %v", fixture.Code, fixture.Body["message"])
+	}
+	live := fixture.Body
+	annotate(live, "tenant-note")
+	deny("tenant-update-labeled", tenant("PUT", podPath+"/vap-auth-update", jsonStrict, live))
+
+	// The unrelated-field Job update uses the pre-policy fixture whose run-id exists only
+	// in the pod template. Template immutability means the new object carries it too;
+	// metadata absence is the strongest UPDATE closure evidence the API permits.
+	liveJob := templateOnlyJob
+	annotate(liveJob, "tenant-note")
+	deny("tenant-update-template-labeled-job", tenant("PUT", jobPath+"/vap-auth-update-template-only-job", jsonStrict, liveJob))
+
+	// Exact denial: label removal. The old object carries the run label, so the update is
+	// a non-controller write of a run-labeled object whatever the new object looks like
+	// (B12.4). The pod update sheds run-id, the job update sheds operation-id.
+	relabel := func(name, path, objectName, label string, workload obj) {
+		fixture := controller("POST", path, jsonStrict, workload)
+		if fixture.Code != 201 {
+			t.Fatalf("%s fixture create: HTTP %d: %v", name, fixture.Code, fixture.Body["message"])
+		}
+		live := fixture.Body
+		labels, _ := live["metadata"].(obj)["labels"].(obj)
+		delete(labels, label)
+		deny(name, tenant("PUT", path+"/"+objectName, jsonStrict, live))
+	}
+	relabel("tenant-label-removal-pod", podPath, "vap-auth-relabel-pod", runLabel, compliantPod("vap-auth-relabel-pod", runnerConn, false))
+	relabel("tenant-label-removal-job", jobPath, "vap-auth-relabel-job", opLabel, compliantJob("vap-auth-relabel-job", runnerConn, false))
+
+	// Exact denial: label stamping. The tenant owns a compliant-spec but unlabeled pod —
+	// admitted out of scope because it carries no run label — and stamps a victim run's
+	// labels onto it in one UPDATE: the F-D cleanup-verification DoS primitive, closed on
+	// the new-object clause.
+	stamped := compliantPod("vap-auth-stamp", runnerConn, false)
+	delete(stamped["metadata"].(obj), "labels")
+	sc := tenant("POST", podPath, jsonStrict, stamped)
+	row("tenant-create-unlabeled-compliant-spec", sc)
+	if sc.Code != 201 {
+		t.Fatalf("stamping fixture create: HTTP %d: %v", sc.Code, sc.Body["message"])
+	}
+	owned := sc.Body
+	owned["metadata"].(obj)["labels"] = runLabels()
+	deny("tenant-label-stamping", tenant("PUT", podPath+"/vap-auth-stamp", jsonStrict, owned))
 }

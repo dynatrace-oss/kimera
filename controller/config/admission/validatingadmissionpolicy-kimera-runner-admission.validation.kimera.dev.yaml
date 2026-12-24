@@ -25,25 +25,50 @@ spec:
       resources:
       - jobs
   validations:
+  - expression: '!(((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && request.userInfo.username
+      in [''system:serviceaccount:kimera-system:kimera-controller'', ''system:serviceaccount:kube-system:job-controller'',
+      ''system:kube-controller-manager'']) || (object.kind == ''Job'' && request.userInfo.username
+      == ''system:serviceaccount:kimera-system:kimera-controller''))'
+    message: only the controller may create or update run-labeled workloads, except
+      that job-controller identities may create or update run-labeled Pods
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || (has(object.metadata.labels) && ''kimera.dev/run-id''
-      in object.metadata.labels && ''kimera.dev/operation-id'' in object.metadata.labels)'
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || (has(object.metadata.labels)
+      && ''kimera.dev/run-id'' in object.metadata.labels && ''kimera.dev/operation-id''
+      in object.metadata.labels)'
     message: run workloads must carry the run-id and operation-id labels
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
       in [''kimera-runner-api-observer'', ''kimera-runner-boundary-probe'', ''kimera-runner-connectivity-probe'',
       ''kimera-runner-measurement''])) || (object.kind == ''Job'' && (object.spec.template.spec.serviceAccountName
       in [''kimera-runner-api-observer'', ''kimera-runner-boundary-probe'', ''kimera-runner-connectivity-probe'',
       ''kimera-runner-measurement''])))'
     message: runner serviceAccountName must name an approved runner ServiceAccount
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
       in [''kimera-runner-api-observer''] || (has(object.spec.automountServiceAccountToken)
       && object.spec.automountServiceAccountToken == false))) || (object.kind == ''Job''
       && (object.spec.template.spec.serviceAccountName in [''kimera-runner-api-observer'']
@@ -51,9 +76,13 @@ spec:
       == false))))'
     message: API token automount requires an operation class with Kubernetes API access
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.serviceAccountName
       in [''kimera-runner-api-observer''] || (!has(object.spec.volumes) || object.spec.volumes.all(v,
       !has(v.projected) || !has(v.projected.sources) || v.projected.sources.all(s,
       !has(s.serviceAccountToken)))))) || (object.kind == ''Job'' && (object.spec.template.spec.serviceAccountName
@@ -63,17 +92,25 @@ spec:
     message: projected service-account tokens require an operation class with Kubernetes
       API access
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
       || object.spec.volumes.all(v, !has(v.secret)))) || (object.kind == ''Job'' &&
       (!has(object.spec.template.spec.volumes) || object.spec.template.spec.volumes.all(v,
       !has(v.secret)))))'
     message: secret volumes are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
       || object.spec.volumes.all(v, !has(v.projected) || !has(v.projected.sources)
       || v.projected.sources.all(s, !has(s.secret))))) || (object.kind == ''Job''
       && (!has(object.spec.template.spec.volumes) || object.spec.template.spec.volumes.all(v,
@@ -81,9 +118,13 @@ spec:
       !has(s.secret))))))'
     message: projected secret sources are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       !has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef))) && (!has(object.spec.initContainers)
       || object.spec.initContainers.all(c, !has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef))))
       && (!has(object.spec.ephemeralContainers) || object.spec.ephemeralContainers.all(c,
@@ -95,9 +136,13 @@ spec:
       !has(e.secretRef)))))))'
     message: envFrom secret references are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       !has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)))
       && (!has(object.spec.initContainers) || object.spec.initContainers.all(c, !has(c.env)
       || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)))) && (!has(object.spec.ephemeralContainers)
@@ -110,9 +155,13 @@ spec:
       !has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)))))))'
     message: environment secret references are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       has(c.image) && c.image.matches(''^[^@]+@sha256:[0-9a-f]{64}$'')) && (!has(object.spec.initContainers)
       || object.spec.initContainers.all(c, has(c.image) && c.image.matches(''^[^@]+@sha256:[0-9a-f]{64}$'')))
       && (!has(object.spec.ephemeralContainers) || object.spec.ephemeralContainers.all(c,
@@ -123,9 +172,13 @@ spec:
       || object.spec.template.spec.ephemeralContainers.all(c, has(c.image) && c.image.matches(''^[^@]+@sha256:[0-9a-f]{64}$''))))))'
     message: container images must be pinned by sha256 digest
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem
       == true) && (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
       has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem
@@ -140,9 +193,13 @@ spec:
       == true)))))'
     message: read-only root filesystem is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       !has(c.securityContext) || !has(c.securityContext.privileged) || c.securityContext.privileged
       == false) && (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
       !has(c.securityContext) || !has(c.securityContext.privileged) || c.securityContext.privileged
@@ -157,9 +214,13 @@ spec:
       == false)))))'
     message: privileged containers are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation) &&
       c.securityContext.allowPrivilegeEscalation == false) && (!has(object.spec.initContainers)
       || object.spec.initContainers.all(c, has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation)
@@ -176,9 +237,13 @@ spec:
       == false)))))'
     message: privilege escalation must be disabled
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       has(c.securityContext) && has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop)
       && ''ALL'' in c.securityContext.capabilities.drop) && (!has(object.spec.initContainers)
       || object.spec.initContainers.all(c, has(c.securityContext) && has(c.securityContext.capabilities)
@@ -196,9 +261,13 @@ spec:
       && ''ALL'' in c.securityContext.capabilities.drop)))))'
     message: capabilities must be dropped
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       !has(c.securityContext) || !has(c.securityContext.capabilities) || !has(c.securityContext.capabilities.add)
       || size(c.securityContext.capabilities.add) == 0) && (!has(object.spec.initContainers)
       || object.spec.initContainers.all(c, !has(c.securityContext) || !has(c.securityContext.capabilities)
@@ -216,9 +285,13 @@ spec:
       || size(c.securityContext.capabilities.add) == 0)))))'
     message: adding capabilities is not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (object.spec.containers.all(c,
       has(c.resources) && has(c.resources.requests) && has(c.resources.limits) &&
       ''cpu'' in c.resources.requests && ''memory'' in c.resources.requests && ''cpu''
       in c.resources.limits && ''memory'' in c.resources.limits) && (!has(object.spec.initContainers)
@@ -242,9 +315,13 @@ spec:
       in c.resources.limits && ''memory'' in c.resources.limits)))))'
     message: resource requests and limits are required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (has(object.spec.securityContext)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (has(object.spec.securityContext)
       && has(object.spec.securityContext.runAsNonRoot) && object.spec.securityContext.runAsNonRoot
       == true && object.spec.containers.all(c, !has(c.securityContext) || !has(c.securityContext.runAsNonRoot)
       || c.securityContext.runAsNonRoot == true) && (!has(object.spec.initContainers)
@@ -262,9 +339,13 @@ spec:
       == true)))))'
     message: runAsNonRoot is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (has(object.spec.securityContext)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (has(object.spec.securityContext)
       && has(object.spec.securityContext.seccompProfile) && has(object.spec.securityContext.seccompProfile.type)
       && object.spec.securityContext.seccompProfile.type == ''RuntimeDefault'' &&
       object.spec.containers.all(c, !has(c.securityContext) || !has(c.securityContext.seccompProfile)
@@ -288,9 +369,13 @@ spec:
       || c.securityContext.seccompProfile.type == ''RuntimeDefault'')))))'
     message: seccomp RuntimeDefault is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && ((!has(object.spec.hostNetwork)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && ((!has(object.spec.hostNetwork)
       || object.spec.hostNetwork == false) && (!has(object.spec.hostPID) || object.spec.hostPID
       == false) && (!has(object.spec.hostIPC) || object.spec.hostIPC == false))) ||
       (object.kind == ''Job'' && ((!has(object.spec.template.spec.hostNetwork) ||
@@ -299,36 +384,56 @@ spec:
       || object.spec.template.spec.hostIPC == false))))'
     message: host namespaces are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (!has(object.spec.volumes)
       || object.spec.volumes.all(v, !has(v.hostPath)))) || (object.kind == ''Job''
       && (!has(object.spec.template.spec.volumes) || object.spec.template.spec.volumes.all(v,
       !has(v.hostPath)))))'
     message: hostPath volumes are not approved
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || ((object.kind == ''Pod'' && (has(object.spec.activeDeadlineSeconds)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || ((object.kind == ''Pod'' && (has(object.spec.activeDeadlineSeconds)
       && object.spec.activeDeadlineSeconds > 0)) || (object.kind == ''Job'' && (has(object.spec.template.spec.activeDeadlineSeconds)
       && object.spec.template.spec.activeDeadlineSeconds > 0)))'
     message: activeDeadlineSeconds is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || (object.kind != ''Job'' || (has(object.spec.activeDeadlineSeconds)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || (object.kind != ''Job'' || (has(object.spec.activeDeadlineSeconds)
       && object.spec.activeDeadlineSeconds > 0))'
     message: activeDeadlineSeconds is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || (object.kind != ''Job'' || (has(object.spec.ttlSecondsAfterFinished)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || (object.kind != ''Job'' || (has(object.spec.ttlSecondsAfterFinished)
       && object.spec.ttlSecondsAfterFinished >= 0))'
     message: ttlSecondsAfterFinished is required
   - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
-      || (has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
-      || (request.operation == ''UPDATE'' && has(oldObject.metadata.labels) && ''kimera.dev/run-id''
-      in oldObject.metadata.labels)) || (object.kind != ''Job'' || (has(object.spec.template.metadata)
+      || ((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
+      || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)
+      && ''kimera.dev/run-id'' in object.spec.template.metadata.labels)) || (request.operation
+      == ''UPDATE'' && ((has(oldObject.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.metadata.labels) || (object.kind == ''Job'' && has(oldObject.spec.template.metadata)
+      && has(oldObject.spec.template.metadata.labels) && ''kimera.dev/run-id'' in
+      oldObject.spec.template.metadata.labels)))) || (object.kind != ''Job'' || (has(object.spec.template.metadata)
       && has(object.spec.template.metadata.labels) && ''kimera.dev/run-id'' in object.spec.template.metadata.labels
       && ''kimera.dev/operation-id'' in object.spec.template.metadata.labels))'
     message: job pod template must carry Kimera run labels

@@ -16,7 +16,7 @@ func RenderDoc(m *Matrix) string {
 		"`bash tools/go-checks.sh go-generate`. The generation diff in the go gate proves " +
 		"matrix-to-artifact consistency; the `controller/rbacmatrix` suites prove the enforcement " +
 		"behavior at both pinned control-plane minors. Binding design resolutions: " +
-		"`tmp/program/rbac-design-decisions.md` B1-B10.\n\n")
+		"`tmp/program/rbac-design-decisions.md` B1-B12.\n\n")
 	fmt.Fprintf(out, "Logical scope resolution in this render: operator namespace `%s`; managed namespaces: `%s`.\n\n",
 		m.Render.OperatorNamespace, strings.Join(m.Render.ManagedNamespaces, "`, `"))
 
@@ -58,13 +58,20 @@ func RenderDoc(m *Matrix) string {
 	out.WriteString("The ValidatingAdmissionPolicy `kimera-runner-admission.validation.kimera.dev` validates " +
 		"CREATE and UPDATE of every Pod and Job in scope: workloads carrying the `kimera.dev/run-id` " +
 		"label on the old or new object, and every such request made by the exact controller identity " +
-		"`" + controllerUsername(m) + "`. In-scope workloads must carry both run labels on the new " +
-		"object, so label removal is denied. The policy enforces, per validation dimension:\n\n")
+		"`" + controllerUsername(m) + "`. For a Job, the run label counts when present in object metadata " +
+		"or pod-template metadata, on the old or new object. For a Pod, only object metadata counts. " +
+		"Run-label authorship is reserved to that identity (B12), with one Pod-only exemption: " +
+		"`system:serviceaccount:kube-system:job-controller` and `system:kube-controller-manager` may author " +
+		"compliant run-labeled Pods because either identity can be the cluster job controller. Jobs receive " +
+		"no exemption, and the exemption has no ownerReference condition. It widens authorship only: every " +
+		"dimension below still binds the controller and both exempt identities, and shape compliance never " +
+		"saves any other non-controller. In-scope workloads must carry both run labels on the new object, " +
+		"so label removal is denied. The policy enforces, per validation dimension:\n\n")
 	for _, v := range validations(m) {
 		fmt.Fprintf(out, "- %s\n", v.Message)
 	}
 	out.WriteString("\nUnlabeled workloads of other actors are unaffected by design: namespace RBAC remains " +
-		"their boundary (B4, B10). A second policy `kimera-run-deletion.validation.kimera.dev` bounds " +
+		"their boundary (B4, B10, B12). A second policy `kimera-run-deletion.validation.kimera.dev` bounds " +
 		"DELETE: the controller identity may delete a Pod or Job only when the object being deleted " +
 		"carries the run label, because RBAC cannot label-scope delete permission. The runner-isolation " +
 		"NetworkPolicy default-denies ingress and egress for run-labeled pods; operation-specific egress " +

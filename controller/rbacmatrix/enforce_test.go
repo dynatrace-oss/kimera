@@ -134,7 +134,8 @@ func installArtifacts(t *testing.T, admin testenv.Caller, write func(obj)) {
 	for _, ns := range []string{operatorNamespace, managedNamespace, otherNamespace} {
 		r := admin("POST", "/api/v1/namespaces", jsonStrict, obj{"apiVersion": "v1", "kind": "Namespace", "metadata": obj{"name": ns}})
 		write(obj{"control": "namespace", "ns": ns, "code": r.Code})
-		if r.Code != 201 {
+		// A suite may pre-create the namespace to seed a pre-policy fixture.
+		if r.Code != 201 && r.Code != 409 {
 			t.Fatalf("create namespace %s: HTTP %d", ns, r.Code)
 		}
 	}
