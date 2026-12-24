@@ -43,6 +43,12 @@ var (
 	ErrInsufficientRisk       = errors.New("approval risk ordering denial")
 	ErrBudgetExceedsCeiling   = errors.New("approval budget exceeds ceiling")
 
+	// ErrConsumptionProofRequired marks reconstruction attempted without the typed
+	// consumption evidence. ErrConsumptionProofMismatch marks consumption evidence that
+	// does not bind the verified receipt content.
+	ErrConsumptionProofRequired = errors.New("approval consumption proof required")
+	ErrConsumptionProofMismatch = errors.New("approval consumption proof mismatch")
+
 	// ErrInvalidBundle marks trust-bundle load failures. It is operator
 	// configuration, not a receipt denial, and the families never overlap.
 	ErrInvalidBundle = errors.New("invalid trust bundle")
@@ -197,31 +203,10 @@ func (v *Verifier) Verify(ctx context.Context, receipt string, run RunFacts) (*G
 	}
 	now := v.clock()
 
-	key, ok := v.keys[parsed.keyID]
-	if !ok {
-		return nil, ErrUnknownKey
+	key, err := v.verifyCryptographicFacts(parsed, now, true)
+	if err != nil {
+		return nil, err
 	}
-	if v.revoked[parsed.keyID] {
-		return nil, ErrRevokedKey
-	}
-	if key.notBefore != nil && now.Before(*key.notBefore) {
-		return nil, ErrKeyOutsideValidity
-	}
-	if key.notAfter != nil && !now.Before(*key.notAfter) {
-		return nil, ErrKeyOutsideValidity
-	}
-
-	if !ed25519.Verify(key.publicKey, []byte(parsed.signedInput), parsed.signature) {
-		return nil, ErrInvalidSignature
-	}
-
-	if parsed.payload.Issuer != key.issuer {
-		return nil, ErrIssuerMismatch
-	}
-	if parsed.payload.Audience != v.audience {
-		return nil, ErrAudienceMismatch
-	}
-
 	if now.Before(parsed.notBefore) {
 		return nil, ErrNotYetValid
 	}
@@ -249,8 +234,91 @@ func (v *Verifier) Verify(ctx context.Context, receipt string, run RunFacts) (*G
 	if err := checkBinding(parsed, run); err != nil {
 		return nil, err
 	}
-
 	return buildGrant(parsed, receipt, key, hash), nil
+}
+
+// ConsumptionProof is the typed consumption-evidence input Reconstruct requires: the facts the
+// durable nonce record stored when this run consumed the receipt. Every field is validated
+// against the verified receipt content, so the proof binds the exact artifact the record
+// consumed; a proof that binds a different artifact is a mismatch denial.
+type ConsumptionProof struct {
+	NonceHash     string
+	ReceiptDigest string
+	KeyID         string
+	Issuer        string
+	ExpiresAt     string
+}
+
+// ReceiptNonceHash derives the durable nonce-record lookup key from one receipt without
+// verifying anything. The result is a lookup key only, never evidence: verification and
+// reconstruction remain the single authority on receipt validity.
+func ReceiptNonceHash(receipt string) (string, error) {
+	parsed, err := parseReceipt(receipt)
+	if err != nil {
+		return "", err
+	}
+	return nonceHash(parsed.payload.Nonce), nil
+}
+
+// Reconstruct verifies post-consumption artifact identity and binding while ignoring expiry,
+// nonce state and revocation. It is authorized only by independent consumption evidence, and
+// the typed proof is that evidence at the boundary: reconstruction is impossible without it,
+// and it must bind the verified artifact exactly.
+func (v *Verifier) Reconstruct(receipt string, run RunFacts, proof *ConsumptionProof) (*Grant, error) {
+	if proof == nil {
+		return nil, ErrConsumptionProofRequired
+	}
+	parsed, err := parseReceipt(receipt)
+	if err != nil {
+		return nil, err
+	}
+	key, err := v.verifyCryptographicFacts(parsed, time.Time{}, false)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkBinding(parsed, run); err != nil {
+		return nil, err
+	}
+	grant := buildGrant(parsed, receipt, key, nonceHash(parsed.payload.Nonce))
+	if proof.NonceHash != grant.NonceHash || proof.ReceiptDigest != grant.ReceiptDigest || proof.KeyID != grant.KeyID || proof.Issuer != grant.Issuer || !proofExpiresAtMatches(proof.ExpiresAt, grant.ExpiresAt) {
+		return nil, ErrConsumptionProofMismatch
+	}
+	return grant, nil
+}
+
+func proofExpiresAtMatches(encoded string, instant time.Time) bool {
+	parsed, err := time.Parse(time.RFC3339, encoded)
+	return err == nil && parsed.Equal(instant)
+}
+
+// verifyCryptographicFacts shares signature, issuer and audience checks. evaluateTemporalTrust
+// is true only for opening verification.
+func (v *Verifier) verifyCryptographicFacts(parsed *parsedReceipt, now time.Time, evaluateTemporalTrust bool) (trustKey, error) {
+	key, ok := v.keys[parsed.keyID]
+	if !ok {
+		return trustKey{}, ErrUnknownKey
+	}
+	if evaluateTemporalTrust {
+		if v.revoked[parsed.keyID] {
+			return trustKey{}, ErrRevokedKey
+		}
+		if key.notBefore != nil && now.Before(*key.notBefore) {
+			return trustKey{}, ErrKeyOutsideValidity
+		}
+		if key.notAfter != nil && !now.Before(*key.notAfter) {
+			return trustKey{}, ErrKeyOutsideValidity
+		}
+	}
+	if !ed25519.Verify(key.publicKey, []byte(parsed.signedInput), parsed.signature) {
+		return trustKey{}, ErrInvalidSignature
+	}
+	if parsed.payload.Issuer != key.issuer {
+		return trustKey{}, ErrIssuerMismatch
+	}
+	if parsed.payload.Audience != v.audience {
+		return trustKey{}, ErrAudienceMismatch
+	}
+	return key, nil
 }
 
 // checkBinding compares the verified payload with the run facts: exact

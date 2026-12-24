@@ -95,6 +95,12 @@ The reference implementation is `kimera.domain.journal.migrate()`. Frozen fixtur
 `tests/fixtures/journal/` and the JSON schema under
 `tests/fixtures/journal/receipt.schema.json` let an external reconciler validate its output.
 
+The separate recovery operation records are the Python v3 journal source format. They are not
+the ValidationRun status representation. ValidationRun keeps one receipt per planned operation
+and advances it in place. No distinct cleanup-intent receipt exists. The persisted `applied`
+receipt carries the target identity required before a cleanup delete, and `cleanup-verified`
+records the verified outcome.
+
 ## Storage locations and atomicity
 
 Unguarded compatibility delegates still use `.kimera-state.json` in the process working

@@ -51,11 +51,19 @@ type Decision struct {
 	RequeueAfter  time.Duration
 }
 
+// ValidOperation reports whether operation evidence names the attempted operation. Verb and
+// resource are the minimum identity: evidence missing either cannot name what was denied and
+// is treated as absent.
+func ValidOperation(op Operation) bool {
+	return op.Verb != "" && op.Resource != ""
+}
+
 // Classify translates err into the blocked decision. Only a forbidden response — including
-// one wrapped with %w anywhere in the chain — is blocked; authorization denials are
-// configuration defects, not transient failures.
+// one wrapped with %w anywhere in the chain — carrying valid operation evidence is blocked;
+// authorization denials are configuration defects, not transient failures. Invalid evidence
+// never produces operator-facing blocked evidence.
 func Classify(err error, op Operation) Decision {
-	if err == nil || !apierrors.IsForbidden(err) {
+	if err == nil || !apierrors.IsForbidden(err) || !ValidOperation(op) {
 		return Decision{}
 	}
 	return Decision{

@@ -100,16 +100,37 @@ func TestClassifyConflictIsNotBlocked(t *testing.T) {
 	}
 }
 
+// Corrected test oracle: this test previously asserted that a zero-valued operation still
+// produced the blocked decision, encoding the invalid contract RA13 rejects. Evidence that
+// names no verb and no resource cannot name the attempted operation and is invalid.
 func TestOperationZeroValue(t *testing.T) {
 	var zero metav1.ObjectMeta
 	_ = zero
 	got := Classify(forbiddenError(), Operation{})
-	if !got.Blocked {
-		t.Fatalf("not blocked: %+v", got)
+	if got.Blocked {
+		t.Fatalf("zero-valued operation evidence produced operator-facing blocked evidence: %+v", got)
 	}
-	// A zero operation still yields a static, complete sentence.
-	if !strings.HasSuffix(got.Message, ".") {
-		t.Errorf("message %q is not a complete static sentence", got.Message)
+}
+
+func TestClassifyRejectsPartialOperationEvidence(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		op   Operation
+		want bool
+	}{
+		{name: "empty verb", op: Operation{Resource: "pods", Namespace: "unguard"}, want: false},
+		{name: "empty resource", op: Operation{Verb: "create", Namespace: "unguard"}, want: false},
+		{name: "valid evidence", op: Operation{Verb: "create", Resource: "pods", Namespace: "unguard"}, want: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := Classify(forbiddenError(), tt.op)
+			if got.Blocked != tt.want {
+				t.Fatalf("blocked %v, want %v: %+v", got.Blocked, tt.want, got)
+			}
+			if tt.want && !strings.HasSuffix(got.Message, ".") {
+				t.Errorf("message %q is not a complete static sentence", got.Message)
+			}
+		})
 	}
 }
 

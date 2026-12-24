@@ -24,6 +24,10 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 o*/
+!controller/cmd/operator/
+!controller/cmd/operator/**
+!controller/internal/operatorconfig/
+!controller/internal/operatorconfig/**
 *.egg
 MANIFEST
 

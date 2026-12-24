@@ -79,7 +79,136 @@ is the only property the control needs. ValidationApproval names should be
 `appr-<sha256 of the nonce truncated to 40 hex chars>` for idempotent submission; that naming
 is not a replay control and is not enforced by the schema. ApprovalNonce, not the approval
 object, is the authoritative replay/revocation store, and it carries no ownerReference to any
-namespaced object.
+namespaced object. Post-consumption reconstruction requires the typed nonce record as
+independent self-consumption evidence; approval status alone never authorizes reconstruction,
+and without the record the reconciler verifies normally or denies.
+
+## ValidationRun reconciliation
+
+The experimental operator reconciles one ValidationRun at a time through nine phases:
+`Accepted`, `AwaitingApproval`, `Preparing`, `Executing`, `Observing`, `Cleaning`,
+`CleanupVerified`, `Completed` and `ManualRecoveryRequired`. `ManualRecoveryRequired` is a
+halting state, not an outcome.
+
+| Transition | Required fact |
+|---|---|
+| none → `Accepted` | first reconcile initializes status |
+| `Accepted` → `AwaitingApproval` | recipe digest, target shape and static budgets validate |
+| `AwaitingApproval` → `Preparing` | the receipt verifies and this run's exact nonce consumption is durable |
+| `AwaitingApproval` → `Cleaning` | denial, approval-await expiry, cancellation or deadline |
+| `Preparing` → `Executing` | live environment identity, pinned targets, budgets, registry membership and exact permission preflights pass |
+| `Preparing` → `Cleaning` | any preparation check fails |
+| `Executing` → `Observing` | every serial operation reaches a terminal receipt state |
+| `Executing` → `Cleaning` | operation failure, cancellation or deadline |
+| `Observing` → `Cleaning` | evidence completes or the bounded observation window ends |
+| `Cleaning` → `CleanupVerified` | every applied object is verifiably absent and no intent remains unresolved |
+| `Cleaning` → `ManualRecoveryRequired` | structural residue, foreign replacement or persistent uncertainty is proven |
+| `CleanupVerified` → `Completed` | direct post-cleanup verification proves no run-labeled residue |
+| `CleanupVerified` → `ManualRecoveryRequired` | residue exists or cleanliness cannot be proven within the bounded retry budget |
+| `Completed` / `ManualRecoveryRequired` | terminal replay performs no work in v1alpha1 |
+
+Outcome is written only in the single status transition into `Completed`; every other phase
+transition clears or omits it. Failure outranks deadline, deadline outranks cancellation or
+approval-await expiry, and success is lowest precedence. Cancellation and deadline route
+through cleanup while cleanup remains unproven. Cleanup itself does not stop or reverse,
+because cleanup is the safety mechanism.
+
+`suspend` suppresses forward effects at the effect points: handlers still run for suspended
+runs, because fact assembly — reads and non-persisting dry-run prepares — is not a side effect
+on the target environment. Suspend forbids forward mutation: no approval-nonce consumption
+in `AwaitingApproval`, no operation execution in `Executing`, no forward progression effect in
+any phase. Machine-directed failure transitions into `Cleaning` are
+written regardless of suspension, because evidence facts outrank the suspend hold in the pure
+transition machine. Cancellation and deadline routing is unaffected because cleanup is the
+safety mechanism, not forward progression, and `Cleaning` and `CleanupVerified` never suspend.
+Phase decisions are made only by the pure transition machine, evaluated inside the status
+write against the fresh object; handlers establish evidence facts and the single decision
+application derives the next phase from them.
+
+Executor errors carry a typed taxonomy at the executor boundary: `ambiguous`, `retryable`,
+`definite`, `foreign`, `permission` and `policy-denied`. Admission denials surface as
+`policy-denied` and fail the operation terminally without retry; RBAC denials surface as
+`permission` and produce the bounded blocked requeue; `definite` and `foreign` fail the
+receipt without retry; everything else degrades toward bounded requeue, never toward terminal
+failure. A permission failure must carry the attempted operation as typed evidence through
+the executor seam, and the evidence is valid only when it names at least a non-empty verb and
+resource; one without valid evidence is a non-retryable executor contract violation that fails
+closed — terminal validation evidence in the forward direction, structural cleanup evidence
+in the reverse direction — and never enters the retry windows. The initial prepare and
+initial execute boundaries enforce the same contract as the recovery boundaries, and invalid
+evidence never produces the operator-facing blocked condition. ValidatingAdmissionPolicy
+denials arrive at the API as 422 `Invalid` carrying the policy name in the message, measured
+on both minors — not as 403 — and are distinguished from shape-invalid input by that
+admission shape. Prepare enters the same taxonomy at the operation-submachine boundary
+exactly as Execute, Observe and Cleanup do: in the forward direction a policy-denied or
+definite prepare is a non-retryable validation failure of the operation as planned, while in
+the cleanup direction an absent target namespace is positive proof of object absence — a
+namespaced object cannot exist in a namespace that does not exist — and verifies cleanup in
+place with the evidence recorded on the receipt.
+
+The transition into `CleanupVerified` atomically records `CleanupVerified=True` with reason
+`CleanupComplete<Outcome>`. That reason freezes the pending outcome using the terminal-failure,
+deadline, cancellation and approval-expiry facts present in the same status write. A cancel or
+deadline fact committed after that write cannot change the outcome. A cancel or deadline fact
+committed before the write is included because proof was not yet durable. The concrete
+reconciler recomputes this outcome on every conflict retry, so a conflict cannot attach stale
+pre-conflict facts to the durable proof. A post-cleanup scan error does not erase that proof.
+The condition keeps the frozen reason, and its message records the bounded verification
+uncertainty.
+
+Every object-writing operation follows durable intent, execution, outcome recording and
+direct-reader observation. Each planned operation has one receipt, advanced in place through
+`intent-recorded`, `applied`, `failed` and `cleanup-verified`. Receipt states are monotone:
+they never regress, and terminal states never change. Execution, observation and cleanup share
+one phase-independent operation submachine. The executor prepares the canonical object shape
+once through a server dry-run — measured byte-identical to what the API server persists, on
+both minors — and execution, observation and cleanup all consume that prepared shape, so
+adoption compares server truth against server truth without a hand-maintained default mirror.
+Only the generated selector identity is excluded, because it is keyed to a per-create random
+UID the dry-run cannot predict. Cleanup runs in reverse operation order. A dangling
+`intent-recorded` receipt in cleanup is resolved by observation, never by blind conclusion:
+proven absence verifies cleanup in place and covers the never-created case, an owned object is
+adopted to `applied` by the same durable write the forward path uses, and a foreign object is
+durable residual evidence. Foreign evidence carries the object's typed identity — kind,
+namespace, name, UID and the untrusted operation label — through the observation and cleanup
+seams. The reference is valid only when kind, name and UID are non-empty; namespace and the
+operation label may be empty. A foreign result without a valid reference is the same contract
+violation. Before any manual-recovery transition caused by cleanup-discovered foreign
+evidence, the foreign UID is durable in a representative residual receipt synthesized
+idempotently while the original receipt is still nonterminal. The original receipt advance,
+the blocking condition and the structural decision then commit in the one atomic cleanup
+decision write, without rewriting the original receipt's recorded target UID or result — so a
+transient write failure re-evaluates the foreign path from durable state instead of losing the
+escalation, and an unlabeled foreign object still drives manual recovery without the
+post-cleanup scanner. Deletion starts only for a receipt persisted as `applied`, and it
+deletes only the recorded object UID. `cleanup-verified` is written after absence is observed.
+The reconciler does not enter `CleanupVerified` while any receipt or object absence remains
+unproven.
+
+Every status write is a typed patch — phase, outcome, conditions and receipts in one
+validated value. The writer validates phase legality, outcome discipline, receipt monotonicity
+and bounds before application, and conflict retry re-derives the patch from the freshly read
+object, so a decision is never applied against facts that changed after it was computed.
+Arbitrary mutation callbacks do not exist below this seam.
+
+The API permits 64 receipts. The reconciler reserves 8 of those slots for representative
+foreign-residual evidence, so preparation rejects an effective planned-operation count above
+56 with reason `ReceiptsExceedResidualReserve`. This is reconciler-enforced after recipe
+ceiling and RunBudget override resolution; it is never silent truncation. Foreign residual
+evidence is representative rather than exhaustive. Unknown or colliding operation labels on
+foreign objects do not key residual receipts. When more than 8 foreign residuals exist, 8
+representative receipts are persisted before `ManualRecoveryRequired`, and the blocking
+condition message carries the total observed count.
+
+Production execution is closed in v1alpha1: the operator's executor registry is intentionally
+empty, so a recipe operation fails before any executor object is created until typed handlers
+land in TICKET. Run the operator as one replica until TICKET adds leader election.
+The operator informer cache is restricted to the operator namespace — the only namespace the
+generated RoleBinding can list and watch — and a missing informer fails the read rather than
+silently creating an unscoped one; security-critical reads use the direct API reader
+regardless.
+v1alpha1 does not add a finalizer; deleting a ValidationRun can orphan labeled executor
+objects until TICKET.
 
 ## Measured semantics
 
@@ -104,7 +233,7 @@ Measured in envtest on v1.35.0 and v1.30.3; identical on both unless stated:
   attribution matters: root-attached rules produce rejections without field attribution
   (measured).
 - Worst-case serialized ValidationRun status (64 maximal receipts, 8 maximal conditions):
-  103,990 bytes measured through envtest on both minors, inside the reconciler's 256 KiB
+  104,228 bytes measured through envtest on both minors, inside the reconciler's 256 KiB
   budget. The CRD's contribution is field-level bounds; the byte ceiling is
   reconciler-enforced.
 - SSA unknown-field rejection is HTTP 500 rather than 4xx at v1.35.0, measured in the

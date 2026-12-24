@@ -47,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the `kimera-runner-admission` ValidatingAdmissionPolicy constraining controller-written and run-labeled Pods and Jobs to approved runner ServiceAccounts, digest-pinned images, both run labels and probe security defaults
 - Added the `kimera-run-deletion` ValidatingAdmissionPolicy restricting controller deletion of Pods and Jobs to run-labeled objects
 - Added the `controller/permdeny` permission-denial classifier translating apiserver forbidden responses into the `PermissionsVerified=False` blocked condition with reason `RBACDenied` and a bounded requeue
+- Added the experimental `kimera-operator` ValidationRun reconciler with durable operation receipts, approval consumption, permission preflights, serial execution and verified cleanup
+- Added ValidationRun reconciliation states and the production executor boundary to the lifecycle architecture documentation
+- Added ValidationRun `suspend` gating suppressing forward side effects, including approval-nonce consumption and operation execution, while failure classification, deadline and cancellation still route through cleanup
 
 ### Changed
 
@@ -62,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Corrected container image, Kubernetes compatibility, PyPI package and planned operator claims across user documentation
 - Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
+- Corrected the maximal ValidationRun status measurement in lifecycle documentation to the 104,228-byte envtest fixture
 - Corrected the environment guard runbook key-loading example passing `password` as a keyword argument, which credential scanners flag as a password assignment; the example now passes it positionally
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
 
@@ -76,7 +80,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restricted the controller identity to matrix-declared permissions, with envtest proof at Kubernetes 1.35.0 and 1.30.3 that wildcard verbs, Secret list/watch, cluster-RBAC mutation, bind/escalate/impersonate, TokenRequest creation, node mutation and webhook/CRD mutation are denied
 - Restricted experiment runner identities to per-class namespace-scoped permissions, with zero Kubernetes API access for the connectivity, boundary and measurement classes
 - Restricted run-labeled workload authorship to the controller ServiceAccount, with a Pod-only exemption for `system:serviceaccount:kube-system:job-controller` and `system:kube-controller-manager` and Job template-label closure proven at Kubernetes 1.35.0 and 1.30.3
+- Restricted production ValidationRun execution to an empty closed executor registry until typed operation handlers land in TICKET
 - Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
+- Restricted the operator informer cache to the operator namespace with missing-informer failure, matching the namespace-scoped generated RoleBinding
+- Fixed approval receipts with fractional-second expiry reading back as consumption mismatches after nonce consumption; the nonce record now persists nanosecond-precision expiry
+- Fixed executor permission failures entering retry windows without evidence; they now carry typed operation evidence, and evidence-less permission failures fail closed as contract violations
+- Fixed cleanup-discovered foreign objects entering manual recovery without durable identity evidence; the foreign object reference is now persisted in representative residual receipts before the transition
+- Fixed evidence-less executor permission failures at the initial prepare and execute boundaries entering retry paths; every executor boundary now enforces the typed-evidence contract
+- Restricted permission operation evidence to operations naming a non-empty verb and resource; invalid evidence never produces the `RBACDenied` blocked condition and fails closed as a contract violation
+- Fixed foreign-object references with empty kind, name or UID producing residual evidence; invalid references now fail closed as executor contract violations
+- Fixed a transient status-write failure during cleanup-discovered foreign evidence silently discarding manual-recovery escalation; the original receipt advance, blocking condition and structural decision now commit in one atomic status write after idempotent residual synthesis
+- Restricted ValidationRun preparation to 56 effective planned operations so 8 receipt slots remain for representative foreign-residual evidence
+- Restricted ValidationRun outcome mutation after durable cleanup verification by freezing the pending outcome in that status write
+- Restricted ValidationRun approval reconstruction to the typed `ApprovalNonce` consumption record, denying status-only consumption evidence as authority
+- Restricted ValidationRun operation preparation so policy-denied or definitely invalid operation shapes fail terminally without retry
+- Fixed ValidationRun cleanup retrying preparation forever in an absent target namespace; absence of the namespace is positive proof of object absence and verifies cleanup in place
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 
 ## [0.4.5] - 2026-12-04
