@@ -1,0 +1,535 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: remediationplans.remediation.kimera.dev
+spec:
+  group: remediation.kimera.dev
+  names:
+    kind: RemediationPlan
+    listKind: RemediationPlanList
+    plural: remediationplans
+    shortNames:
+    - rplan
+    singular: remediationplan
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          RemediationPlan is a namespaced remediation lifecycle object in the operator namespace.
+          Remediation is a separate authorization domain from validation.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              RemediationPlanSpec carries every mandatory task list surface as bounded inline structure
+              (amendment A2.3). Exactly one of changeSet or gitopsRef is the change material; change
+              material is immutable and can neither be added nor removed after creation.
+            properties:
+              approvalRef:
+                description: |-
+                  approvalRef names the ValidationApproval in the operator namespace. Optional at creation;
+                  immutable once attached.
+                maxLength: 253
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                type: string
+              cancel:
+                description: 'cancel requests termination. Monotone: once true it
+                  never returns to false or absent.'
+                type: boolean
+              changeSet:
+                description: 'changeSet is the ordered typed change list: one of the
+                  two change-material forms.'
+                items:
+                  description: |-
+                    ChangeSetEntry is one typed change. parameters is the flat bounded name/value list of
+                    amendment A2.4, present but possibly empty; the TICKET registry owns typed decoding
+                    fail-closed.
+                  properties:
+                    kind:
+                      description: |-
+                        ChangeKind is the closed change-set vocabulary of v1alpha1, mirroring the toolkit's proven
+                        write primitives. TICKET/H own its revision.
+                      enum:
+                      - PatchDeployment
+                      - CreateOwnedObject
+                      - DeleteOwnedObject
+                      - PatchNamespaceLabels
+                      type: string
+                    parameters:
+                      items:
+                        description: |-
+                          Parameter is one flat name/value pair: the bounded replacement for the open parameters map
+                          (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+                        properties:
+                          name:
+                            maxLength: 64
+                            minLength: 1
+                            pattern: ^[A-Za-z][A-Za-z0-9_.-]*$
+                            type: string
+                          value:
+                            maxLength: 1024
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      maxItems: 32
+                      type: array
+                      x-kubernetes-list-map-keys:
+                      - name
+                      x-kubernetes-list-type: map
+                  required:
+                  - kind
+                  - parameters
+                  type: object
+                maxItems: 32
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: atomic
+              deadline:
+                description: deadline bounds the plan lifetime.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              gitopsRef:
+                description: 'gitopsRef is the GitOps artifact reference: the other
+                  change-material form.'
+                properties:
+                  digest:
+                    maxLength: 64
+                    pattern: ^[0-9a-f]{64}$
+                    type: string
+                  ref:
+                    maxLength: 512
+                    minLength: 1
+                    type: string
+                required:
+                - digest
+                - ref
+                type: object
+              healthGuard:
+                description: healthGuard declares the baselines that must hold before
+                  and after the change.
+                properties:
+                  baselineRef:
+                    maxLength: 512
+                    minLength: 1
+                    type: string
+                  requiredBaselines:
+                    items:
+                      enum:
+                      - service-health
+                      - topology
+                      - reachability
+                      - telemetry-coverage
+                      - kubernetes-baseline
+                      type: string
+                    maxItems: 5
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: set
+                required:
+                - requiredBaselines
+                type: object
+              ownershipAnalysis:
+                description: ownershipAnalysis is the ownership/managedFields analysis
+                  captured at proposal time.
+                items:
+                  description: OwnershipEntry is one ownership/managedFields analysis
+                    record captured at proposal time.
+                  properties:
+                    manager:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                    path:
+                      maxLength: 256
+                      minLength: 1
+                      type: string
+                    resolution:
+                      enum:
+                      - exclusive
+                      - shared
+                      - conflict
+                      type: string
+                  required:
+                  - manager
+                  - path
+                  - resolution
+                  type: object
+                maxItems: 32
+                type: array
+                x-kubernetes-list-map-keys:
+                - path
+                x-kubernetes-list-type: map
+              proposalDigest:
+                description: |-
+                  proposalDigest is the immutable SHA-256 of the proposal/evidence document. The proposal
+                  document carries the evidence references; the plan does not duplicate evidence content.
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+                x-kubernetes-validations:
+                - message: proposalDigest is immutable
+                  rule: self == oldSelf
+              rollback:
+                description: |-
+                  rollback is the rollback material for automatic revert of failed, ineffective or
+                  regressive direct changes.
+                properties:
+                  changeSet:
+                    items:
+                      description: |-
+                        ChangeSetEntry is one typed change. parameters is the flat bounded name/value list of
+                        amendment A2.4, present but possibly empty; the TICKET registry owns typed decoding
+                        fail-closed.
+                      properties:
+                        kind:
+                          description: |-
+                            ChangeKind is the closed change-set vocabulary of v1alpha1, mirroring the toolkit's proven
+                            write primitives. TICKET/H own its revision.
+                          enum:
+                          - PatchDeployment
+                          - CreateOwnedObject
+                          - DeleteOwnedObject
+                          - PatchNamespaceLabels
+                          type: string
+                        parameters:
+                          items:
+                            description: |-
+                              Parameter is one flat name/value pair: the bounded replacement for the open parameters map
+                              (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+                            properties:
+                              name:
+                                maxLength: 64
+                                minLength: 1
+                                pattern: ^[A-Za-z][A-Za-z0-9_.-]*$
+                                type: string
+                              value:
+                                maxLength: 1024
+                                type: string
+                            required:
+                            - name
+                            - value
+                            type: object
+                          maxItems: 32
+                          type: array
+                          x-kubernetes-list-map-keys:
+                          - name
+                          x-kubernetes-list-type: map
+                      required:
+                      - kind
+                      - parameters
+                      type: object
+                    maxItems: 32
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  gitopsRef:
+                    description: |-
+                      GitopsReference is the GitOps artifact reference for plans whose change material lives in
+                      version control rather than inline.
+                    properties:
+                      digest:
+                        maxLength: 64
+                        pattern: ^[0-9a-f]{64}$
+                        type: string
+                      ref:
+                        maxLength: 512
+                        minLength: 1
+                        type: string
+                    required:
+                    - digest
+                    - ref
+                    type: object
+                type: object
+                x-kubernetes-validations:
+                - message: exactly one of changeSet or gitopsRef is required
+                  rule: has(self.changeSet) != has(self.gitopsRef)
+              stabilizationSeconds:
+                description: stabilizationSeconds is the declared stabilization window
+                  observed before verification.
+                format: int32
+                maximum: 86400
+                minimum: 0
+                type: integer
+              suspend:
+                description: suspend halts progression while true. Absent means false.
+                type: boolean
+              targetRef:
+                description: targetRef identifies the workload object the plan remediates.
+                properties:
+                  apiVersion:
+                    maxLength: 128
+                    minLength: 1
+                    type: string
+                  kind:
+                    maxLength: 128
+                    minLength: 1
+                    type: string
+                  name:
+                    maxLength: 253
+                    minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                  namespace:
+                    maxLength: 63
+                    minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                    type: string
+                required:
+                - apiVersion
+                - kind
+                - name
+                type: object
+                x-kubernetes-validations:
+                - message: targetRef is immutable
+                  rule: self == oldSelf
+              verificationCriteria:
+                description: verificationCriteria declares what verification reruns
+                  and inside which window.
+                properties:
+                  findingRef:
+                    description: findingRef is the original finding/validation to
+                      rerun.
+                    maxLength: 512
+                    minLength: 1
+                    type: string
+                  window:
+                    description: window bounds the verification rerun, in the verificationWindow
+                      shape.
+                    properties:
+                      expiresAt:
+                        description: |-
+                          Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                          The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                          metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                          length of a date-time because format conversion types it as timestamp — so the bound lives
+                          on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                          pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                        format: date-time
+                        maxLength: 32
+                        pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                        type: string
+                      notBefore:
+                        description: |-
+                          Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                          The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                          metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                          length of a date-time because format conversion types it as timestamp — so the bound lives
+                          on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                          pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                        format: date-time
+                        maxLength: 32
+                        pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                        type: string
+                    required:
+                    - expiresAt
+                    type: object
+                    x-kubernetes-validations:
+                    - message: expiresAt must be strictly after notBefore
+                      rule: '!has(self.notBefore) || self.expiresAt > self.notBefore'
+                required:
+                - findingRef
+                - window
+                type: object
+              verificationWindow:
+                description: verificationWindow bounds when the remediation's effect
+                  is verified.
+                properties:
+                  expiresAt:
+                    description: |-
+                      Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                      The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                      metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                      length of a date-time because format conversion types it as timestamp — so the bound lives
+                      on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                      pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                    format: date-time
+                    maxLength: 32
+                    pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                    type: string
+                  notBefore:
+                    description: |-
+                      Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                      The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                      metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                      length of a date-time because format conversion types it as timestamp — so the bound lives
+                      on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                      pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                    format: date-time
+                    maxLength: 32
+                    pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                    type: string
+                required:
+                - expiresAt
+                type: object
+                x-kubernetes-validations:
+                - message: expiresAt must be strictly after notBefore
+                  rule: '!has(self.notBefore) || self.expiresAt > self.notBefore'
+            required:
+            - deadline
+            - healthGuard
+            - proposalDigest
+            - rollback
+            - stabilizationSeconds
+            - targetRef
+            - verificationCriteria
+            - verificationWindow
+            type: object
+            x-kubernetes-validations:
+            - message: exactly one of changeSet or gitopsRef is required
+              rule: has(self.changeSet) != has(self.gitopsRef)
+            - message: changeSet is immutable and cannot be added or removed
+              rule: has(self.changeSet) == has(oldSelf.changeSet) && (!has(self.changeSet)
+                || self.changeSet == oldSelf.changeSet)
+            - message: gitopsRef is immutable and cannot be added or removed
+              rule: has(self.gitopsRef) == has(oldSelf.gitopsRef) && (!has(self.gitopsRef)
+                || self.gitopsRef == oldSelf.gitopsRef)
+            - message: approvalRef is immutable once set
+              rule: '!has(oldSelf.approvalRef) || (has(self.approvalRef) && self.approvalRef
+                == oldSelf.approvalRef)'
+            - message: cancel cannot be revoked
+              rule: '!(has(oldSelf.cancel) && oldSelf.cancel) || (has(self.cancel)
+                && self.cancel)'
+          status:
+            description: |-
+              RemediationPlanStatus mirrors the ValidationRun status discipline: outcome absent until
+              terminal, terminal being phase Completed. remediationResult is the verification verdict,
+              separate from outcome.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+              outcome:
+                description: PlanOutcome is the terminal result, absent until the
+                  plan completes.
+                enum:
+                - Succeeded
+                - Failed
+                - Cancelled
+                - TimedOut
+                - CleanupFailed
+                type: string
+              phase:
+                description: PlanPhase is the RemediationPlan lifecycle position.
+                enum:
+                - Accepted
+                - AwaitingApproval
+                - Executing
+                - Verifying
+                - Completed
+                - ManualRecoveryRequired
+                type: string
+              remediationResult:
+                description: |-
+                  RemediationResult is the verification verdict vocabulary of task list line 276, separate
+                  from the lifecycle outcome enum. Absent-or-NEEDS_REVIEW until verification.
+                enum:
+                - NEEDS_REVIEW
+                - VERIFIED
+                - INEFFECTIVE
+                - REGRESSED
+                - INCONCLUSIVE
+                type: string
+              verificationEvidenceRefs:
+                items:
+                  maxLength: 512
+                  minLength: 1
+                  type: string
+                maxItems: 16
+                type: array
+                x-kubernetes-list-type: atomic
+            required:
+            - phase
+            type: object
+            x-kubernetes-validations:
+            - message: outcome is present only when phase is Completed
+              rule: '!has(self.outcome) || self.phase == ''Completed'''
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

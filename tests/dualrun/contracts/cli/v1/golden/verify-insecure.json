@@ -1,0 +1,52 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    },
+    {
+      "api": "core",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {
+        "label_selector": "app.kubernetes.io/name=ledger"
+      },
+      "method": "list_namespaced_pod"
+    },
+    {
+      "api": "core",
+      "args": [
+        "ledger-0",
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "read_namespaced_pod"
+    },
+    {
+      "api": "networking",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_network_policy"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "verify"
+      ],
+      "exit_code": 0,
+      "stderr": "\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588    \u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588\u2588\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588      \u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n  Kubernetes Security Testing Framework\n  Namespace: payments\n\n",
+      "stdout": "[INFO] Verifying security improvements...\n      Security Verification Results      \n\u250f\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2533\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2513\n\u2503 Service \u2503 Status             \u2503 Secure \u2503\n\u2521\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2547\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2529\n\u2502 ledger  \u2502 No resource limits \u2502 \u274c     \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\n\u2705 1 NetworkPolicies in namespace payments\n[WARNING] Some security issues remain. Please review the output above.\n"
+    }
+  ],
+  "journal": null
+}

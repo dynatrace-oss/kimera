@@ -1,0 +1,330 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: evidencebundles.evidence.kimera.dev
+spec:
+  group: evidence.kimera.dev
+  names:
+    kind: EvidenceBundle
+    listKind: EvidenceBundleList
+    plural: evidencebundles
+    shortNames:
+    - evb
+    singular: evidencebundle
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: EvidenceBundle projects one evidence bundle associated with a
+          provider binding.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              EvidenceBundleSpec projects one evidence bundle associated with a provider binding. Large
+              payloads stay in the external store; every inline field is bounded metadata. The immutable
+              identity discipline on owner, bindingRef and source is unchanged; the inline metadata is
+              projection content the evidence pipeline may update.
+            properties:
+              bindingRef:
+                description: bindingRef names the provider binding in DNS subdomain
+                  format.
+                maxLength: 253
+                minLength: 1
+                pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                type: string
+                x-kubernetes-validations:
+                - message: bindingRef is immutable
+                  rule: self == oldSelf
+              evidenceRefs:
+                items:
+                  maxLength: 512
+                  minLength: 1
+                  type: string
+                maxItems: 64
+                type: array
+                x-kubernetes-list-type: atomic
+              hashes:
+                description: hashes carries the evidence-object content hashes keyed
+                  by ref.
+                items:
+                  description: EvidenceHash is one evidence-object content hash (amendment
+                    A2.1).
+                  properties:
+                    ref:
+                      description: ref is the opaque evidence-object reference.
+                      maxLength: 512
+                      minLength: 1
+                      type: string
+                    sha256:
+                      description: sha256 is the content digest, exactly 64 lowercase
+                        hexadecimal characters.
+                      maxLength: 64
+                      pattern: ^[0-9a-f]{64}$
+                      type: string
+                  required:
+                  - ref
+                  - sha256
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - ref
+                x-kubernetes-list-type: map
+              manifest:
+                description: ManifestReference identifies a signed manifest stored
+                  outside Kubernetes.
+                properties:
+                  digest:
+                    description: digest is the SHA-256 of the referenced manifest,
+                      exactly 64 lowercase hexadecimal characters.
+                    maxLength: 64
+                    pattern: ^[0-9a-f]{64}$
+                    type: string
+                  ref:
+                    description: ref is an opaque external reference to the manifest.
+                    maxLength: 512
+                    minLength: 1
+                    type: string
+                required:
+                - digest
+                - ref
+                type: object
+              owner:
+                maxLength: 256
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: owner is immutable
+                  rule: self == oldSelf
+              providerRefs:
+                description: providerRefs carries the provider references keyed by
+                  source and nativeId.
+                items:
+                  description: ProviderRef mirrors the Python domain ProviderRef shape
+                    in src/kimera/domain/evidence_graph.py.
+                  properties:
+                    environment:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                    kind:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                    nativeId:
+                      maxLength: 256
+                      minLength: 1
+                      type: string
+                    source:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                  required:
+                  - environment
+                  - kind
+                  - nativeId
+                  - source
+                  type: object
+                maxItems: 16
+                type: array
+                x-kubernetes-list-map-keys:
+                - source
+                - nativeId
+                x-kubernetes-list-type: map
+              redaction:
+                description: |-
+                  Redaction is the bundle redaction status. State is mutable by design: redaction is a
+                  lifecycle that begins after creation.
+                properties:
+                  policyRef:
+                    maxLength: 256
+                    minLength: 1
+                    type: string
+                  state:
+                    description: RedactionState is the redaction lifecycle vocabulary.
+                    enum:
+                    - unredacted
+                    - partially-redacted
+                    - redacted
+                    type: string
+                required:
+                - state
+                type: object
+              retention:
+                description: |-
+                  Retention is the bundle retention declaration. Large evidence payloads live in the
+                  configured external store; only references and metadata live in etcd.
+                properties:
+                  days:
+                    format: int32
+                    maximum: 3650
+                    minimum: 1
+                    type: integer
+                  expiresAt:
+                    description: |-
+                      Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                      The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                      metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                      length of a date-time because format conversion types it as timestamp — so the bound lives
+                      on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                      pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                    format: date-time
+                    maxLength: 32
+                    pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                    type: string
+                required:
+                - days
+                type: object
+              schemaVersions:
+                description: schemaVersions carries the document schema versions keyed
+                  by document.
+                items:
+                  description: SchemaVersion is one document/version pair describing
+                    the evidence payload schemas.
+                  properties:
+                    document:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                    version:
+                      maxLength: 64
+                      minLength: 1
+                      type: string
+                  required:
+                  - document
+                  - version
+                  type: object
+                maxItems: 16
+                type: array
+                x-kubernetes-list-map-keys:
+                - document
+                x-kubernetes-list-type: map
+              source:
+                maxLength: 512
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: source is immutable
+                  rule: self == oldSelf
+            required:
+            - bindingRef
+            - hashes
+            - manifest
+            - owner
+            - providerRefs
+            - redaction
+            - retention
+            - schemaVersions
+            - source
+            type: object
+          status:
+            description: |-
+              ProjectionStatus reports the newest externally verified observation. Condition member bounds
+              are structural through the owned bounded condition type, reproducing the hand-authored
+              evidence strictness exactly.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              observedDigest:
+                maxLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

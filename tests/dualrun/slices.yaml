@@ -1,0 +1,175 @@
+# Vertical-slice migration registry.
+#
+# The declarative form of docs/architecture/migration-sequence.md. Order is the
+# migration order; the registry test enforces it. disposition: migrate means
+# the slice converts to the Go operator path and the dual-run harness compares
+# it; retain means Python keeps the surface and the frozen contracts guard it.
+# go_driver names the driver import string once an implementation exists —
+# empty means the harness reports every scenario of the slice as unmigrated.
+version: 1
+slices:
+  - id: missing-resource-limits
+    order: 1
+    kind: validation-family
+    disposition: migrate
+    wave: "3 (TICKET)"
+    depends_on: []
+    summary: >-
+      API-first assessment of missing container resource limits. No probe
+      needed: the property is observable from API object state, so this family
+      converts first and proves the recipe execution spine end to end.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison over the TICKET fixtures)
+      - tests/baseline::test_verify_reports_the_selected_namespaces_pod_and_policy_status
+      - tests/baseline::test_assess_reports_findings_on_stdout_and_banner_on_stderr
+      - TICKET operation-registry conformance suite (typed operations, assertions)
+      - TICKET reconciler envtest suite (CleanupVerified under success and failure injection)
+  - id: host-namespace-sharing
+    order: 2
+    kind: validation-family
+    disposition: migrate
+    wave: "3 (TICKET)"
+    depends_on: [missing-resource-limits]
+    summary: >-
+      API-first assessment of host namespace sharing (hostNetwork/hostPID/hostIPC),
+      second because it reuses the same pure-API execution path proven by the
+      first family.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison)
+      - tests/baseline::test_assess_reports_findings_on_stdout_and_banner_on_stderr
+      - TICKET operation-registry conformance suite
+      - TICKET reconciler envtest suite
+  - id: missing-network-policies
+    order: 3
+    kind: validation-family
+    disposition: migrate
+    wave: "3 (TICKET)"
+    depends_on: [host-namespace-sharing]
+    summary: >-
+      API inventory of NetworkPolicy coverage plus the fixed connectivity probe.
+      First family that needs a purpose-built probe, so it follows the pure-API
+      families and the TICKET probe supply chain.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison over generate/apply/revert fixtures)
+      - tests/baseline::test_dry_run_previews_policy_without_writing_to_api_or_journal
+      - tests/baseline::test_apply_sends_a_labeled_policy_and_records_its_origin
+      - TICKET probe contract tests (versioned JSON protocol, fail-closed malformed input)
+      - TICKET operation-registry conformance suite
+  - id: dangerous-capabilities
+    order: 4
+    kind: validation-family
+    disposition: migrate
+    wave: "3 (TICKET)"
+    depends_on: [missing-network-policies]
+    summary: >-
+      Capability-specific synthetic probes. Each capability gets a minimal
+      synthetic check that proves the property without shell access.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison)
+      - TICKET probe contract tests
+      - TICKET operation-registry conformance suite
+      - TICKET mutation entry-point enumeration tests
+  - id: privileged-containers
+    order: 5
+    kind: validation-family
+    disposition: migrate
+    wave: "3 (TICKET)"
+    depends_on: [dangerous-capabilities]
+    summary: >-
+      Isolated boundary probe for privileged containers that never returns host
+      file contents. Highest-risk probe, so it converts last among the named
+      families.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison)
+      - TICKET probe contract tests (boundary probe never exfiltrates host content)
+      - TICKET operation-registry conformance suite
+      - TICKET kind integration harness on oldest/newest supported minors
+  - id: rbac-abuse
+    order: 6
+    kind: validation-family
+    disposition: migrate
+    wave: "3/4 (TICKET inventory decision)"
+    depends_on: [privileged-containers]
+    summary: >-
+      The sixth inventoried family. Not in the TICKET minimum five; converts
+      after them because RBAC remediation is a separate authorization domain.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison)
+      - TICKET operation-registry conformance suite
+      - TICKET/005B RBAC negative tests
+  - id: remediation-flow
+    order: 7
+    kind: execution-path
+    disposition: migrate
+    wave: "5 (TICKET + TICKET)"
+    depends_on: [missing-network-policies]
+    summary: >-
+      generate/apply/revert stop emitting and applying free-form YAML and become
+      RemediationPlan creation plus status reads. Behaviors the baseline marks
+      as unsafe (direct API application, journal-discarding revert) diverge by
+      design; the compatibility matrix records which.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison over generate/apply/revert fixtures)
+      - tests/baseline::test_generate_writes_and_previews_validated_remediation_only
+      - tests/baseline::test_revert_deletes_only_managed_policy_and_preserves_other_namespace_journal
+      - TICKET remediation compatibility tests
+      - frozen cli-output contract (tests/dualrun/contracts/cli)
+  - id: mutation-exec-path
+    order: 8
+    kind: execution-path
+    disposition: migrate
+    wave: "5 (TICKET)"
+    depends_on: [remediation-flow]
+    summary: >-
+      Direct kubectl rollback subprocesses and in-pod shell execution are
+      removed, not ported. The harness proves removal rather than silent
+      retention: these scenarios must diverge because the Go path never spawns
+      the process at all.
+    contract_tests:
+      - tests/dualrun (dual-run harness comparison; divergence is the expected end state)
+      - tests/baseline::test_rollback_requests_a_process_only_outside_preview
+      - tests/baseline::test_empty_exec_request_reaches_a_rejected_transport
+      - TICKET execution-surface drift check (no unclassified executable path)
+  - id: mcp-mutation-surface
+    order: 9
+    kind: execution-path
+    disposition: migrate
+    wave: "5 (TICKET, TICKET)"
+    depends_on: [mutation-exec-path]
+    summary: >-
+      MCP tools expose ValidationRun plan/create/get/watch/suspend/cancel with
+      all mutation inside the operator. No TICKET fixture covers MCP, so this
+      slice enters the harness when its fixtures land.
+    contract_tests:
+      - TICKET MCP revision conformance tests (pinned 2026-07-28 revision)
+      - TICKET MCP surface compatibility tests
+      - frozen cli-output contract command-surface check
+  - id: cli-read-surface
+    order: 10
+    kind: surface
+    disposition: retain
+    wave: "continuous (TICKET gate)"
+    depends_on: []
+    summary: >-
+      assess and verify stay in Python. Their detection backing converts to
+      recipes underneath, but the output contract is frozen: the dual-run goldens
+      plus the CLI surface introspection pin it.
+    contract_tests:
+      - tests/dualrun golden-capture drift check (tests/dualrun/contracts/cli/v1/golden)
+      - tests/baseline::test_assess_reports_findings_on_stdout_and_banner_on_stderr
+      - tests/baseline::test_assess_denied_namespace_misreports_a_clean_empty_scan
+      - frozen cli-output contract command-surface check
+  - id: dynatrace-enrichment
+    order: 11
+    kind: surface
+    disposition: retain
+    wave: "continuous (TICKET gate)"
+    depends_on: []
+    summary: >-
+      Dynatrace enrichment and provider adapters stay in Python by the TICKET
+      boundary decision. The frozen dynatrace-provider contract guards
+      vocabularies, negotiation and the enrichment surface.
+    contract_tests:
+      - frozen dynatrace-provider contract drift check (tests/dualrun/contracts/dynatrace)
+      - tests/test_dynatrace_provider_contract.py (fixture replay)
+      - tests/baseline::test_generate_passes_selected_dynatrace_strategy_and_uses_its_context

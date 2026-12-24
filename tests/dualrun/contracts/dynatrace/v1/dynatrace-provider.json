@@ -1,0 +1,148 @@
+{
+  "contract": "dynatrace-provider",
+  "enrichment_context_fields": [
+    "compliance_context",
+    "queries_executed",
+    "source",
+    "topology_context"
+  ],
+  "frozen_at_commit": "ac78c5bf1b18936b024d3c80a4acebf457abeea1",
+  "frozen_at_date": "2026-12-24",
+  "negotiation_truth_table": [
+    {
+      "available": [
+        "query"
+      ],
+      "coverage": "available",
+      "environment": "platform",
+      "missing_optional": [],
+      "missing_required": [],
+      "optional": [],
+      "provider_present": true,
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "available": [
+        "entity_topology"
+      ],
+      "coverage": "available",
+      "environment": "platform",
+      "missing_optional": [],
+      "missing_required": [],
+      "optional": [],
+      "provider_present": true,
+      "required": [
+        "entity_topology"
+      ]
+    },
+    {
+      "available": [
+        "entity_topology",
+        "query"
+      ],
+      "coverage": "degraded",
+      "environment": "platform",
+      "missing_optional": [
+        "logs",
+        "problems",
+        "runtime_events",
+        "traces",
+        "vulnerability_findings",
+        "write_back"
+      ],
+      "missing_required": [],
+      "optional": [
+        "logs",
+        "problems",
+        "runtime_events",
+        "traces",
+        "vulnerability_findings",
+        "write_back"
+      ],
+      "provider_present": true,
+      "required": [
+        "entity_topology",
+        "query"
+      ]
+    },
+    {
+      "available": [
+        "entity_topology",
+        "query"
+      ],
+      "coverage": "unavailable",
+      "environment": "platform",
+      "missing_optional": [],
+      "missing_required": [
+        "logs",
+        "problems",
+        "runtime_events",
+        "traces",
+        "vulnerability_findings",
+        "write_back"
+      ],
+      "optional": [
+        "entity_topology",
+        "query"
+      ],
+      "provider_present": true,
+      "required": [
+        "logs",
+        "problems",
+        "runtime_events",
+        "traces",
+        "vulnerability_findings",
+        "write_back"
+      ]
+    },
+    {
+      "available": [],
+      "coverage": "unavailable",
+      "environment": "managed",
+      "missing_optional": [
+        "entity_topology"
+      ],
+      "missing_required": [
+        "query"
+      ],
+      "optional": [
+        "entity_topology"
+      ],
+      "provider_present": false,
+      "required": [
+        "query"
+      ]
+    }
+  ],
+  "platform_fixture_sha256": "8efceb64c05d50d774f49fe78e01c9fb5793251d15b5e7c6469eec79e41bc7cb",
+  "version": "1.0.0",
+  "vocabularies": {
+    "enrichment_strategies": [
+      "davis",
+      "llm-query",
+      "targeted"
+    ],
+    "evidence_kinds": [
+      "entity_topology",
+      "logs",
+      "problems",
+      "query",
+      "runtime_events",
+      "traces",
+      "vulnerability_findings",
+      "write_back"
+    ],
+    "provider_health": [
+      "degraded",
+      "healthy",
+      "unavailable"
+    ],
+    "workflow_coverage": [
+      "available",
+      "degraded",
+      "unavailable"
+    ]
+  }
+}

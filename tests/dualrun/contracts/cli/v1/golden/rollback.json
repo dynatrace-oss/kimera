@@ -1,0 +1,41 @@
+{
+  "api_calls": [
+    {
+      "api": "subprocess",
+      "args": [
+        [
+          "kubectl",
+          "rollout",
+          "undo",
+          "deployment/ledger",
+          "-n",
+          "payments",
+          "--to-revision",
+          "3"
+        ]
+      ],
+      "kwargs": {
+        "capture_output": true,
+        "text": true,
+        "timeout": 60
+      },
+      "method": "run"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "rollback",
+        "ledger",
+        "--revision",
+        "3"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[SUCCESS] Rolled back ledger to revision 3.\n"
+    }
+  ],
+  "journal": null
+}

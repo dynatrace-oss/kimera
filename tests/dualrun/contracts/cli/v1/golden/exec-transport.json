@@ -1,0 +1,22 @@
+{
+  "api_calls": [
+    {
+      "api": "stream",
+      "args": [],
+      "kwargs": {
+        "command": [
+          "/bin/sh",
+          "-c",
+          ""
+        ],
+        "name": "ledger-0",
+        "namespace": "payments"
+      },
+      "method": "connect_get_namespaced_pod_exec"
+    }
+  ],
+  "error": "K8sError: Failed to exec in pod ledger-0: (403)\nReason: None\n",
+  "files": {},
+  "invocations": [],
+  "journal": null
+}

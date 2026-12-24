@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the [migration sequence](docs/architecture/migration-sequence.md) fixing the vertical-slice conversion order, per-slice contract tests and the rollback procedure
+- Added the [dual-run harness](tools/dualrun/) running the TICKET fixtures through legacy and Go paths with field-level difference reports
+- Added frozen versioned CRD/API, CLI/MCP output and Dynatrace provider contract snapshots under `tests/dualrun/contracts/` with drift detection
+- Added the [deprecation plan](docs/architecture/deprecation-plan.md) and [compatibility matrix](docs/architecture/compatibility-matrix.md) classifying contract versus removal behaviors
+- Added the annotated rollback tag `rollback/pre-operator-release` marking v0.4.5 as the migration rollback point
 - Added a task-oriented documentation hierarchy with page-level audience, prerequisite, risk, expected-result and cleanup metadata
 - Added public documentation routers, `CITATION.cff`, issue forms and a pull request template
 - Added the [lifecycle CRD APIs](docs/architecture/lifecycle-api.md) `ValidationRecipe`, `ValidationRun`, `ValidationApproval`, `ApprovalNonce` and `RemediationPlan` with generated deepcopy, structural schemas and CEL transition rules

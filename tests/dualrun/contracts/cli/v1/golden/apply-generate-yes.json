@@ -1,0 +1,111 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    },
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_stateful_set"
+    },
+    {
+      "api": "core",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_service"
+    },
+    {
+      "api": "networking",
+      "args": [],
+      "kwargs": {
+        "body": {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "metadata": {
+            "labels": {
+              "app.kubernetes.io/managed-by": "kimera"
+            },
+            "name": "ledger-ingress",
+            "namespace": "payments"
+          },
+          "spec": {
+            "podSelector": {
+              "matchLabels": {
+                "app": "ledger"
+              }
+            },
+            "policyTypes": [
+              "Ingress"
+            ]
+          }
+        },
+        "namespace": "payments"
+      },
+      "method": "create_namespaced_network_policy"
+    }
+  ],
+  "error": null,
+  "files": {
+    "kimera-remediations.yaml": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: ledger-ingress\nspec:\n  podSelector:\n    matchLabels:\n      app: ledger\n  policyTypes: [Ingress]"
+  },
+  "invocations": [
+    {
+      "args": [
+        "generate",
+        "--apply",
+        "--yes"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] Remediation scope: namespace\n[INFO] Calling claude-sonnet-4-6 to generate missing-network-policies remediations...\n[SUCCESS] Generated remediations written to kimera-remediations.yaml\n\nPreview:\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: ledger-ingress\nspec:\n  podSelector:\n    matchLabels:\n      app: ledger\n  policyTypes: [Ingress]\n[INFO] Injected app.kubernetes.io/managed-by: kimera on ledger-ingress\n[SUCCESS] Created NetworkPolicy ledger-ingress in payments\n[SUCCESS] Applied 1/1 resources from kimera-remediations.yaml\n"
+    }
+  ],
+  "journal": {
+    "operations": [
+      {
+        "action": "apply",
+        "applied_at": "<timestamp>",
+        "bundle_ref": null,
+        "cleanup_of": null,
+        "digest": null,
+        "exploit_type": "missing-network-policies",
+        "failed_at": null,
+        "intent_at": "<timestamp>",
+        "operation_class": "experiment",
+        "operation_id": "<uuid>",
+        "result": "applied",
+        "run_id": "<uuid>",
+        "state": "applied",
+        "target": {
+          "api_version": null,
+          "kind": null,
+          "name": null,
+          "namespace": "payments",
+          "resource_version": null,
+          "scope": null,
+          "uid": null
+        },
+        "verified_at": null
+      }
+    ],
+    "runs": [
+      {
+        "manual_recovery": false,
+        "namespace": "payments",
+        "run_id": "<uuid>",
+        "started_at": "<timestamp>"
+      }
+    ],
+    "version": 3
+  }
+}

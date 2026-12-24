@@ -1,0 +1,42 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    },
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "assess",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588    \u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588\u2588\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588      \u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n  Kubernetes Security Testing Framework\n  Namespace: payments\n\nFailed to list deployments in payments: (403)\nReason: Forbidden\n\n",
+      "stdout": "{\n  \"namespace\": \"payments\",\n  \"workloads_scanned\": 0,\n  \"findings\": [],\n  \"summary\": \"0 workloads scanned, 0 findings (none)\"\n}\n"
+    },
+    {
+      "args": [
+        "assess"
+      ],
+      "exit_code": 0,
+      "stderr": "\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588    \u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588\u2588\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588      \u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n  Kubernetes Security Testing Framework\n  Namespace: payments\n\nFailed to list deployments in payments: (403)\nReason: Forbidden\n\n",
+      "stdout": "\n\u2705 No findings in namespace 'payments'\n   Scanned 0 workloads\n\n"
+    }
+  ],
+  "journal": null
+}

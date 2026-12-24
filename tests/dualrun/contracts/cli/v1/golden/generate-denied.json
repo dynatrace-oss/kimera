@@ -1,0 +1,26 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "generate",
+        "--apply"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: Generation failed: Cannot read deployments in the namespace (HTTP 403); the credential is unauthenticated or lacks permission. Refusing to generate from a namespace that cannot be read.\n",
+      "stdout": "[INFO] Remediation scope: namespace\n"
+    }
+  ],
+  "journal": null
+}

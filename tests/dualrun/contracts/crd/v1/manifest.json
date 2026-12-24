@@ -1,0 +1,16 @@
+{
+  "contract": "crd-api",
+  "digest": "bd1295c2cdc03935b96f8af50fea39a8541334c11e8b9dd4334244b7aae2062f",
+  "frozen_at_commit": "ac78c5bf1b18936b024d3c80a4acebf457abeea1",
+  "frozen_at_date": "2026-12-24",
+  "schemas": {
+    "evidence.kimera.dev_evidencebundles.yaml": "8b64adb4f4afef5b18697577f5fbc4ba04519799e667edcc3e46fc609e898a2b",
+    "evidence.kimera.dev_providerbindings.yaml": "356dda186b79ce81cfad24c4abf3b26cc2b331c8a5ed72892ff2302a092bdf3c",
+    "remediation.kimera.dev_remediationplans.yaml": "785632ecfe71ea7d22f230fa2fbdc30a9bb02ab766ef2b8229b9edad71f29cb2",
+    "validation.kimera.dev_approvalnonces.yaml": "ff89401f860a071075bd2cf7e5674e4d3a941b30a4e02a4f24b2556f0b95b332",
+    "validation.kimera.dev_validationapprovals.yaml": "c17d1f5c32b0c3939ef05af6a1f7795eb6907fd0b2c97ccfa5d1b61da8fe6af4",
+    "validation.kimera.dev_validationrecipes.yaml": "8a4bf888cbebeec09d1b0629815811313b39096f4c4787d952dada928c1bf10d",
+    "validation.kimera.dev_validationruns.yaml": "5575d430f776fb913d29d7cba9f3edf8a2a4af21681393ecbbb29728ddfc3d92"
+  },
+  "version": "1.0.0"
+}

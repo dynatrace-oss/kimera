@@ -1,0 +1,20 @@
+{
+  "api_calls": [],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "--dry-run",
+        "rollback",
+        "ledger",
+        "--revision",
+        "3"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] DRY RUN: Would rollback ledger\n"
+    }
+  ],
+  "journal": null
+}
