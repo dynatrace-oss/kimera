@@ -6,8 +6,8 @@
     "source",
     "topology_context"
   ],
-  "frozen_at_commit": "07e09729371239ed5b54206b20a7183bdd2caf96",
-  "frozen_at_date": "2026-12-25",
+  "frozen_at_commit": "89ecd5c8d7b2bd8a61225c850a38bfb2ad8746ce",
+  "frozen_at_date": "2026-12-26",
   "negotiation_truth_table": [
     {
       "available": [
