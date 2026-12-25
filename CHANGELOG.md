@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the exploit execution migration matrix and static drift audit in `tests/audit/`, classifying 157 legacy execution-surface rows by migration target with independent lexical agreement
+- Added zero-silence unresolved rows for visible `command` or `args` vector assembly, ConfigMap data, and legacy Helm scanner or MCP embedded argv
+- Added zero-silence rows for JSON Patch vector element and append paths, Python patch operations, declarative vector fields, positional constructors, and indirect probe construction
+- Added the execution-surface threat analysis at `docs/security/execution-surface-threat-analysis.md` recording residual risk for each migration target
 - Added the [migration sequence](docs/architecture/migration-sequence.md) fixing the vertical-slice conversion order, per-slice contract tests and the rollback procedure
 - Added the [dual-run harness](tools/dualrun/) running the TICKET fixtures through legacy and Go paths with field-level difference reports
 - Added frozen versioned CRD/API, CLI/MCP output and Dynatrace provider contract snapshots under `tests/dualrun/contracts/` with drift detection

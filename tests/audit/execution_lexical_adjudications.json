@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "description": "Exact false-positive adjudications for the independent lexical execution sweep. Entries are line- and text-sensitive so drift fails closed.",
+  "false_positives": [
+    {
+      "file": "src/kimera/container/integrations/epss.py",
+      "line": 111,
+      "family": "python-shell-literal",
+      "text": "if [field.strip(\" \") for field in next(records, [])] != [\"cve\", \"epss\", \"percentile\"]:",
+      "reason": "Python list-comparison syntax resembles shell test syntax; no shell text is constructed."
+    },
+    {
+      "file": "src/kimera/domain/models.py",
+      "line": 103,
+      "family": "python-subprocess-call",
+      "text": "Wraps ``subprocess.run()`` output with a consistent interface",
+      "reason": "Docstring text names the wrapped API; it is not a subprocess call."
+    }
+  ]
+}
