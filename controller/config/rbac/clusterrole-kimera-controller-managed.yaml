@@ -63,6 +63,7 @@ rules:
   - create
   - delete
   - get
+  - list
   - update
 - apiGroups:
   - networking.k8s.io

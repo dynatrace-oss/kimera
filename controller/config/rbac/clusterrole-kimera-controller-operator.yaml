@@ -17,7 +17,9 @@ rules:
   - leases
   verbs:
   - create
+  - delete
   - get
+  - list
   - update
 - apiGroups:
   - evidence.kimera.dev
@@ -32,7 +34,6 @@ rules:
   - validation.kimera.dev
   resources:
   - validationapprovals
-  - validationruns
   verbs:
   - get
   - list
@@ -46,3 +47,13 @@ rules:
   verbs:
   - patch
   - update
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - validationruns
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - watch

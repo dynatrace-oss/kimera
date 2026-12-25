@@ -33,15 +33,23 @@ type Ceilings = approval.Ceilings
 
 // Config is the immutable deployment-time operator profile.
 type Config struct {
-	OperatorNamespace     string
-	ClusterUID            string
-	ManagedNamespaces     []NamespaceIdentity
-	Ceilings              Ceilings
-	ApprovalAwaitTimeout  time.Duration
-	CleanupRetryWindow    time.Duration
-	ObservationWindow     time.Duration
-	TrustBundlePath       string
-	RunnerServiceAccounts map[string]string
+	OperatorNamespace       string
+	ClusterUID              string
+	ManagedNamespaces       []NamespaceIdentity
+	Ceilings                Ceilings
+	MutationSlots           uint32
+	ApprovalAwaitTimeout    time.Duration
+	CleanupRetryWindow      time.Duration
+	ObservationWindow       time.Duration
+	RecoveryResumeInterval  time.Duration
+	EmergencyControlName    string
+	BreakerFailureThreshold uint32
+	BreakerOpenDuration     time.Duration
+	BreakerHalfOpenProbes   uint32
+	BreakerCallTimeout      time.Duration
+	ApprovalNonceRetention  time.Duration
+	TrustBundlePath         string
+	RunnerServiceAccounts   map[string]string
 }
 
 // Validate rejects incomplete or ambiguous identity, budget, timing and runner configuration.
@@ -72,6 +80,30 @@ func (c Config) Validate() error {
 	}
 	if err := validateCeilings(c.Ceilings); err != nil {
 		return err
+	}
+	if c.MutationSlots == 0 || c.MutationSlots > 16 {
+		return fmt.Errorf("validate config: mutation slots must be 1..16")
+	}
+	if c.RecoveryResumeInterval < time.Minute {
+		return fmt.Errorf("validate config: recovery resume interval must be at least 1m")
+	}
+	if len(validation.IsDNS1123Subdomain(c.EmergencyControlName)) != 0 {
+		return fmt.Errorf("validate config: emergency control name %q is not a DNS subdomain", c.EmergencyControlName)
+	}
+	if c.BreakerFailureThreshold == 0 || c.BreakerFailureThreshold > 32 {
+		return fmt.Errorf("validate config: breaker failure threshold must be 1..32")
+	}
+	if c.BreakerHalfOpenProbes == 0 || c.BreakerHalfOpenProbes > 4 {
+		return fmt.Errorf("validate config: breaker half-open probes must be 1..4")
+	}
+	if c.BreakerOpenDuration < time.Second || c.BreakerOpenDuration > 10*time.Minute {
+		return fmt.Errorf("validate config: breaker open duration must be 1s..10m")
+	}
+	if c.BreakerCallTimeout < time.Second || c.BreakerCallTimeout > 2*time.Minute {
+		return fmt.Errorf("validate config: breaker call timeout must be 1s..2m")
+	}
+	if c.ApprovalNonceRetention < time.Hour {
+		return fmt.Errorf("validate config: approval nonce retention must be at least 1h")
 	}
 	for name, value := range map[string]time.Duration{
 		"approval await timeout": c.ApprovalAwaitTimeout,
@@ -162,11 +194,19 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	approvalAwait := fs.String("approval-await-timeout", getenv("KIMERA_APPROVAL_AWAIT_TIMEOUT"), "approval wait timeout")
 	cleanupWindow := fs.String("cleanup-retry-window", getenv("KIMERA_CLEANUP_RETRY_WINDOW"), "cleanup retry window")
 	observationWindow := fs.String("observation-window", getenv("KIMERA_OBSERVATION_WINDOW"), "observation window")
+	recoveryResumeInterval := fs.String("recovery-resume-interval", valueOr(getenv("KIMERA_RECOVERY_RESUME_INTERVAL"), "10m"), "manual recovery resume interval")
+	emergencyControlName := fs.String("emergency-control-name", valueOr(getenv("KIMERA_EMERGENCY_CONTROL_NAME"), "global"), "EmergencyControl object name")
+	breakerFailureThreshold := fs.String("breaker-failure-threshold", valueOr(getenv("KIMERA_BREAKER_FAILURE_THRESHOLD"), "5"), "dependency breaker failure threshold")
+	breakerOpenDuration := fs.String("breaker-open-duration", valueOr(getenv("KIMERA_BREAKER_OPEN_DURATION"), "30s"), "dependency breaker open duration")
+	breakerHalfOpenProbes := fs.String("breaker-half-open-probes", valueOr(getenv("KIMERA_BREAKER_HALF_OPEN_PROBES"), "1"), "dependency breaker half-open probe count")
+	breakerCallTimeout := fs.String("breaker-call-timeout", valueOr(getenv("KIMERA_BREAKER_CALL_TIMEOUT"), "10s"), "dependency call timeout")
+	approvalNonceRetention := fs.String("approval-nonce-retention", valueOr(getenv("KIMERA_APPROVAL_NONCE_RETENTION"), "168h"), "approval nonce retention interval")
 	trustBundlePath := fs.String("trust-bundle-path", getenv("KIMERA_TRUST_BUNDLE_PATH"), "trust bundle path")
 	maxOperations := fs.String("max-operations", getenv("KIMERA_MAX_OPERATIONS"), "operation ceiling")
 	maxMutations := fs.String("max-mutations", getenv("KIMERA_MAX_MUTATIONS"), "mutation ceiling")
 	maxWallClock := fs.String("max-wall-clock-seconds", getenv("KIMERA_MAX_WALL_CLOCK_SECONDS"), "wall clock ceiling")
 	maxConcurrency := fs.String("max-concurrency", getenv("KIMERA_MAX_CONCURRENCY"), "concurrency ceiling")
+	mutationSlots := fs.String("mutation-slots", valueOr(getenv("KIMERA_MUTATION_SLOTS"), "1"), "cluster-wide mutation slots")
 	fs.Var(&namespacePairs, "managed-namespace", "managed namespace as name=uid; repeatable")
 	fs.Var(&runnerPairs, "runner-service-account", "runner service account as class=name; repeatable")
 	if err := fs.Parse(args); err != nil {
@@ -196,6 +236,30 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	recoveryInterval, err := parseDuration("recovery resume interval", *recoveryResumeInterval)
+	if err != nil {
+		return Config{}, err
+	}
+	breakerOpen, err := parseDuration("breaker open duration", *breakerOpenDuration)
+	if err != nil {
+		return Config{}, err
+	}
+	breakerTimeout, err := parseDuration("breaker call timeout", *breakerCallTimeout)
+	if err != nil {
+		return Config{}, err
+	}
+	nonceRetention, err := parseDuration("approval nonce retention", *approvalNonceRetention)
+	if err != nil {
+		return Config{}, err
+	}
+	breakerThreshold, err := parseUint32("breaker failure threshold", *breakerFailureThreshold)
+	if err != nil {
+		return Config{}, err
+	}
+	breakerProbes, err := parseUint32("breaker half-open probes", *breakerHalfOpenProbes)
+	if err != nil {
+		return Config{}, err
+	}
 	operations, err := parseUint32("operations ceiling", *maxOperations)
 	if err != nil {
 		return Config{}, err
@@ -212,21 +276,33 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	slots, err := parseUint32("mutation slots", *mutationSlots)
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{
-		OperatorNamespace:    *operatorNamespace,
-		ClusterUID:           *clusterUID,
-		ManagedNamespaces:    managed,
-		ApprovalAwaitTimeout: approvalTimeout,
-		CleanupRetryWindow:   cleanupTimeout,
-		ObservationWindow:    observeTimeout,
-		TrustBundlePath:      *trustBundlePath,
+		OperatorNamespace:       *operatorNamespace,
+		ClusterUID:              *clusterUID,
+		ManagedNamespaces:       managed,
+		ApprovalAwaitTimeout:    approvalTimeout,
+		CleanupRetryWindow:      cleanupTimeout,
+		ObservationWindow:       observeTimeout,
+		RecoveryResumeInterval:  recoveryInterval,
+		EmergencyControlName:    *emergencyControlName,
+		BreakerFailureThreshold: breakerThreshold,
+		BreakerOpenDuration:     breakerOpen,
+		BreakerHalfOpenProbes:   breakerProbes,
+		BreakerCallTimeout:      breakerTimeout,
+		ApprovalNonceRetention:  nonceRetention,
+		TrustBundlePath:         *trustBundlePath,
 		Ceilings: Ceilings{
 			Operations:       operations,
 			Mutations:        mutations,
 			WallClockSeconds: wallClock,
 			Concurrency:      concurrency,
 		},
+		MutationSlots:         slots,
 		RunnerServiceAccounts: runners,
 	}
 	if err := cfg.Validate(); err != nil {

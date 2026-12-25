@@ -338,6 +338,26 @@ func runEnforcement(t *testing.T, version string) {
 		}
 	}
 
+	// Negative probes must use the union of every controller rule for the same scope and
+	// resource. Separate concern rows may deliberately overlap, as the finalizer main-resource
+	// grant does with the ordinary ValidationRun read row.
+	controllerGrants := map[string]map[string]bool{}
+	for _, role := range matrix.Controller.Roles {
+		for _, rule := range role.Rules {
+			for _, group := range rule.APIGroups {
+				for _, resource := range rule.Resources {
+					key := role.Scope + "\x00" + group + "/" + resource
+					if controllerGrants[key] == nil {
+						controllerGrants[key] = map[string]bool{}
+					}
+					for _, verb := range rule.Verbs {
+						controllerGrants[key][verb] = true
+					}
+				}
+			}
+		}
+	}
+
 	// Matrix-derived positive and negative probes for the controller identity.
 	for _, role := range matrix.Controller.Roles {
 		ns := scopeNamespace(role.Scope)
@@ -350,7 +370,7 @@ func runEnforcement(t *testing.T, version string) {
 						probe(t, clients, probeRow{Identity: "controller", Scope: role.Scope, Verb: verb, Group: group, Resource: resource, NS: ns, Positive: true}, write)
 					}
 					for _, candidate := range negativeVerbUniverse {
-						if !granted[candidate] {
+						if !controllerGrants[role.Scope+"\x00"+group+"/"+resource][candidate] {
 							probe(t, clients, probeRow{Identity: "controller", Scope: role.Scope, Verb: candidate, Group: group, Resource: resource, NS: ns, Positive: false}, write)
 							break
 						}

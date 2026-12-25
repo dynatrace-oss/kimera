@@ -202,6 +202,112 @@ CEL validation rules:
 | spec | `self.state != 'Revoked' || (!has(self.consumedBy) && !has(self.consumedAt))` | a Revoked record carries no consumption evidence |
 | spec | `self == oldSelf` | spec is immutable |
 
+## EmergencyControl — `validation.kimera.dev/v1alpha1` (cluster-scoped)
+
+EmergencyControl is the operator-selected cluster-wide emergency control object. The
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| spec | object |  |  |
+| spec.globalSuspend | boolean |  |  |
+| status | object |  |  |
+| status.conditions | array of object |  | maxItems 8; list-type map |
+| status.conditions[].lastTransitionTime | string | yes | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
+| status.conditions[].message | string | yes | maxLength 2048 |
+| status.conditions[].observedGeneration | integer |  | minimum 0; format int64 |
+| status.conditions[].reason | string | yes | pattern `^[A-Za-z][A-Za-z0-9]*$`; minLength 1; maxLength 128 |
+| status.conditions[].status | string | yes | enum: True, False, Unknown |
+| status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
+| status.observedGeneration | integer |  | minimum 0; format int64 |
+
+## RunRecoveryRecord — `validation.kimera.dev/v1alpha1` (cluster-scoped)
+
+RunRecoveryRecord is the durable external attestation and completion record for guarded
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| spec | object |  |  |
+| spec.actor | string | yes | minLength 1; maxLength 256 |
+| spec.reason | string | yes | minLength 1; maxLength 1024 |
+| spec.recoverySteps | array of string | yes | minItems 1; maxItems 32; list-type atomic; items: minLength 1; maxLength 512 |
+| spec.runRef | object | yes |  |
+| spec.runRef.name | string | yes | pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`; minLength 1; maxLength 253 |
+| spec.runRef.namespace | string | yes | pattern `^[0-9a-z]([-a-z0-9]{0,61}[a-z0-9])?$`; minLength 1; maxLength 63 |
+| spec.runRef.uid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| status | object |  |  |
+| status.conditions | array of object |  | maxItems 8; list-type map |
+| status.conditions[].lastTransitionTime | string | yes | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
+| status.conditions[].message | string | yes | maxLength 2048 |
+| status.conditions[].observedGeneration | integer |  | minimum 0; format int64 |
+| status.conditions[].reason | string | yes | pattern `^[A-Za-z][A-Za-z0-9]*$`; minLength 1; maxLength 128 |
+| status.conditions[].status | string | yes | enum: True, False, Unknown |
+| status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
+| status.finalizerRemovedAt | string |  | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
+| status.observedGeneration | integer |  | minimum 0; format int64 |
+| status.persistedAt | string |  | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
+| status.quarantineRefs | array of string |  | maxItems 72; list-type set; items: minLength 1; maxLength 253 |
+| status.refusalReason | string |  | minLength 1; maxLength 512 |
+| status.residuals | array of object | yes | maxItems 64; list-type map |
+| status.residuals[].apiVersion | string | yes | minLength 1; maxLength 64 |
+| status.residuals[].kind | string | yes | minLength 1; maxLength 128 |
+| status.residuals[].name | string | yes | minLength 1; maxLength 253 |
+| status.residuals[].namespace | string |  | pattern `^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`; maxLength 63 |
+| status.residuals[].note | string |  | maxLength 256 |
+| status.residuals[].objectKey | string | yes | minLength 1; maxLength 1024 |
+| status.residuals[].uid | string |  | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| status.state | string | yes | enum: Pending, Refused, Recorded, FinalizerRemoved |
+
+CEL validation rules:
+
+| Field scope | Rule | Message |
+|---|---|---|
+| spec | `self == oldSelf` | spec is immutable |
+| status | `!has(self.refusalReason) || self.state == 'Refused'` | refusalReason is present only when state is Refused |
+| status | `self.state != 'Refused' || has(self.refusalReason)` | Refused requires refusalReason |
+| status | `!has(self.persistedAt) || self.state == 'Recorded' || self.state == 'FinalizerRemoved'` | persistedAt is present only after residual persistence |
+| status | `(self.state != 'Recorded' && self.state != 'FinalizerRemoved') || has(self.persistedAt)` | Recorded and FinalizerRemoved require persistedAt |
+| status | `!has(self.finalizerRemovedAt) || self.state == 'FinalizerRemoved'` | finalizerRemovedAt is present only when state is FinalizerRemoved |
+| status | `self.state != 'FinalizerRemoved' || has(self.finalizerRemovedAt)` | FinalizerRemoved requires finalizerRemovedAt |
+
+## TargetQuarantine — `validation.kimera.dev/v1alpha1` (cluster-scoped)
+
+TargetQuarantine is the durable target-scoped mutation block created when cleanup cannot
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| spec | object |  |  |
+| spec.failureClass | string | yes | enum: precondition-mismatch, foreign-replacement, observation-undetermined, verification-incomplete |
+| spec.reason | string | yes | minLength 1; maxLength 512 |
+| spec.runRef | object | yes |  |
+| spec.runRef.name | string | yes | pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`; minLength 1; maxLength 253 |
+| spec.runRef.uid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| spec.target | object | yes |  |
+| spec.target.namespace | object |  |  |
+| spec.target.namespace.name | string | yes | pattern `^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`; minLength 1; maxLength 63 |
+| spec.target.namespace.uid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| spec.target.workload | object |  |  |
+| spec.target.workload.kind | string | yes | minLength 1; maxLength 128 |
+| spec.target.workload.name | string | yes | pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`; minLength 1; maxLength 253 |
+| spec.target.workload.namespace | string | yes | pattern `^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`; minLength 1; maxLength 63 |
+| spec.target.workload.namespaceUid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| spec.target.workload.uid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
+| status | object |  |  |
+| status.conditions | array of object |  | maxItems 8; list-type map |
+| status.conditions[].lastTransitionTime | string | yes | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
+| status.conditions[].message | string | yes | maxLength 2048 |
+| status.conditions[].observedGeneration | integer |  | minimum 0; format int64 |
+| status.conditions[].reason | string | yes | pattern `^[A-Za-z][A-Za-z0-9]*$`; minLength 1; maxLength 128 |
+| status.conditions[].status | string | yes | enum: True, False, Unknown |
+| status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
+| status.observedGeneration | integer |  | minimum 0; format int64 |
+
+CEL validation rules:
+
+| Field scope | Rule | Message |
+|---|---|---|
+| spec | `self == oldSelf` | spec is immutable |
+| spec.target | `(has(self.workload) && !has(self.__namespace__)) || (!has(self.workload) && has(self.__namespace__))` | exactly one target form is required |
+
 ## ValidationApproval — `validation.kimera.dev/v1alpha1` (namespaced-scoped)
 
 ValidationApproval is a namespaced signed approval artifact projection in the operator

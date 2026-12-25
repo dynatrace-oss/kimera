@@ -1,0 +1,17 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: TargetQuarantine
+metadata:
+  name: tq-w-1b6c8d2e-4f5a-4b6c-9d7e-0f1a2b3c4d5e
+spec:
+  target:
+    workload:
+      kind: Deployment
+      name: adservice
+      uid: 1b6c8d2e-4f5a-4b6c-9d7e-0f1a2b3c4d5e
+      namespace: unguard
+      namespaceUid: 7c8b2f11-3f62-4c6f-9d50-9db6d95e7a01
+  runRef:
+    name: run-unguard-baseline
+    uid: 5aa4e63c-9a3f-4f3d-b182-62d41095d810
+  failureClass: precondition-mismatch
+  reason: Cleanup could not prove the recorded run footprint absent.

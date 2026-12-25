@@ -175,20 +175,46 @@ func newEnvReconcileHarnessWithApproval(t *testing.T, c client.WithWatch, name, 
 
 func newEnvReconcileHarnessWithOperationCount(t *testing.T, c client.WithWatch, name, phase, approvalRef string, operationCount int) *envReconcileHarness {
 	t.Helper()
+	return newEnvHarnessConfigured(t, c, name, phase, approvalRef, operationCount, validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{{Name: "unguard"}}}, "read_only")
+}
+
+func newEnvMutationHarness(t *testing.T, c client.WithWatch, name, phase string, target validationv1alpha1.RunTarget) *envReconcileHarness {
+	t.Helper()
+	return newEnvHarnessConfigured(t, c, name, phase, "", 1, target, "mutation")
+}
+
+func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, approvalRef string, operationCount int, target validationv1alpha1.RunTarget, risk string) *envReconcileHarness {
+	t.Helper()
 	ctx := context.Background()
-	for _, namespace := range []string{"kimera-system", "unguard"} {
+	namespaceNames := []string{"kimera-system"}
+	seenNamespaces := map[string]bool{"kimera-system": true}
+	for _, namespace := range target.Namespaces {
+		if !seenNamespaces[namespace.Name] {
+			seenNamespaces[namespace.Name] = true
+			namespaceNames = append(namespaceNames, namespace.Name)
+		}
+	}
+	for _, namespace := range namespaceNames {
 		obj := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
 		if err := c.Create(ctx, obj); err != nil && !apierrors.IsAlreadyExists(err) {
 			t.Fatal(err)
 		}
 	}
+	control := &validationv1alpha1.EmergencyControl{ObjectMeta: metav1.ObjectMeta{Name: "global"}}
+	if err := c.Create(ctx, control); err != nil && !apierrors.IsAlreadyExists(err) {
+		t.Fatal(err)
+	}
 	kubeSystem := &corev1.Namespace{}
 	if err := c.Get(ctx, client.ObjectKey{Name: "kube-system"}, kubeSystem); err != nil {
 		t.Fatal(err)
 	}
-	unguard := &corev1.Namespace{}
-	if err := c.Get(ctx, client.ObjectKey{Name: "unguard"}, unguard); err != nil {
-		t.Fatal(err)
+	managedNamespaces := make([]operatorconfig.NamespaceIdentity, 0, len(target.Namespaces))
+	for _, namespace := range target.Namespaces {
+		obj := &corev1.Namespace{}
+		if err := c.Get(ctx, client.ObjectKey{Name: namespace.Name}, obj); err != nil {
+			t.Fatal(err)
+		}
+		managedNamespaces = append(managedNamespaces, operatorconfig.NamespaceIdentity{Name: namespace.Name, UID: string(obj.UID)})
 	}
 	operations := make([]validationv1alpha1.RecipeOperation, operationCount)
 	for i := range operations {
@@ -202,13 +228,17 @@ func newEnvReconcileHarnessWithOperationCount(t *testing.T, c client.WithWatch, 
 	if int32(operationCount) > budgetOperations {
 		budgetOperations = int32(operationCount)
 	}
+	targetNamespaces := make([]string, 0, len(target.Namespaces))
+	for _, namespace := range target.Namespaces {
+		targetNamespaces = append(targetNamespaces, namespace.Name)
+	}
 	recipe := &validationv1alpha1.ValidationRecipe{
 		ObjectMeta: metav1.ObjectMeta{Name: "recipe-" + name},
 		Spec: validationv1alpha1.ValidationRecipeSpec{
 			Version:              "validation-recipe/v2",
 			Preconditions:        []string{"namespace_exists"},
-			TargetSelector:       validationv1alpha1.RecipeTargetSelector{Namespaces: []string{"unguard"}},
-			Risk:                 "read_only",
+			TargetSelector:       validationv1alpha1.RecipeTargetSelector{Namespaces: targetNamespaces},
+			Risk:                 risk,
 			ExpectedSignals:      []string{"namespace_assessed"},
 			EvidenceRequirements: []string{"observation_reference"},
 			Cleanup:              "delete",
@@ -231,7 +261,7 @@ func newEnvReconcileHarnessWithOperationCount(t *testing.T, c client.WithWatch, 
 			RecipeRef:    recipe.Name,
 			RecipeDigest: digest,
 			PlanDigest:   strings.Repeat("b", 64),
-			Target:       validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{{Name: "unguard"}}},
+			Target:       target,
 			Deadline:     apicommon.Timestamp(deadline),
 			ApprovalRef:  approvalRef,
 		},
@@ -249,7 +279,7 @@ func newEnvReconcileHarnessWithOperationCount(t *testing.T, c client.WithWatch, 
 	cfg := operatorconfig.Config{
 		OperatorNamespace: "kimera-system",
 		ClusterUID:        string(kubeSystem.UID),
-		ManagedNamespaces: []operatorconfig.NamespaceIdentity{{Name: "unguard", UID: string(unguard.UID)}},
+		ManagedNamespaces: managedNamespaces,
 		Ceilings: operatorconfig.Ceilings{
 			Operations:       8,
 			Mutations:        8,
@@ -1000,26 +1030,6 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				}
 			})
 
-			t.Run("run deletion leaves labeled orphan without finalizer", func(t *testing.T) {
-				h := newEnvReconcileHarness(t, c, "run-delete", string(validationv1alpha1.PhaseExecuting))
-				if err := envReconcile(t, h); err != nil {
-					t.Fatal(err)
-				}
-				if err := c.Delete(context.Background(), envStoredRun(t, h)); err != nil {
-					t.Fatal(err)
-				}
-				run := &validationv1alpha1.ValidationRun{}
-				if err := c.Get(context.Background(), h.key, run); !apierrors.IsNotFound(err) {
-					t.Fatalf("run without finalizer after delete: %v", err)
-				}
-				jobs := &batchv1.JobList{}
-				if err := c.List(context.Background(), jobs, client.InNamespace("unguard"), client.MatchingLabels{runexec.LabelRunID: string(h.run.UID)}); err != nil {
-					t.Fatal(err)
-				}
-				if len(jobs.Items) != 1 || jobs.Items[0].Labels[runexec.LabelOperationID] == "" {
-					t.Fatalf("orphaned run-owned jobs missing cleanup labels: %+v", jobs.Items)
-				}
-			})
 		})
 	}
 }
@@ -1425,6 +1435,152 @@ func TestEnvtestRBACDeniedPreflight(t *testing.T) {
 			}
 			if h.executor.executions() != 0 {
 				t.Fatal("permission-denied run executed an operation")
+			}
+		})
+	}
+}
+
+func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
+	leaseVerbs := []string{"create", "get", "list", "update", "delete"}
+	type missingGrant struct {
+		scope    string
+		verb     string
+		resource string
+	}
+	cases := []struct {
+		name    string
+		missing missingGrant
+	}{
+		{name: "validationrun-main-update", missing: missingGrant{scope: "validationrun", verb: "update", resource: "validationruns"}},
+	}
+	for _, scope := range []string{"unguard", "kimera-system"} {
+		for _, verb := range leaseVerbs {
+			cases = append(cases, struct {
+				name    string
+				missing missingGrant
+			}{name: scope + "-lease-" + verb, missing: missingGrant{scope: scope, verb: verb, resource: "leases"}})
+		}
+	}
+	for _, resource := range []string{"targetquarantines", "emergencycontrols"} {
+		for _, verb := range []string{"get", "list", "watch"} {
+			cases = append(cases, struct {
+				name    string
+				missing missingGrant
+			}{name: resource + "-" + verb, missing: missingGrant{scope: "cluster", verb: verb, resource: resource}})
+		}
+	}
+
+	for _, version := range testenv.Versions {
+		t.Run(version, func(t *testing.T) {
+			env, _ := testenv.StartAPI(t, version, []string{testenv.CRDBases(t)})
+			c, err := client.NewWithWatch(env.Config, client.Options{Scheme: envtestScheme(t)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					h := newEnvMutationHarness(t, c, "run-rbac-matrix-"+strings.ReplaceAll(tc.name, "_", "-"), string(validationv1alpha1.PhasePreparing), validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{{Name: "unguard"}}})
+					userName := "restricted-matrix-controller-" + tc.name
+					user, err := env.AddUser(crenvtest.User{Name: userName}, env.Config)
+					if err != nil {
+						t.Fatal(err)
+					}
+					restrictedClient, err := client.NewWithWatch(user.Config(), client.Options{Scheme: envtestScheme(t)})
+					if err != nil {
+						t.Fatal(err)
+					}
+					verbsFor := func(resource string, verbs []string) []string {
+						out := []string{}
+						for _, verb := range verbs {
+							if tc.missing.scope == "cluster" && tc.missing.resource == resource && tc.missing.verb == verb {
+								continue
+							}
+							out = append(out, verb)
+						}
+						return out
+					}
+					runVerbs := []string{"get", "update"}
+					if tc.missing.scope == "validationrun" {
+						runVerbs = []string{"get"}
+					}
+					role := &rbacv1.ClusterRole{
+						ObjectMeta: metav1.ObjectMeta{Name: "rbac-matrix-" + version + "-" + tc.name},
+						Rules: []rbacv1.PolicyRule{
+							{APIGroups: []string{""}, Resources: []string{"namespaces"}, Verbs: []string{"get"}},
+							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationrecipes"}, Verbs: []string{"get"}},
+							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns"}, Verbs: append(runVerbs, "list")},
+							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns/status"}, Verbs: []string{"update"}},
+							{APIGroups: []string{"batch"}, Resources: []string{"jobs"}, Verbs: []string{"get", "list", "watch", "create", "delete"}},
+							{APIGroups: []string{""}, Resources: []string{"pods"}, Verbs: []string{"get", "list", "watch", "create", "delete"}},
+							{APIGroups: []string{""}, Resources: []string{"pods/log"}, Verbs: []string{"get"}},
+						},
+					}
+					for _, resource := range []string{"targetquarantines", "emergencycontrols"} {
+						verbs := verbsFor(resource, []string{"get", "list", "watch"})
+						if len(verbs) != 0 {
+							role.Rules = append(role.Rules, rbacv1.PolicyRule{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{resource}, Verbs: verbs})
+						}
+					}
+					if err := c.Create(context.Background(), role); err != nil {
+						t.Fatal(err)
+					}
+					binding := &rbacv1.ClusterRoleBinding{
+						ObjectMeta: metav1.ObjectMeta{Name: role.Name},
+						RoleRef:    rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: role.Name},
+						Subjects:   []rbacv1.Subject{{Kind: rbacv1.UserKind, Name: userName}},
+					}
+					if err := c.Create(context.Background(), binding); err != nil {
+						t.Fatal(err)
+					}
+					for _, namespace := range []string{"unguard", "kimera-system"} {
+						verbs := []string{}
+						for _, verb := range leaseVerbs {
+							if tc.missing.scope == namespace && tc.missing.verb == verb {
+								continue
+							}
+							verbs = append(verbs, verb)
+						}
+						leaseRole := &rbacv1.Role{
+							ObjectMeta: metav1.ObjectMeta{Name: role.Name, Namespace: namespace},
+							Rules:      []rbacv1.PolicyRule{{APIGroups: []string{"coordination.k8s.io"}, Resources: []string{"leases"}, Verbs: verbs}},
+						}
+						if err := c.Create(context.Background(), leaseRole); err != nil {
+							t.Fatal(err)
+						}
+						leaseBinding := &rbacv1.RoleBinding{
+							ObjectMeta: metav1.ObjectMeta{Name: role.Name, Namespace: namespace},
+							RoleRef:    rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "Role", Name: leaseRole.Name},
+							Subjects:   []rbacv1.Subject{{Kind: rbacv1.UserKind, Name: userName}},
+						}
+						if err := c.Create(context.Background(), leaseBinding); err != nil {
+							t.Fatal(err)
+						}
+					}
+
+					restricted := NewReconciler(ReconcilerDependencies{
+						Reader: restrictedClient, Writer: restrictedClient, Config: h.reconciler.config, Registry: h.reconciler.registry,
+						Preflight: NewSSARPreflight(restrictedClient), Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
+						NewOperationID: h.reconciler.newOperationID,
+					})
+					result, err := restricted.Reconcile(context.Background(), h.key)
+					if err != nil {
+						t.Fatalf("missing grant returned hot error: %v", err)
+					}
+					if result.RequeueAfter != permdeny.DefaultRequeueAfter {
+						t.Fatalf("requeue %v, want blocked requeue %v", result.RequeueAfter, permdeny.DefaultRequeueAfter)
+					}
+					run := envStoredRun(t, h)
+					condition, ok := getCondition(&run.Status, ConditionPermissionsVerified)
+					if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != permdeny.Reason {
+						t.Fatalf("permission condition %+v", run.Status.Conditions)
+					}
+					if !strings.Contains(condition.Message, tc.missing.verb) || !strings.Contains(condition.Message, tc.missing.resource) {
+						t.Fatalf("blocked message %q does not identify missing %s on %s", condition.Message, tc.missing.verb, tc.missing.resource)
+					}
+					if h.executor.executions() != 0 {
+						t.Fatal("permission-denied run executed an operation")
+					}
+				})
 			}
 		})
 	}

@@ -50,6 +50,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the experimental `kimera-operator` ValidationRun reconciler with durable operation receipts, approval consumption, permission preflights, serial execution and verified cleanup
 - Added ValidationRun reconciliation states and the production executor boundary to the lifecycle architecture documentation
 - Added ValidationRun `suspend` gating suppressing forward side effects, including approval-nonce consumption and operation execution, while failure classification, deadline and cancellation still route through cleanup
+- Added `TargetQuarantine`, `EmergencyControl` and `RunRecoveryRecord` cluster-scoped lifecycle APIs with generated schemas, admission policies, samples and RBAC rows
+- Added ValidationRun cleanup finalization, deletion-driven cleanup routing and guarded finalizer removal
+- Added exact target-lock leases and a width-bounded global mutation semaphore serializing mutation authority
+- Added target quarantine after unproven cleanup, manual-recovery resume through T19 and the `CleanupFailed` outcome ceiling
+- Added cluster-wide forward-mutation suspension through the configured `EmergencyControl` object
+- Added Kubernetes API circuit breaking in the operator transport with fast-fail open state and bounded half-open probes
+- Added guarded break-glass recovery through operator-created `RunRecoveryRecord` attestation, residual persistence, quarantine assurance and finalizer removal
+- Added ApprovalNonce retention deletion through `--approval-nonce-retention` with UID-preconditioned deletes and malformed-expiry retention
+- Added the [operator recovery runbook](docs/security/operator-recovery-runbook.md) covering deletion, manual recovery, break-glass, quarantine lift and uninstall posture
 
 ### Changed
 
@@ -71,6 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Restricted finalizer removal and break-glass record creation to exact identities through ValidatingAdmissionPolicy
+- Restricted mutation resumption after cleanup failure behind durable exact-target quarantine
 - Added optional signed experiment approval for guarded profiles, verifying compact Ed25519 artifacts before opening runs and rejecting replayed nonces
 - Added `--approval` and `KIMERA_APPROVAL` for operator-controlled artifact selection; MCP tool arguments cannot select the artifact or trusted keys
 - Restricted CLI persisted mutations to explicit `--environment-profile` admission, with guarded recovery through `kimera revert` and manual closure through `complete-manual-recovery`

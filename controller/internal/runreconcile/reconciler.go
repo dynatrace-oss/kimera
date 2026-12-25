@@ -15,6 +15,7 @@ import (
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/approval"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
+	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
@@ -51,6 +52,9 @@ type Reconciler struct {
 	status         *StatusWriter
 	environment    *EnvironmentResolver
 	approval       *approvalFlow
+	targetLocks    *runcontrol.TargetLockManager
+	semaphore      *runcontrol.MutationSemaphore
+	quarantine     *runcontrol.TargetQuarantineManager
 	clock          func() time.Time
 	newOperationID func() string
 	events         events.EventRecorder
@@ -81,6 +85,9 @@ func NewReconciler(deps ReconcilerDependencies) *Reconciler {
 		status:         NewStatusWriter(deps.Reader, deps.Writer, StatusWriterOptions{}),
 		environment:    NewEnvironmentResolver(deps.Reader, deps.Config),
 		approval:       newApprovalFlow(deps.Reader, deps.Writer, deps.Verifier, deps.Preflight, deps.Config.OperatorNamespace, clock),
+		targetLocks:    runcontrol.NewTargetLockManager(deps.Reader, deps.Writer, deps.Config.OperatorNamespace, clock),
+		semaphore:      runcontrol.NewMutationSemaphore(deps.Reader, deps.Writer, deps.Config.OperatorNamespace, clock),
+		quarantine:     runcontrol.NewTargetQuarantineManager(deps.Reader, deps.Writer),
 		clock:          clock,
 		newOperationID: newOperationID,
 		events:         deps.Events,
@@ -111,13 +118,30 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (resul
 	if run.Namespace != r.config.OperatorNamespace {
 		return reconcileResult{}, nil
 	}
+	ctx = r.withEmergencyControlFact(ctx, run)
+	if run.DeletionTimestamp != nil && !hasCleanupFinalizer(run) {
+		return reconcileResult{}, nil
+	}
+	if run.DeletionTimestamp == nil && !hasCleanupFinalizer(run) {
+		if err := r.ensureCleanupFinalizer(ctx, key); err != nil {
+			return reconcileResult{}, err
+		}
+	}
+	if run.DeletionTimestamp != nil {
+		switch run.Status.Phase {
+		case validationv1alpha1.PhaseCompleted:
+			return r.completeDeletion(ctx, key, run)
+		case validationv1alpha1.PhaseManualRecoveryRequired:
+			return r.reconcileManualRecovery(ctx, key, run)
+		}
+	}
 	if run.Status.Phase == "" {
 		if err := r.writeDecision(ctx, key, TransitionFacts{}, nil); err != nil {
 			return reconcileResult{}, err
 		}
 		return reconcileResult{Requeue: true}, nil
 	}
-	if run.Status.Phase == validationv1alpha1.PhaseCompleted || run.Status.Phase == validationv1alpha1.PhaseManualRecoveryRequired {
+	if run.Status.Phase == validationv1alpha1.PhaseCompleted {
 		return reconcileResult{}, nil
 	}
 	if !knownPhase(run.Status.Phase) {
@@ -127,15 +151,19 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (resul
 		return reconcileResult{}, nil
 	}
 
-	deadlinePassed, deadlineErr := runDeadlinePassed(run, r.clock())
-	if deadlineErr != nil {
-		return reconcileResult{}, r.writeValidationFailure(ctx, key, deadlineErr, ConditionTargetsVerified)
+	deadlinePassed := false
+	if run.DeletionTimestamp == nil {
+		var deadlineErr error
+		deadlinePassed, deadlineErr = runDeadlinePassed(run, r.clock())
+		if deadlineErr != nil {
+			return reconcileResult{}, r.writeValidationFailure(ctx, key, deadlineErr, ConditionTargetsVerified)
+		}
 	}
 	cleanupAlreadyProven := false
 	if run.Status.Phase == validationv1alpha1.PhaseCleanupVerified {
 		cleanupAlreadyProven = cleanupProofDurable(&run.Status)
 	}
-	if (run.Spec.Cancel || deadlinePassed) && run.Status.Phase != validationv1alpha1.PhaseCleaning && !cleanupAlreadyProven {
+	if (run.DeletionTimestamp != nil || run.Spec.Cancel || deadlinePassed) && run.Status.Phase != validationv1alpha1.PhaseCleaning && run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired && !cleanupAlreadyProven {
 		if err := r.writeDecision(ctx, key, TransitionFacts{CleanupComplete: cleanupAlreadyProven}, nil); err != nil {
 			return reconcileResult{}, err
 		}
@@ -157,6 +185,8 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (resul
 		return r.reconcileCleaning(ctx, key, run)
 	case validationv1alpha1.PhaseCleanupVerified:
 		return r.reconcileCleanupVerified(ctx, key, run)
+	case validationv1alpha1.PhaseManualRecoveryRequired:
+		return r.reconcileManualRecovery(ctx, key, run)
 	default:
 		return reconcileResult{}, nil
 	}
@@ -200,8 +230,9 @@ func (r *Reconciler) writeDecision(ctx context.Context, key client.ObjectKey, es
 		facts := established
 		facts.HasStatus = run.Status.Phase != ""
 		facts.Phase = run.Status.Phase
-		facts.Suspended = run.Spec.Suspend
+		facts.Suspended = run.Spec.Suspend || emergencySuspendActive(ctx)
 		facts.CancelRequested = run.Spec.Cancel
+		facts.DeletionRequested = run.DeletionTimestamp != nil
 		deadlinePassed, deadlineErr := runDeadlinePassed(run, r.clock())
 		if deadlineErr != nil {
 			deadlinePassed = true

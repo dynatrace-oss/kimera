@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
@@ -20,14 +22,19 @@ import (
 	ctrlmetrics "sigs.k8s.io/controller-runtime/pkg/metrics"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
+	"github.com/dynatrace-oss/kimera/controller/internal/apibreaker"
+	"github.com/dynatrace-oss/kimera/controller/internal/nonceretention"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
+	"github.com/dynatrace-oss/kimera/controller/internal/recoveryreconcile"
+	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol/controlreconcile"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
 	"github.com/dynatrace-oss/kimera/controller/internal/runreconcile"
 )
 
 const (
-	metricsBindAddress = ":8443"
-	healthBindAddress  = ":8081"
+	metricsBindAddress     = ":8443"
+	healthBindAddress      = ":8081"
+	kubernetesAPIBreakerID = "kubernetes-api"
 )
 
 func main() {
@@ -51,17 +58,34 @@ func runWithRESTConfig(ctx context.Context, restConfig *rest.Config, args []stri
 	if err != nil {
 		return err
 	}
+	breakers := apibreaker.NewRegistry(apibreaker.Settings{
+		FailureThreshold: int(cfg.BreakerFailureThreshold),
+		OpenDuration:     cfg.BreakerOpenDuration,
+		HalfOpenProbes:   int(cfg.BreakerHalfOpenProbes),
+	}, time.Now)
+	instrumentRESTConfig(restConfig, cfg, breakers)
 	mgr, err := newManager(restConfig, cfg.OperatorNamespace)
 	if err != nil {
 		return err
 	}
-	if err := configureOperator(mgr, restConfig, cfg); err != nil {
+	if err := configureOperator(mgr, restConfig, cfg, breakers); err != nil {
 		return err
 	}
 	if err := mgr.Start(ctx); err != nil {
 		return fmt.Errorf("run operator manager: %w", err)
 	}
 	return nil
+}
+
+func instrumentRESTConfig(restConfig *rest.Config, cfg operatorconfig.Config, breakers *apibreaker.Registry) {
+	prior := restConfig.WrapTransport
+	breaker := breakers.Breaker(kubernetesAPIBreakerID)
+	restConfig.WrapTransport = func(next http.RoundTripper) http.RoundTripper {
+		if prior != nil {
+			next = prior(next)
+		}
+		return apibreaker.NewRoundTripper(next, breaker, cfg.BreakerCallTimeout)
+	}
 }
 
 // managerOptions builds the production manager options in one testable place. The cache is
@@ -117,7 +141,7 @@ func newLegacyEventRecorder(restConfig *rest.Config, scheme *runtime.Scheme, nam
 	return record.NewEventRecorderAdapter(legacyRecorder), &eventBroadcasterRunnable{broadcaster: broadcaster, sinkWatch: sinkWatch}, nil
 }
 
-func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorconfig.Config) error {
+func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorconfig.Config, breakers ...*apibreaker.Registry) error {
 	nonces := runreconcile.NewClusterNonceLookup(mgr.GetAPIReader())
 	verifier, err := verifierFromFile(cfg.TrustBundlePath, nonces, time.Now)
 	if err != nil {
@@ -126,6 +150,19 @@ func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorco
 	eventRecorder, eventRunnable, err := newLegacyEventRecorder(restConfig, mgr.GetScheme(), "kimera-validationrun")
 	if err != nil {
 		return err
+	}
+	if len(breakers) != 0 && breakers[0] != nil {
+		breakerMetrics := apibreaker.NewMetrics(ctrlmetrics.Registry)
+		namespaceReference := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cfg.OperatorNamespace}}
+		breakers[0].Breaker(kubernetesAPIBreakerID).SetObserver(func(name string, state apibreaker.State) {
+			breakerMetrics.Observe(name, state)
+			switch state {
+			case apibreaker.StateOpen:
+				eventRecorder.Eventf(namespaceReference, nil, "Warning", "DependencyBreakerOpen", "CallDependency", "Dependency breaker %q opened after consecutive dependency failures.", name)
+			case apibreaker.StateClosed:
+				eventRecorder.Eventf(namespaceReference, nil, "Normal", "DependencyBreakerClosed", "CallDependency", "Dependency breaker %q closed after a successful probe.", name)
+			}
+		})
 	}
 	if err := mgr.Add(eventRunnable); err != nil {
 		return fmt.Errorf("register event broadcaster shutdown: %w", err)
@@ -142,6 +179,34 @@ func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorco
 	})
 	if err := runreconcile.NewController(reconciler).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("register validationrun controller: %w", err)
+	}
+	recovery := recoveryreconcile.NewReconciler(recoveryreconcile.ReconcilerDependencies{
+		Reader:   mgr.GetAPIReader(),
+		Writer:   mgr.GetClient(),
+		Config:   cfg,
+		Registry: runexec.ProductionRegistry(),
+		Clock:    time.Now,
+	})
+	if err := recoveryreconcile.NewController(recovery).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("register runrecoveryrecord controller: %w", err)
+	}
+	retention := nonceretention.NewReconciler(nonceretention.ReconcilerDependencies{
+		Reader:    mgr.GetAPIReader(),
+		Writer:    mgr.GetClient(),
+		Retention: cfg.ApprovalNonceRetention,
+		Clock:     time.Now,
+		Events:    eventRecorder,
+	})
+	if err := nonceretention.NewController(retention).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("register approvalnonce retention controller: %w", err)
+	}
+	control := controlreconcile.NewReconciler(controlreconcile.ReconcilerDependencies{
+		Reader:      mgr.GetAPIReader(),
+		Writer:      mgr.GetClient(),
+		ControlName: cfg.EmergencyControlName,
+	})
+	if err := controlreconcile.NewController(control).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("register emergencycontrol status controller: %w", err)
 	}
 	return nil
 }

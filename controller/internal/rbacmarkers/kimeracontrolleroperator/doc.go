@@ -7,8 +7,10 @@ package kimeracontrolleroperator
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationruns,verbs=get;list;watch
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationruns/status,verbs=update;patch
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationruns/finalizers,verbs=update;patch
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationruns,verbs=update;patch
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationapprovals,verbs=get;list;watch
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=validationapprovals/status,verbs=update;patch
 // +kubebuilder:rbac:groups="evidence.kimera.dev",resources=providerbindings;evidencebundles,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups="coordination.k8s.io",resources=leases,verbs=create;get;update
+// +kubebuilder:rbac:groups="coordination.k8s.io",resources=leases,verbs=create;get;list;update;delete

@@ -3,16 +3,21 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/rest"
 
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/approval"
 	"github.com/dynatrace-oss/kimera/controller/approval/approvaltest"
+	"github.com/dynatrace-oss/kimera/controller/internal/apibreaker"
+	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
 )
 
 type absentNonceLookup struct{}
@@ -31,6 +36,9 @@ func TestSchemeContainsLifecycleTypes(t *testing.T) {
 		&validationv1alpha1.ValidationRecipe{},
 		&validationv1alpha1.ValidationApproval{},
 		&validationv1alpha1.ApprovalNonce{},
+		&validationv1alpha1.EmergencyControl{},
+		&validationv1alpha1.TargetQuarantine{},
+		&validationv1alpha1.RunRecoveryRecord{},
 	} {
 		gvks, _, err := scheme.ObjectKinds(obj)
 		if err != nil || len(gvks) == 0 {
@@ -86,5 +94,45 @@ func TestValidTrustBundleConstructsVerifier(t *testing.T) {
 	}
 	if verifier == nil {
 		t.Fatal("nil verifier")
+	}
+}
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
+func TestRESTConfigWiresKubernetesAPIBreaker(t *testing.T) {
+	cfg := operatorconfig.Config{BreakerCallTimeout: time.Second}
+	breakers := apibreaker.NewRegistry(apibreaker.Settings{FailureThreshold: 1, OpenDuration: time.Minute, HalfOpenProbes: 1}, time.Now)
+	restConfig := &rest.Config{}
+	instrumentRESTConfig(restConfig, cfg, breakers)
+	if restConfig.WrapTransport == nil {
+		t.Fatal("rest config transport wrapper missing")
+	}
+	calls := 0
+	networkFailure := &net.OpError{Op: "read", Net: "tcp", Err: errors.New("connection reset by peer")}
+	wrapped := restConfig.WrapTransport(roundTripperFunc(func(*http.Request) (*http.Response, error) {
+		calls++
+		return nil, networkFailure
+	}))
+	request, err := http.NewRequest(http.MethodGet, "https://kubernetes.example/api", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = wrapped.RoundTrip(request)
+	if !errors.Is(err, networkFailure) {
+		t.Fatalf("first transport error %v", err)
+	}
+	if state := breakers.Breaker(kubernetesAPIBreakerID).State(); state != apibreaker.StateOpen {
+		t.Fatalf("breaker state %s, want open", state)
+	}
+	_, err = wrapped.RoundTrip(request)
+	if !errors.Is(err, apibreaker.ErrOpen) {
+		t.Fatalf("second transport error %v, want breaker-open fast failure", err)
+	}
+	if calls != 1 {
+		t.Fatalf("open breaker admitted %d dependency calls", calls)
 	}
 }

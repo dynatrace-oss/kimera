@@ -300,9 +300,13 @@ func TestAdmissionArtifactsExist(t *testing.T) {
 					resources[resource] = true
 				}
 			}
-			for _, want := range []string{"pods", "jobs"} {
-				if !resources[want] {
-					t.Errorf("policy does not match %s", want)
+			meta, _ := document["metadata"].(obj)
+			policyName, _ := meta["name"].(string)
+			if policyName == "kimera-runner-admission.validation.kimera.dev" || policyName == "kimera-run-deletion.validation.kimera.dev" {
+				for _, want := range []string{"pods", "jobs"} {
+					if !resources[want] {
+						t.Errorf("policy %s does not match %s", policyName, want)
+					}
 				}
 			}
 		case "ValidatingAdmissionPolicyBinding":
@@ -320,10 +324,10 @@ func TestAdmissionArtifactsExist(t *testing.T) {
 			}
 		}
 	}
-	// The corrected contract of B10 renders two policies: create/update scope plus the
-	// deletion boundary. Test correction named in the fix-forward report (F8).
-	if policies != 2 || bindings != 2 {
-		t.Errorf("want exactly 2 policies and 2 bindings, got %d/%d", policies, bindings)
+	// The admission suite now renders the original runner pair plus the TICKET lock,
+	// finalizer and recovery-attestation policies.
+	if policies != 5 || bindings != 5 {
+		t.Errorf("want exactly 5 policies and 5 bindings, got %d/%d", policies, bindings)
 	}
 }
 

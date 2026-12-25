@@ -43,6 +43,35 @@ controller:
           apiGroups: [""]
           resources: [namespaces]
           verbs: [get]
+        - concern: TargetQuarantine lifecycle
+          note: create and read-back at MRR entry, evaluation probes, verified-lift deletes and break-glass assurance; spec immutability means no update
+          apiGroups: [validation.kimera.dev]
+          resources: [targetquarantines]
+          verbs: [get, list, watch, create, delete]
+        - concern: TargetQuarantine status write
+          apiGroups: [validation.kimera.dev]
+          resources: [targetquarantines/status]
+          verbs: [update, patch]
+        - concern: EmergencyControl read
+          note: global-suspend evaluation reads only the configured object; watch is a requeue trigger, never the correctness input
+          apiGroups: [validation.kimera.dev]
+          resources: [emergencycontrols]
+          verbs: [get, list, watch]
+        - concern: EmergencyControl status write
+          note: observedGeneration evidence that the control object is honored
+          apiGroups: [validation.kimera.dev]
+          resources: [emergencycontrols/status]
+          verbs: [update, patch]
+        - concern: RunRecoveryRecord read
+          note: operators create and retain records; the controller never creates or deletes them
+          apiGroups: [validation.kimera.dev]
+          resources: [runrecoveryrecords]
+          verbs: [get, list, watch]
+        - concern: RunRecoveryRecord status write
+          note: the controller-owned half of the attestation split
+          apiGroups: [validation.kimera.dev]
+          resources: [runrecoveryrecords/status]
+          verbs: [update, patch]
     - name: kimera-controller-nonce-retention
       scope: cluster
       concern: ApprovalNonce retention deletion, tightly separated so it can be unbound independently
@@ -70,6 +99,11 @@ controller:
           apiGroups: [validation.kimera.dev]
           resources: [validationruns/finalizers]
           verbs: [update, patch]
+        - concern: ValidationRun finalizer main-resource writes
+          note: measured fact M1 — CRDs expose no finalizers endpoint, so controller and break-glass finalizer writes use the main resource; CEL immutability plus VAP-F bound the breadth
+          apiGroups: [validation.kimera.dev]
+          resources: [validationruns]
+          verbs: [update, patch]
         - concern: ValidationApproval consume
           apiGroups: [validation.kimera.dev]
           resources: [validationapprovals]
@@ -92,6 +126,11 @@ controller:
           apiGroups: [coordination.k8s.io]
           resources: [leases]
           verbs: [create, get, update]
+        - concern: Mutation semaphore slots
+          note: slot acquisition, holder-state takeover, width scan and release; TICKET owns the mechanism
+          apiGroups: [coordination.k8s.io]
+          resources: [leases]
+          verbs: [create, get, list, update, delete]
     - name: kimera-controller-managed
       scope: managed-namespaces
       concern: Run-owned workloads, target observation and target locks in each managed namespace
@@ -128,10 +167,10 @@ controller:
           resources: [events]
           verbs: [create, patch]
         - concern: Target lock leases
-          note: TICKET owns the mechanism
+          note: TICKET owns the mechanism; list is required by the cross-scope create-then-verify scan and residual sweep
           apiGroups: [coordination.k8s.io]
           resources: [leases]
-          verbs: [create, get, update, delete]
+          verbs: [create, get, list, update, delete]
 revoker:
   serviceAccount: kimera-revoker
   concern: Narrowly authorized receipt revoker/issuer identity of the ApprovalNonce ADR

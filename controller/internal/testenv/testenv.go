@@ -11,6 +11,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -25,8 +26,12 @@ import (
 	"testing"
 	"time"
 
+	admissionv1 "k8s.io/api/admissionregistration/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/rest"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
+	"sigs.k8s.io/yaml"
 )
 
 // Versions are the control-plane minors under test: the newest tested minor and the floor
@@ -188,6 +193,30 @@ func StartAPI(t *testing.T, version string, crdDirs []string) (*envtest.Environm
 func CRDBases(t *testing.T) string {
 	t.Helper()
 	return filepath.Join(RepoRoot(t), "controller", "config", "crd", "bases")
+}
+
+// InstallAdmissionPair installs one generated ValidatingAdmissionPolicy and its binding.
+func InstallAdmissionPair(t *testing.T, c client.Client, name string) {
+	t.Helper()
+	dir := filepath.Join(RepoRoot(t), "controller", "config", "admission")
+	policyData, err := os.ReadFile(filepath.Join(dir, "validatingadmissionpolicy-"+name+".yaml"))
+	Check(t, err)
+	policy := &admissionv1.ValidatingAdmissionPolicy{}
+	Check(t, yaml.Unmarshal(policyData, policy))
+	Check(t, c.Create(t.Context(), policy))
+	bindingData, err := os.ReadFile(filepath.Join(dir, "validatingadmissionpolicybinding-"+name+".yaml"))
+	Check(t, err)
+	binding := &admissionv1.ValidatingAdmissionPolicyBinding{}
+	Check(t, yaml.Unmarshal(bindingData, binding))
+	Check(t, c.Create(t.Context(), binding))
+	t.Cleanup(func() {
+		if err := c.Delete(context.Background(), binding); err != nil && !apierrors.IsNotFound(err) {
+			t.Errorf("delete admission binding %s: %v", name, err)
+		}
+		if err := c.Delete(context.Background(), policy); err != nil && !apierrors.IsNotFound(err) {
+			t.Errorf("delete admission policy %s: %v", name, err)
+		}
+	})
 }
 
 // APIClient builds a raw JSON caller for one rest config, asserting the endpoint is a

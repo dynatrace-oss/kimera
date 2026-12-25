@@ -22,6 +22,9 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&ValidationRun{}, &ValidationRunList{},
 		&ValidationApproval{}, &ValidationApprovalList{},
 		&ApprovalNonce{}, &ApprovalNonceList{},
+		&EmergencyControl{}, &EmergencyControlList{},
+		&TargetQuarantine{}, &TargetQuarantineList{},
+		&RunRecoveryRecord{}, &RunRecoveryRecordList{},
 	)
 	metav1.AddToGroupVersion(scheme, GroupVersion)
 	return nil

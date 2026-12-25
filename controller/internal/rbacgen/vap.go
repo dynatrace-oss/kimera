@@ -2,15 +2,22 @@ package rbacgen
 
 import (
 	"strings"
+
+	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 )
 
-// Policy object names of the runner admission contract. The binding carries the same name
-// as the policy so the deployment surface reads as one unit.
+// Policy object names of the generated admission contract. Each binding carries the same
+// name as its policy so the deployment surface reads as one unit.
 const (
-	PolicyName       = "kimera-runner-admission.validation.kimera.dev"
-	DeletePolicyName = "kimera-run-deletion.validation.kimera.dev"
-	RunLabelKey      = "kimera.dev/run-id"
-	OpLabelKey       = "kimera.dev/operation-id"
+	PolicyName              = "kimera-runner-admission.validation.kimera.dev"
+	DeletePolicyName        = "kimera-run-deletion.validation.kimera.dev"
+	FinalizerPolicyName     = "kimera-run-finalizer.validation.kimera.dev"
+	LockPolicyName          = "kimera-lock-objects.validation.kimera.dev"
+	RecoveryPolicyName      = "kimera-recovery-attestation.validation.kimera.dev"
+	RunLabelKey             = "kimera.dev/run-id"
+	OpLabelKey              = "kimera.dev/operation-id"
+	TargetLockNamePrefix    = "kimera-tl-"
+	SemaphoreLockNamePrefix = "kimera-ms-"
 )
 
 // kindBoth normalizes one podspec-level check across the two matched kinds. The disjunctive
@@ -318,11 +325,50 @@ func bindingDocument(name string) obj {
 }
 
 func resourceRule(operations []string, group, resource string) obj {
+	return resourceRuleVersion(operations, group, "v1", resource)
+}
+
+func resourceRuleVersion(operations []string, group, version, resource string) obj {
 	return obj{
 		"operations":  operations,
 		"apiGroups":   []string{group},
-		"apiVersions": []string{"v1"},
+		"apiVersions": []string{version},
 		"resources":   []string{resource},
+	}
+}
+
+func finalizerCarries(prefix string) string {
+	return "(has(" + prefix + ".metadata.finalizers) && '" + validationv1alpha1.RunCleanupFinalizer + "' in " + prefix + ".metadata.finalizers)"
+}
+
+func finalizerValidation(m *Matrix) obj {
+	removal := finalizerCarries("oldObject") + " && !" + finalizerCarries("object")
+	return obj{
+		"expression": "!(" + removal + ") || request.userInfo.username == '" + controllerUsername(m) + "'",
+		"message":    "only the controller may remove the validation run cleanup finalizer",
+	}
+}
+
+func lockObjectTarget(m *Matrix, prefix string) string {
+	metadata := prefix + ".metadata"
+	managed := celList(m.Render.ManagedNamespaces)
+	targetLock := "(request.namespace in " + managed + " && " + metadata + ".name.startsWith('" + TargetLockNamePrefix + "'))"
+	semaphore := "(request.namespace == '" + m.Render.OperatorNamespace + "' && " + metadata + ".name.startsWith('" + SemaphoreLockNamePrefix + "'))"
+	return "(" + targetLock + " || " + semaphore + ")"
+}
+
+func lockValidation(m *Matrix) obj {
+	targeted := "(request.operation != 'DELETE' && " + lockObjectTarget(m, "object") + ") || (request.operation == 'DELETE' && " + lockObjectTarget(m, "oldObject") + ")"
+	return obj{
+		"expression": "!(" + targeted + ") || request.userInfo.username == '" + controllerUsername(m) + "'",
+		"message":    "only the controller may create, update or delete Kimera lock leases",
+	}
+}
+
+func recoveryValidation(m *Matrix) obj {
+	return obj{
+		"expression": "(object.kind == 'RunRecoveryRecord' && object.spec.actor == request.userInfo.username) || (object.kind == 'TargetQuarantine' && request.userInfo.username == '" + controllerUsername(m) + "')",
+		"message":    "recovery actors must match the authenticated creator; only the controller may write target quarantines",
 	}
 }
 
@@ -330,12 +376,13 @@ func resourceRule(operations []string, group, resource string) obj {
 // approved runner list is rendered statically from the matrix (B4): operators change the
 // runner set by changing the rendered artifact, and the generation diff detects drift.
 //
-// Two policies carry the corrected contract of B10. The create/update policy matches every
-// pod and job without an object selector — a selector sees only the new object and cannot
-// express the actor dimension, so the scope decision lives inside the validations
+// The first two policies carry the corrected contract of B10. The create/update policy
+// matches every pod and job without an object selector — a selector sees only the new object
+// and cannot express the actor dimension, so the scope decision lives inside the validations
 // (scopeEscape). The deletion policy matches DELETE only: RBAC cannot label-scope delete,
 // so the exact controller identity may delete solely objects whose old object carries the
-// run label; every other actor passes untouched.
+// run label; every other actor passes untouched. The remaining policies carry the TICKET
+// finalizer, lock-object and recovery-attestation boundaries.
 func renderAdmissionArtifacts(m *Matrix) []Artifact {
 	validationsYAML := []obj{}
 	for _, v := range validations(m) {
@@ -355,10 +402,30 @@ func renderAdmissionArtifacts(m *Matrix) []Artifact {
 		resourceRule([]string{"DELETE"}, "batch", "jobs"),
 	}, []obj{deleteValidation})
 
+	finalizerPolicy := policyDocument(FinalizerPolicyName, []obj{
+		resourceRuleVersion([]string{"UPDATE"}, "validation.kimera.dev", "v1alpha1", "validationruns"),
+		resourceRuleVersion([]string{"UPDATE"}, "validation.kimera.dev", "v1alpha1", "validationruns/status"),
+	}, []obj{finalizerValidation(m)})
+
+	lockPolicy := policyDocument(LockPolicyName, []obj{
+		resourceRule([]string{"CREATE", "UPDATE", "DELETE"}, "coordination.k8s.io", "leases"),
+	}, []obj{lockValidation(m)})
+
+	recoveryPolicy := policyDocument(RecoveryPolicyName, []obj{
+		resourceRuleVersion([]string{"CREATE"}, "validation.kimera.dev", "v1alpha1", "runrecoveryrecords"),
+		resourceRuleVersion([]string{"CREATE", "UPDATE"}, "validation.kimera.dev", "v1alpha1", "targetquarantines"),
+	}, []obj{recoveryValidation(m)})
+
 	return []Artifact{
 		{File: "validatingadmissionpolicy-" + PolicyName + ".yaml", Object: policy},
 		{File: "validatingadmissionpolicybinding-" + PolicyName + ".yaml", Object: bindingDocument(PolicyName)},
 		{File: "validatingadmissionpolicy-" + DeletePolicyName + ".yaml", Object: deletePolicy},
 		{File: "validatingadmissionpolicybinding-" + DeletePolicyName + ".yaml", Object: bindingDocument(DeletePolicyName)},
+		{File: "validatingadmissionpolicy-" + FinalizerPolicyName + ".yaml", Object: finalizerPolicy},
+		{File: "validatingadmissionpolicybinding-" + FinalizerPolicyName + ".yaml", Object: bindingDocument(FinalizerPolicyName)},
+		{File: "validatingadmissionpolicy-" + LockPolicyName + ".yaml", Object: lockPolicy},
+		{File: "validatingadmissionpolicybinding-" + LockPolicyName + ".yaml", Object: bindingDocument(LockPolicyName)},
+		{File: "validatingadmissionpolicy-" + RecoveryPolicyName + ".yaml", Object: recoveryPolicy},
+		{File: "validatingadmissionpolicybinding-" + RecoveryPolicyName + ".yaml", Object: bindingDocument(RecoveryPolicyName)},
 	}
 }

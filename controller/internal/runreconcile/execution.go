@@ -27,7 +27,7 @@ func (r *Reconciler) reconcileExecuting(ctx context.Context, key client.ObjectKe
 	for _, planned := range plans {
 		receipt, found := receiptByDigest(&run.Status, planned.Digest)
 		if !found {
-			if run.Spec.Suspend {
+			if run.Spec.Suspend || emergencySuspendActive(ctx) {
 				// Suspend suppresses the forward effect of starting an operation. The
 				// machine keeps the run in Executing; the next spec change retriggering
 				// reconcile resumes here.
@@ -59,9 +59,13 @@ func (r *Reconciler) reconcileExecuting(ctx context.Context, key client.ObjectKe
 		}
 	}
 	now := r.clock()
-	return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ExecutionFinished: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+	err = r.writeDecision(ctx, key, TransitionFacts{ExecutionFinished: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 		appendPatchCondition(patch, current.Generation, ConditionExecutionComplete, apicommon.ConditionTrue, "ExecutionFinished", "Every planned operation reached a terminal execution state.", now)
 	})
+	if result, held := suspendedForwardResult(ctx, run, r.clock()); held {
+		return result, err
+	}
+	return reconcileResult{Requeue: true}, err
 }
 
 func receiptByDigest(status *validationv1alpha1.ValidationRunStatus, digest string) (validationv1alpha1.OperationReceipt, bool) {
@@ -180,7 +184,7 @@ func (r *Reconciler) reconcileOperationIntent(ctx context.Context, key client.Ob
 	}
 	switch step.Observation.Disposition {
 	case runexec.ObservationAbsent:
-		if run.Spec.Suspend {
+		if run.Spec.Suspend || emergencySuspendActive(ctx) {
 			// Proven absence is assembled as fact, but the create is a forward effect
 			// and stays suppressed while suspended.
 			return reconcileResult{}, nil

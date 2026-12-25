@@ -65,6 +65,11 @@ func operationPlans(run *validationv1alpha1.ValidationRun, recipe *validationv1a
 	return plans, nil
 }
 
+// OperationContentDigest exposes the canonical operation digest to recovery evidence reconstruction.
+func OperationContentDigest(operationType string, parameters []apicommon.Parameter, target validationv1alpha1.RunTarget) string {
+	return operationContentDigest(operationType, parameters, target)
+}
+
 func operationContentDigest(operationType string, parameters []apicommon.Parameter, target validationv1alpha1.RunTarget) string {
 	orderedParameters := make([]apicommon.Parameter, len(parameters))
 	copy(orderedParameters, parameters)

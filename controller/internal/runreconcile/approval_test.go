@@ -587,3 +587,32 @@ func TestForeignNamespaceRunIsIgnoredBeforeApprovalReads(t *testing.T) {
 		t.Fatal("foreign-residence run consumed nonce")
 	}
 }
+
+func TestEmergencySuspendSuppressesNewNonceConsumption(t *testing.T) {
+	h := newApprovalFlowHarness(t, approvalTestNow.Add(time.Hour), nil)
+	run := approvalRunObject(t, h)
+	suspendedCtx := withEmergencySuspendFact(context.Background(), true)
+	if approvalConsumptionAllowed(suspendedCtx, run, false) {
+		t.Fatal("global emergency suspend permitted new nonce consumption")
+	}
+	outcome, err := h.flow.reconcileApprovalMode(suspendedCtx, run, h.facts, approvalConsumptionAllowed(suspendedCtx, run, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !outcome.Pending || outcome.Satisfied {
+		t.Fatalf("suspended approval outcome %+v, want pending", outcome)
+	}
+	if _, found := storedNonce(t, h); found {
+		t.Fatal("nonce consumed under global emergency suspend")
+	}
+	outcome, err = h.flow.reconcileApprovalMode(context.Background(), run, h.facts, approvalConsumptionAllowed(context.Background(), run, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !outcome.Satisfied {
+		t.Fatalf("unsuspended approval outcome %+v, want satisfied", outcome)
+	}
+	if _, found := storedNonce(t, h); !found {
+		t.Fatal("nonce missing after unsuspended approval consumption")
+	}
+}

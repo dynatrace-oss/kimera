@@ -1,0 +1,6 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: EmergencyControl
+metadata:
+  name: global
+spec:
+  globalSuspend: false

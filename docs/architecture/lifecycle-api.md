@@ -1,6 +1,6 @@
 # Lifecycle API
 
-The mutation-lifecycle CRD APIs: five kinds in `validation.kimera.dev/v1alpha1` and
+The mutation-lifecycle CRD APIs: seven kinds in `validation.kimera.dev/v1alpha1` and
 `remediation.kimera.dev/v1alpha1`, plus the two evidence kinds migrated into the same
 generation pipeline. Field-by-field reference with every enum and bound:
 [lifecycle-api-reference.md](lifecycle-api-reference.md) (generated, do not hand-edit).
@@ -13,6 +13,9 @@ generation pipeline. Field-by-field reference with every enum and bound:
 | ValidationRun | validation.kimera.dev | namespaced | one mutation run bound by digest |
 | ValidationApproval | validation.kimera.dev | namespaced | signed approval artifact projection |
 | ApprovalNonce | validation.kimera.dev | cluster | durable replay/revocation record |
+| TargetQuarantine | validation.kimera.dev | cluster | exact-target mutation block after unproven cleanup |
+| EmergencyControl | validation.kimera.dev | cluster | cluster-wide forward-mutation suspend control |
+| RunRecoveryRecord | validation.kimera.dev | cluster | operator attestation for guarded break-glass recovery |
 | RemediationPlan | remediation.kimera.dev | namespaced | remediation lifecycle, separate authorization domain |
 
 ValidationRun targets pin exact workloads in the nested exact-target shape (amendment A4):
@@ -88,7 +91,8 @@ and without the record the reconciler verifies normally or denies.
 The experimental operator reconciles one ValidationRun at a time through nine phases:
 `Accepted`, `AwaitingApproval`, `Preparing`, `Executing`, `Observing`, `Cleaning`,
 `CleanupVerified`, `Completed` and `ManualRecoveryRequired`. `ManualRecoveryRequired` is a
-halting state, not an outcome.
+recovery halt, not an outcome. It can resume into `Cleaning` through the machine-owned T19
+transition after the recovery interval and complete guard re-acquisition.
 
 | Transition | Required fact |
 |---|---|
@@ -96,7 +100,7 @@ halting state, not an outcome.
 | `Accepted` → `AwaitingApproval` | recipe digest, target shape and static budgets validate |
 | `AwaitingApproval` → `Preparing` | the receipt verifies and this run's exact nonce consumption is durable |
 | `AwaitingApproval` → `Cleaning` | denial, approval-await expiry, cancellation or deadline |
-| `Preparing` → `Executing` | live environment identity, pinned targets, budgets, registry membership and exact permission preflights pass |
+| `Preparing` → `Executing` | live environment identity, pinned targets, budgets, registry membership, exact permission preflights, quarantine evaluation and complete guard acquisition pass |
 | `Preparing` → `Cleaning` | any preparation check fails |
 | `Executing` → `Observing` | every serial operation reaches a terminal receipt state |
 | `Executing` → `Cleaning` | operation failure, cancellation or deadline |
@@ -105,7 +109,8 @@ halting state, not an outcome.
 | `Cleaning` → `ManualRecoveryRequired` | structural residue, foreign replacement or persistent uncertainty is proven |
 | `CleanupVerified` → `Completed` | direct post-cleanup verification proves no run-labeled residue |
 | `CleanupVerified` → `ManualRecoveryRequired` | residue exists or cleanliness cannot be proven within the bounded retry budget |
-| `Completed` / `ManualRecoveryRequired` | terminal replay performs no work in v1alpha1 |
+| `ManualRecoveryRequired` → `Cleaning` | T19: the recovery interval expires and the complete target-lock and semaphore set is re-acquired |
+| `Completed` | terminal replay performs no work in v1alpha1 |
 
 Outcome is written only in the single status transition into `Completed`; every other phase
 transition clears or omits it. Failure outranks deadline, deadline outranks cancellation or
@@ -113,7 +118,8 @@ approval-await expiry, and success is lowest precedence. Cancellation and deadli
 through cleanup while cleanup remains unproven. Cleanup itself does not stop or reverse,
 because cleanup is the safety mechanism.
 
-`suspend` suppresses forward effects at the effect points: handlers still run for suspended
+`spec.suspend` and the configured EmergencyControl object's `spec.globalSuspend` suppress
+forward mutation at the effect points: handlers still run for suspended
 runs, because fact assembly — reads and non-persisting dry-run prepares — is not a side effect
 on the target environment. Suspend forbids forward mutation: no approval-nonce consumption
 in `AwaitingApproval`, no operation execution in `Executing`, no forward progression effect in
@@ -121,6 +127,7 @@ any phase. Machine-directed failure transitions into `Cleaning` are
 written regardless of suspension, because evidence facts outrank the suspend hold in the pure
 transition machine. Cancellation and deadline routing is unaffected because cleanup is the
 safety mechanism, not forward progression, and `Cleaning` and `CleanupVerified` never suspend.
+An absent or unreadable EmergencyControl fails closed as global suspension for mutation runs.
 Phase decisions are made only by the pure transition machine, evaluated inside the status
 write against the fresh object; handlers establish evidence facts and the single decision
 application derives the next phase from them.
@@ -160,7 +167,10 @@ Every object-writing operation follows durable intent, execution, outcome record
 direct-reader observation. Each planned operation has one receipt, advanced in place through
 `intent-recorded`, `applied`, `failed` and `cleanup-verified`. Receipt states are monotone:
 they never regress, and terminal states never change. Execution, observation and cleanup share
-one phase-independent operation submachine. The executor prepares the canonical object shape
+one phase-independent operation submachine. Mutation runs enter `Preparing` only behind exact
+target-lock leases and one global mutation-semaphore slot. The semaphore is acquired before the
+complete target-lock set, work starts only with both held, and cleanup or recovery retains the
+guards until target quarantine is durable. The executor prepares the canonical object shape
 once through a server dry-run — measured byte-identical to what the API server persists, on
 both minors — and execution, observation and cleanup all consume that prepared shape, so
 adoption compares server truth against server truth without a hand-maintained default mirror.
@@ -207,8 +217,19 @@ The operator informer cache is restricted to the operator namespace — the only
 generated RoleBinding can list and watch — and a missing informer fails the read rather than
 silently creating an unscoped one; security-critical reads use the direct API reader
 regardless.
-v1alpha1 does not add a finalizer; deleting a ValidationRun can orphan labeled executor
-objects until TICKET.
+ValidationRun carries finalizer `validation.kimera.dev/run-cleanup` from first reconcile. Deletion
+never bypasses cleanup: cleanup-unproven runs continue through cleanup, MRR runs retain the
+finalizer for recovery or guarded break-glass, and verified-complete runs remove it without
+re-proving current cluster state. Finalizer and lock writes use the ValidationRun main resource
+because CRDs expose no separate finalizers endpoint; CEL spec immutability and admission policy
+bound that breadth. A run that passed through ManualRecoveryRequired can complete only with
+outcome `CleanupFailed`; the machine-owned `RecoveryResumed` reason channel on
+`CleanupVerified` carries the passage fact until the proof write. TargetQuarantine is durable
+exact-target evidence, has no expiry, blocks later mutation runs, and is lifted only by verified
+same-run cleanup or deliberate operator deletion. RunRecoveryRecord processing copies residual
+evidence before finalizer removal, assures quarantine, sweeps residual locks and semaphore
+slots, and never writes a successful run outcome. Operator recovery procedures are in
+[operator-recovery-runbook.md](../security/operator-recovery-runbook.md).
 
 ## Measured semantics
 

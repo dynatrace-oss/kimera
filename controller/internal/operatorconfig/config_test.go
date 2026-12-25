@@ -19,10 +19,18 @@ func validConfig() Config {
 			WallClockSeconds: 900,
 			Concurrency:      1,
 		},
-		ApprovalAwaitTimeout: 10 * time.Minute,
-		CleanupRetryWindow:   5 * time.Minute,
-		ObservationWindow:    2 * time.Minute,
-		TrustBundlePath:      "/etc/kimera/trust-bundle.json",
+		MutationSlots:           1,
+		ApprovalAwaitTimeout:    10 * time.Minute,
+		CleanupRetryWindow:      5 * time.Minute,
+		ObservationWindow:       2 * time.Minute,
+		RecoveryResumeInterval:  10 * time.Minute,
+		EmergencyControlName:    "global",
+		BreakerFailureThreshold: 5,
+		BreakerOpenDuration:     30 * time.Second,
+		BreakerHalfOpenProbes:   1,
+		BreakerCallTimeout:      10 * time.Second,
+		ApprovalNonceRetention:  168 * time.Hour,
+		TrustBundlePath:         "/etc/kimera/trust-bundle.json",
 		RunnerServiceAccounts: map[string]string{
 			"api-observer": "kimera-runner-api-observer",
 		},
@@ -84,6 +92,20 @@ func TestValidateRejectsIncompleteOrAmbiguousConfig(t *testing.T) {
 			want: "ceiling",
 		},
 		{
+			name: "zero mutation slots",
+			mutate: func(c *Config) {
+				c.MutationSlots = 0
+			},
+			want: "mutation slots",
+		},
+		{
+			name: "mutation slots above maximum",
+			mutate: func(c *Config) {
+				c.MutationSlots = 17
+			},
+			want: "mutation slots",
+		},
+		{
 			name: "approval timeout absent",
 			mutate: func(c *Config) {
 				c.ApprovalAwaitTimeout = 0
@@ -103,6 +125,41 @@ func TestValidateRejectsIncompleteOrAmbiguousConfig(t *testing.T) {
 				c.ObservationWindow = 0
 			},
 			want: "observation",
+		},
+		{
+			name: "recovery interval below floor",
+			mutate: func(c *Config) {
+				c.RecoveryResumeInterval = 30 * time.Second
+			},
+			want: "recovery resume",
+		},
+		{
+			name: "emergency control name malformed",
+			mutate: func(c *Config) {
+				c.EmergencyControlName = "Bad_Name"
+			},
+			want: "emergency control",
+		},
+		{
+			name: "breaker threshold absent",
+			mutate: func(c *Config) {
+				c.BreakerFailureThreshold = 0
+			},
+			want: "breaker failure threshold",
+		},
+		{
+			name: "breaker call timeout too small",
+			mutate: func(c *Config) {
+				c.BreakerCallTimeout = 100 * time.Millisecond
+			},
+			want: "breaker call timeout",
+		},
+		{
+			name: "approval nonce retention too small",
+			mutate: func(c *Config) {
+				c.ApprovalNonceRetention = 30 * time.Minute
+			},
+			want: "approval nonce retention",
 		},
 		{
 			name: "trust bundle path absent",
@@ -166,6 +223,16 @@ func TestLoadBindsFlagsAndEnvironment(t *testing.T) {
 	}
 	if cfg.RunnerServiceAccounts["api-observer"] != "kimera-runner-api-observer" {
 		t.Fatalf("runner account not loaded: %#v", cfg.RunnerServiceAccounts)
+	}
+	if cfg.MutationSlots != 1 {
+		t.Fatalf("mutation slots default %d, want 1", cfg.MutationSlots)
+	}
+	override, err := Load([]string{"--mutation-slots", "2"}, getenv)
+	if err != nil {
+		t.Fatalf("load mutation slot override: %v", err)
+	}
+	if override.MutationSlots != 2 {
+		t.Fatalf("mutation slots override %d, want 2", override.MutationSlots)
 	}
 }
 

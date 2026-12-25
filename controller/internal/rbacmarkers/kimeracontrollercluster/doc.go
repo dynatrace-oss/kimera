@@ -8,3 +8,9 @@ package kimeracontrollercluster
 // +kubebuilder:rbac:groups="validation.kimera.dev",resources=approvalnonces,verbs=create;get;list;watch
 // +kubebuilder:rbac:groups="authorization.k8s.io",resources=selfsubjectaccessreviews;selfsubjectrulesreviews,verbs=create
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=targetquarantines,verbs=get;list;watch;create;delete
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=targetquarantines/status,verbs=update;patch
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=emergencycontrols,verbs=get;list;watch
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=emergencycontrols/status,verbs=update;patch
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=runrecoveryrecords,verbs=get;list;watch
+// +kubebuilder:rbac:groups="validation.kimera.dev",resources=runrecoveryrecords/status,verbs=update;patch

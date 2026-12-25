@@ -29,8 +29,29 @@ rules:
 - apiGroups:
   - validation.kimera.dev
   resources:
+  - emergencycontrols
+  - runrecoveryrecords
   - validationrecipes
   verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - emergencycontrols/status
+  - runrecoveryrecords/status
+  - targetquarantines/status
+  verbs:
+  - patch
+  - update
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - targetquarantines
+  verbs:
+  - create
+  - delete
   - get
   - list
   - watch

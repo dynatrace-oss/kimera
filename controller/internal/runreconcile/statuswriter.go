@@ -126,7 +126,7 @@ func knownReceiptState(state validationv1alpha1.ReceiptState) bool {
 // terminal states carry outcome evidence, and evidence outside the vocabulary is no evidence.
 func knownOutcome(outcome validationv1alpha1.RunOutcome) bool {
 	switch outcome {
-	case validationv1alpha1.OutcomeSucceeded, validationv1alpha1.OutcomeFailed, validationv1alpha1.OutcomeCancelled, validationv1alpha1.OutcomeTimedOut:
+	case validationv1alpha1.OutcomeSucceeded, validationv1alpha1.OutcomeFailed, validationv1alpha1.OutcomeCancelled, validationv1alpha1.OutcomeTimedOut, validationv1alpha1.OutcomeCleanupFailed:
 		return true
 	default:
 		return false

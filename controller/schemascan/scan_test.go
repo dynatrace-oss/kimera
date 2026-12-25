@@ -63,8 +63,8 @@ func TestNoUnboundedSpecOrStatus(t *testing.T) {
 			}
 		}
 	}
-	if crds != 7 {
-		t.Errorf("expected 7 generated CRDs, found %d", crds)
+	if crds != 10 {
+		t.Errorf("expected 10 generated CRDs, found %d", crds)
 	}
 	sort.Strings(violations)
 	if len(violations) > 0 {

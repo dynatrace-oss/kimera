@@ -1,0 +1,26 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kimera-lock-objects.validation.kimera.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - coordination.k8s.io
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      - DELETE
+      resources:
+      - leases
+  validations:
+  - expression: '!((request.operation != ''DELETE'' && ((request.namespace in [''unguard'']
+      && object.metadata.name.startsWith(''kimera-tl-'')) || (request.namespace ==
+      ''kimera-system'' && object.metadata.name.startsWith(''kimera-ms-'')))) || (request.operation
+      == ''DELETE'' && ((request.namespace in [''unguard''] && oldObject.metadata.name.startsWith(''kimera-tl-''))
+      || (request.namespace == ''kimera-system'' && oldObject.metadata.name.startsWith(''kimera-ms-'')))))
+      || request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller'''
+    message: only the controller may create, update or delete Kimera lock leases

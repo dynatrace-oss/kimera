@@ -1,0 +1,14 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: RunRecoveryRecord
+metadata:
+  name: rr-5aa4e63c-9a3f-4f3d-b182-62d41095d810
+spec:
+  runRef:
+    name: run-unguard-baseline
+    uid: 5aa4e63c-9a3f-4f3d-b182-62d41095d810
+    namespace: kimera-system
+  actor: operator@example.com
+  reason: Manual recovery is complete and the operator accepts break-glass finalizer removal.
+  recoverySteps:
+    - Remove the foreign replacement object after preserving evidence.
+    - Verify that no run-labeled object remains in the declared target.

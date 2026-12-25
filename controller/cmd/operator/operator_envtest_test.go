@@ -205,3 +205,147 @@ func TestEnvtestOperatorManagerClosedProductionRegistry(t *testing.T) {
 		})
 	}
 }
+
+func TestEnvtestEmergencyControlWatchRetriggerSuspendedRun(t *testing.T) {
+	for _, version := range testenv.Versions {
+		t.Run(version, func(t *testing.T) {
+			env, _ := testenv.StartAPI(t, version, []string{testenv.CRDBases(t)})
+			c, err := client.New(env.Config, client.Options{Scheme: operatorEnvScheme(t)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := context.Background()
+			for _, namespace := range []string{"kimera-system", "unguard"} {
+				obj := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
+				if err := c.Create(ctx, obj); err != nil {
+					t.Fatal(err)
+				}
+			}
+			control := &validationv1alpha1.EmergencyControl{ObjectMeta: metav1.ObjectMeta{Name: "global"}}
+			control.Spec.GlobalSuspend = true
+			if err := c.Create(ctx, control); err != nil {
+				t.Fatal(err)
+			}
+			kubeSystem := &corev1.Namespace{}
+			if err := c.Get(ctx, client.ObjectKey{Name: "kube-system"}, kubeSystem); err != nil {
+				t.Fatal(err)
+			}
+			unguard := &corev1.Namespace{}
+			if err := c.Get(ctx, client.ObjectKey{Name: "unguard"}, unguard); err != nil {
+				t.Fatal(err)
+			}
+			recipe := &validationv1alpha1.ValidationRecipe{
+				ObjectMeta: metav1.ObjectMeta{Name: "operator-suspend-recipe"},
+				Spec: validationv1alpha1.ValidationRecipeSpec{
+					Version: "validation-recipe/v2", Preconditions: []string{"namespace_exists"}, TargetSelector: validationv1alpha1.RecipeTargetSelector{Namespaces: []string{"unguard"}},
+					Risk: "mutation", ExpectedSignals: []string{"namespace_assessed"}, EvidenceRequirements: []string{"observation_reference"}, Cleanup: "delete",
+					RequiredCapabilities: []string{}, Operations: []validationv1alpha1.RecipeOperation{{Type: "production_smoke", Parameters: []apicommon.Parameter{}}},
+					Budgets: &validationv1alpha1.RecipeBudgets{Operations: 1, Mutations: 1, WallClockSeconds: 900, Concurrency: 1},
+				},
+			}
+			digest, err := runreconcile.RecipeDocumentDigest(recipe.Spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Create(ctx, recipe); err != nil {
+				t.Fatal(err)
+			}
+			run := &validationv1alpha1.ValidationRun{
+				ObjectMeta: metav1.ObjectMeta{Name: "operator-suspend-run", Namespace: "kimera-system"},
+				Spec: validationv1alpha1.ValidationRunSpec{
+					RecipeRef: recipe.Name, RecipeDigest: digest, PlanDigest: strings.Repeat("b", 64),
+					Target:   validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{{Name: "unguard"}}},
+					Deadline: apicommon.Timestamp(time.Now().UTC().Add(time.Hour).Format(time.RFC3339)),
+				},
+			}
+			if err := c.Create(ctx, run); err != nil {
+				t.Fatal(err)
+			}
+			run.Status.Phase = validationv1alpha1.PhaseExecuting
+			run.Status.ObservedGeneration = run.Generation
+			if err := c.Status().Update(ctx, run); err != nil {
+				t.Fatal(err)
+			}
+			keypair := approvaltest.GenerateKey(t)
+			bundle := approvaltest.BuildBundle(t, "kimera-operator", []approvaltest.BundleKey{{Key: keypair, Issuer: "issuer-alpha"}}, nil)
+			bundlePath := filepath.Join(t.TempDir(), "trust-bundle.json")
+			if err := os.WriteFile(bundlePath, bundle, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg := operatorconfig.Config{
+				OperatorNamespace: "kimera-system", ClusterUID: string(kubeSystem.UID), ManagedNamespaces: []operatorconfig.NamespaceIdentity{{Name: "unguard", UID: string(unguard.UID)}},
+				Ceilings: operatorconfig.Ceilings{Operations: 4, Mutations: 4, WallClockSeconds: 3600, Concurrency: 1}, ApprovalAwaitTimeout: time.Minute,
+				CleanupRetryWindow: 300 * time.Millisecond, ObservationWindow: 50 * time.Millisecond, TrustBundlePath: bundlePath,
+				RunnerServiceAccounts: map[string]string{"api-observer": "kimera-runner-api-observer"},
+			}
+			scheme, err := buildScheme()
+			if err != nil {
+				t.Fatal(err)
+			}
+			skipNameValidation := true
+			options := managerOptions(scheme, cfg.OperatorNamespace)
+			options.Controller = ctrlconfig.Controller{SkipNameValidation: &skipNameValidation}
+			mgr, err := ctrl.NewManager(env.Config, options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := configureOperator(mgr, env.Config, cfg); err != nil {
+				t.Fatal(err)
+			}
+			managerCtx, cancel := context.WithCancel(ctx)
+			managerErr := make(chan error, 1)
+			go func() { managerErr <- mgr.Start(managerCtx) }()
+			defer func() {
+				cancel()
+				select {
+				case err := <-managerErr:
+					if err != nil {
+						t.Errorf("operator manager exited with error: %v", err)
+					}
+				case <-time.After(5 * time.Second):
+					t.Error("operator manager did not stop")
+				}
+			}()
+
+			key := client.ObjectKeyFromObject(run)
+			finalizerSeen := false
+			for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+				stored := &validationv1alpha1.ValidationRun{}
+				if err := c.Get(ctx, key, stored); err != nil {
+					t.Fatal(err)
+				}
+				if len(stored.Finalizers) != 0 {
+					finalizerSeen = true
+					break
+				}
+				time.Sleep(25 * time.Millisecond)
+			}
+			if !finalizerSeen {
+				t.Fatal("suspended run finalizer was not reconciled")
+			}
+			storedControl := &validationv1alpha1.EmergencyControl{}
+			if err := c.Get(ctx, client.ObjectKey{Name: "global"}, storedControl); err != nil {
+				t.Fatal(err)
+			}
+			storedControl.Spec.GlobalSuspend = false
+			if err := c.Update(ctx, storedControl); err != nil {
+				t.Fatal(err)
+			}
+			progressed := false
+			for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+				stored := &validationv1alpha1.ValidationRun{}
+				if err := c.Get(ctx, key, stored); err != nil {
+					t.Fatal(err)
+				}
+				if stored.Status.Phase != validationv1alpha1.PhaseExecuting {
+					progressed = true
+					break
+				}
+				time.Sleep(25 * time.Millisecond)
+			}
+			if !progressed {
+				t.Fatal("EmergencyControl update did not retrigger the suspended run")
+			}
+		})
+	}
+}

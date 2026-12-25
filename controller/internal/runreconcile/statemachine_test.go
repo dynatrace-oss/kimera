@@ -108,6 +108,16 @@ func TestTransitionTable(t *testing.T) {
 			want:  validationv1alpha1.PhaseManualRecoveryRequired,
 		},
 		{
+			name:  "T19 requested recovery resumes cleaning",
+			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseManualRecoveryRequired, RecoveryResumeRequested: true},
+			want:  validationv1alpha1.PhaseCleaning,
+		},
+		{
+			name:  "T19 deletion does not suppress recovery resume",
+			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseManualRecoveryRequired, RecoveryResumeRequested: true, DeletionRequested: true},
+			want:  validationv1alpha1.PhaseCleaning,
+		},
+		{
 			name:  "T18 completed replay is halting",
 			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseCompleted},
 			want:  validationv1alpha1.PhaseCompleted,
@@ -180,6 +190,37 @@ func TestCrossPhaseCancelDeadlineAndSuspend(t *testing.T) {
 	suspended.DeadlinePassed = true
 	if got := EvaluateTransition(suspended).Phase; got != validationv1alpha1.PhaseCleaning {
 		t.Fatalf("suspend froze deadline progression: got %q", got)
+	}
+}
+
+func TestDeletionTransitionRules(t *testing.T) {
+	for _, phase := range []validationv1alpha1.RunPhase{
+		validationv1alpha1.PhaseAccepted,
+		validationv1alpha1.PhaseAwaitingApproval,
+		validationv1alpha1.PhasePreparing,
+		validationv1alpha1.PhaseExecuting,
+		validationv1alpha1.PhaseObserving,
+	} {
+		t.Run("deletion routes "+string(phase)+" to cleaning", func(t *testing.T) {
+			got := EvaluateTransition(TransitionFacts{HasStatus: true, Phase: phase, DeletionRequested: true, StaticValid: true, ApprovalSatisfied: true, PreparationReady: true, ExecutionFinished: true, ObservationFinished: true})
+			if got.Phase != validationv1alpha1.PhaseCleaning {
+				t.Fatalf("got %q, want Cleaning", got.Phase)
+			}
+		})
+	}
+
+	proven := TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseCleanupVerified, DeletionRequested: true, CleanupComplete: true, FixedCompletionOutcome: validationv1alpha1.OutcomeSucceeded, PostCleanupVerified: true}
+	if got := EvaluateTransition(proven); got.Phase != validationv1alpha1.PhaseCleanupVerified || got.Outcome != "" {
+		t.Fatalf("deletion completion suppression produced %+v", got)
+	}
+	proven.CleanupComplete = false
+	if got := EvaluateTransition(proven); got.Phase != validationv1alpha1.PhaseCleaning {
+		t.Fatalf("unproven deleting cleanup went to %q, want Cleaning", got.Phase)
+	}
+	for _, phase := range []validationv1alpha1.RunPhase{validationv1alpha1.PhaseCompleted, validationv1alpha1.PhaseManualRecoveryRequired} {
+		if got := EvaluateTransition(TransitionFacts{HasStatus: true, Phase: phase, DeletionRequested: true}); got.Phase != phase {
+			t.Fatalf("deletion rerouted terminal-held phase %s to %s", phase, got.Phase)
+		}
 	}
 }
 

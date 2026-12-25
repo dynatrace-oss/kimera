@@ -5,8 +5,8 @@ import (
 )
 
 // TransitionFacts is the level-triggered view of the world used by the pure state machine.
-// Facts are derived fresh on every reconcile from durable status, spec and direct observation,
-// never from the event that caused the reconcile. CleanupComplete means durable proof in a
+// Facts are derived fresh on every reconcile from durable status, spec, deletion state and
+// direct observation, never from the event that caused the reconcile. CleanupComplete means durable proof in a
 // CleanupVerified run; FixedCompletionOutcome is the outcome frozen at that proof.
 // TerminalFailure carries one meaning in each direction: as a transition input it asserts
 // that a terminal failure is durably recorded this reconcile and routes forward phases to
@@ -31,8 +31,10 @@ type TransitionFacts struct {
 	CleanupStructuralFailure     bool
 	PostCleanupVerified          bool
 	PostCleanupStructuralFailure bool
+	RecoveryResumeRequested      bool
 	CancelRequested              bool
 	DeadlinePassed               bool
+	DeletionRequested            bool
 	Suspended                    bool
 	TerminalFailure              bool
 }
@@ -54,11 +56,17 @@ func EvaluateTransition(facts TransitionFacts) Transition {
 	if phase == "" {
 		phase = validationv1alpha1.PhaseAccepted
 	}
-	if phase == validationv1alpha1.PhaseCompleted || phase == validationv1alpha1.PhaseManualRecoveryRequired {
+	if phase == validationv1alpha1.PhaseCompleted {
+		return Transition{Phase: phase}
+	}
+	if phase == validationv1alpha1.PhaseManualRecoveryRequired {
+		if facts.RecoveryResumeRequested {
+			return Transition{Phase: validationv1alpha1.PhaseCleaning}
+		}
 		return Transition{Phase: phase}
 	}
 
-	if facts.DeadlinePassed || facts.CancelRequested {
+	if facts.DeletionRequested || facts.DeadlinePassed || facts.CancelRequested {
 		cleanupProven := phase == validationv1alpha1.PhaseCleanupVerified && facts.CleanupComplete
 		if phase != validationv1alpha1.PhaseCleaning && !cleanupProven {
 			return Transition{Phase: validationv1alpha1.PhaseCleaning}
@@ -128,7 +136,7 @@ func EvaluateTransition(facts TransitionFacts) Transition {
 		if facts.PostCleanupStructuralFailure {
 			return Transition{Phase: validationv1alpha1.PhaseManualRecoveryRequired}
 		}
-		if facts.PostCleanupVerified {
+		if facts.PostCleanupVerified && !facts.DeletionRequested {
 			outcome := facts.FixedCompletionOutcome
 			if outcome == "" {
 				outcome = CompletionOutcome(facts)

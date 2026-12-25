@@ -6,6 +6,7 @@ import (
 
 	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
+	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -23,10 +24,14 @@ func (r *Reconciler) reconcileAccepted(ctx context.Context, key client.ObjectKey
 		return r.validationFailureResult(ctx, key, err, ConditionBudgetReserved)
 	}
 	now := r.clock()
-	return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{StaticValid: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+	err = r.writeDecision(ctx, key, TransitionFacts{StaticValid: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 		appendPatchCondition(patch, current.Generation, ConditionTargetsVerified, apicommon.ConditionTrue, "StaticValidationPassed", "Static recipe and target validation passed.", now)
 		appendPatchCondition(patch, current.Generation, ConditionBudgetReserved, apicommon.ConditionTrue, "BudgetValidated", "Run budget overrides lower the approved ceilings.", now)
 	})
+	if result, held := suspendedForwardResult(ctx, run, r.clock()); held {
+		return result, err
+	}
+	return reconcileResult{Requeue: true}, err
 }
 
 func (r *Reconciler) reconcileAwaitingApproval(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
@@ -45,14 +50,14 @@ func (r *Reconciler) reconcileAwaitingApproval(ctx context.Context, key client.O
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
 	if !waitExpired {
-		if err := r.preflight.Check(ctx, planAccessRequirements(run)); err != nil {
+		if err := r.preflight.Check(ctx, planAccessRequirements(run, recipe, r.config.OperatorNamespace)); err != nil {
 			return r.validationFailureResult(ctx, key, err, ConditionPermissionsVerified)
 		}
 	}
 	// Suspend suppresses exactly one effect here: new nonce consumption. Verification,
 	// denial classification and wait-expiry classification are fact assembly and run
 	// lifecycle bookkeeping, so they proceed while suspended.
-	outcome, err := r.approval.reconcileApprovalMode(ctx, run, facts, !waitExpired && !run.Spec.Suspend)
+	outcome, err := r.approval.reconcileApprovalMode(ctx, run, facts, approvalConsumptionAllowed(ctx, run, waitExpired))
 	if err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionPermissionsVerified)
 	}
@@ -70,10 +75,14 @@ func (r *Reconciler) reconcileAwaitingApproval(ctx context.Context, key client.O
 		return reconcileResult{Requeue: true}, err
 	}
 	if outcome.Satisfied {
-		return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ApprovalSatisfied: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+		err = r.writeDecision(ctx, key, TransitionFacts{ApprovalSatisfied: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 			appendPatchCondition(patch, current.Generation, ConditionApprovalVerified, apicommon.ConditionTrue, "ConsumptionVerified", "Approval consumption verified.", now)
 			appendPatchCondition(patch, current.Generation, ConditionPermissionsVerified, apicommon.ConditionTrue, "PreflightAllowed", "Exact permission preflights passed.", now)
 		})
+		if result, held := suspendedForwardResult(ctx, run, r.clock()); held {
+			return result, err
+		}
+		return reconcileResult{Requeue: true}, err
 	}
 	if waitExpired {
 		return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ApprovalWaitExpired: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
@@ -98,14 +107,42 @@ func (r *Reconciler) reconcilePreparing(ctx context.Context, key client.ObjectKe
 	if err := VerifyPinnedTargets(ctx, r.reader, run.Spec.Target); err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
-	if err := r.preflight.Check(ctx, planAccessRequirements(run)); err != nil {
+	if err := r.preflight.Check(ctx, planAccessRequirements(run, recipe, r.config.OperatorNamespace)); err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionPermissionsVerified)
 	}
+	mutationRun := mutationClassified(recipe)
+	if mutationRun {
+		lockSet, err := runcontrol.TargetLockSet(run.Spec.Target, r.config.ManagedNamespaces)
+		if err != nil {
+			return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
+		}
+		blocked, err := r.quarantine.Blocks(ctx, run.Spec.Target, r.config.ManagedNamespaces)
+		if err != nil {
+			return reconcileResult{}, err
+		}
+		if blocked {
+			return reconcileResult{RequeueAfter: runcontrol.TargetLockBackoff(string(run.UID))}, nil
+		}
+		acquisition, err := r.acquireGuardInfrastructure(ctx, key, run, lockSet)
+		if err != nil {
+			return reconcileResult{}, err
+		}
+		if !acquisition.Held {
+			return reconcileResult{RequeueAfter: runcontrol.TargetLockBackoff(string(run.UID))}, nil
+		}
+	}
 	now := r.clock()
-	return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{PreparationReady: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+	err = r.writeDecision(ctx, key, TransitionFacts{PreparationReady: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 		appendPatchCondition(patch, current.Generation, ConditionTargetsVerified, apicommon.ConditionTrue, "TargetsPinned", "Environment and pinned target identity verified.", now)
 		appendPatchCondition(patch, current.Generation, ConditionBudgetReserved, apicommon.ConditionTrue, "BudgetReserved", "Effective run budget is within the approved ceilings.", now)
+		if mutationRun {
+			appendPatchCondition(patch, current.Generation, ConditionTargetLocked, apicommon.ConditionTrue, "TargetLocksAcquired", "The complete target lock set is held.", now)
+		}
 	})
+	if result, held := suspendedForwardResult(ctx, run, r.clock()); held {
+		return result, err
+	}
+	return reconcileResult{Requeue: true}, err
 }
 
 func preparationCondition(err error) string {
@@ -120,7 +157,22 @@ func preparationCondition(err error) string {
 	return ConditionTargetsVerified
 }
 
-func planAccessRequirements(run *validationv1alpha1.ValidationRun) []AccessRequirement {
+func mutationClassified(recipe *validationv1alpha1.ValidationRecipe) bool {
+	return recipe.Spec.Risk != "read_only"
+}
+
+func effectiveMutationSlots(value uint32) uint32 {
+	if value == 0 {
+		return 1
+	}
+	return value
+}
+
+func approvalConsumptionAllowed(ctx context.Context, run *validationv1alpha1.ValidationRun, waitExpired bool) bool {
+	return !waitExpired && !run.Spec.Suspend && !emergencySuspendActive(ctx)
+}
+
+func planAccessRequirements(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, operatorNamespace string) []AccessRequirement {
 	requirements := []AccessRequirement{}
 	for _, namespace := range run.Spec.Target.Namespaces {
 		for _, entry := range []struct {
@@ -135,6 +187,23 @@ func planAccessRequirements(run *validationv1alpha1.ValidationRun) []AccessRequi
 			}
 		}
 		requirements = append(requirements, AccessRequirement{Resource: "pods/log", Verb: "get", Namespace: namespace.Name})
+	}
+	if !mutationClassified(recipe) {
+		return requirements
+	}
+	leaseVerbs := []string{"create", "get", "list", "update", "delete"}
+	for _, namespace := range run.Spec.Target.Namespaces {
+		for _, verb := range leaseVerbs {
+			requirements = append(requirements, AccessRequirement{Group: "coordination.k8s.io", Resource: "leases", Verb: verb, Namespace: namespace.Name})
+		}
+	}
+	for _, verb := range leaseVerbs {
+		requirements = append(requirements, AccessRequirement{Group: "coordination.k8s.io", Resource: "leases", Verb: verb, Namespace: operatorNamespace})
+	}
+	for _, resource := range []string{"targetquarantines", "emergencycontrols"} {
+		for _, verb := range []string{"get", "list", "watch"} {
+			requirements = append(requirements, AccessRequirement{Group: validationv1alpha1.Group, Resource: resource, Verb: verb})
+		}
 	}
 	return requirements
 }

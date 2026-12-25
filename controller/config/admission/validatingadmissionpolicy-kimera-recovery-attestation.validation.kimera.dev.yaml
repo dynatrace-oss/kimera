@@ -1,0 +1,30 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kimera-recovery-attestation.validation.kimera.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - validation.kimera.dev
+      apiVersions:
+      - v1alpha1
+      operations:
+      - CREATE
+      resources:
+      - runrecoveryrecords
+    - apiGroups:
+      - validation.kimera.dev
+      apiVersions:
+      - v1alpha1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - targetquarantines
+  validations:
+  - expression: (object.kind == 'RunRecoveryRecord' && object.spec.actor == request.userInfo.username)
+      || (object.kind == 'TargetQuarantine' && request.userInfo.username == 'system:serviceaccount:kimera-system:kimera-controller')
+    message: recovery actors must match the authenticated creator; only the controller
+      may write target quarantines

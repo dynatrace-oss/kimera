@@ -25,6 +25,7 @@ import (
 const (
 	cleanupObserveRequeue       = 200 * time.Millisecond
 	cleanupCompleteReasonPrefix = "CleanupComplete"
+	recoveryResumedReason       = "RecoveryResumed"
 	foreignResidualResult       = "foreign-run-labeled-object"
 )
 
@@ -41,7 +42,7 @@ func fixedCleanupOutcome(status *validationv1alpha1.ValidationRunStatus) (valida
 	}
 	outcome := validationv1alpha1.RunOutcome(strings.TrimPrefix(condition.Reason, cleanupCompleteReasonPrefix))
 	switch outcome {
-	case validationv1alpha1.OutcomeSucceeded, validationv1alpha1.OutcomeFailed, validationv1alpha1.OutcomeCancelled, validationv1alpha1.OutcomeTimedOut:
+	case validationv1alpha1.OutcomeSucceeded, validationv1alpha1.OutcomeFailed, validationv1alpha1.OutcomeCancelled, validationv1alpha1.OutcomeTimedOut, validationv1alpha1.OutcomeCleanupFailed:
 		return outcome, true
 	default:
 		return "", false
@@ -53,10 +54,32 @@ func cleanupProofDurable(status *validationv1alpha1.ValidationRunStatus) bool {
 	return ok
 }
 
+func recoveryPassageEvidence(status *validationv1alpha1.ValidationRunStatus) bool {
+	condition, ok := getCondition(status, ConditionCleanupVerified)
+	if !ok {
+		return false
+	}
+	if condition.Reason == recoveryResumedReason || strings.Contains(condition.Reason, recoveryResumedReason) {
+		return true
+	}
+	outcome, fixed := fixedCleanupOutcome(status)
+	return fixed && outcome == validationv1alpha1.OutcomeCleanupFailed
+}
+
+func composeRecoveryEvidenceReason(passage bool, reason string) string {
+	if !passage || strings.Contains(reason, recoveryResumedReason) {
+		return reason
+	}
+	return recoveryResumedReason + reason
+}
+
 func (r *Reconciler) reconcileCleaning(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
 	plans, err := r.cleanupPlans(ctx, run)
 	if err != nil {
-		return reconcileResult{}, err
+		if operation, ok := runexec.PermissionOperationOf(err); ok && permdeny.Classify(err, operation).Blocked {
+			return reconcileResult{}, err
+		}
+		return r.retryOrFailCleanup(ctx, key, run, false)
 	}
 	danglingIntent := false
 	residual := false
@@ -116,6 +139,8 @@ func (r *Reconciler) reconcileCleaning(ctx context.Context, key client.ObjectKey
 			}
 			if len(foreignEffects) > 0 {
 				appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionFalse, "CleanupForeignObjectResidual", residualBlockingMessage(observed, representative), now)
+			} else if _, hasEvidence := getCondition(&current.Status, ConditionCleanupVerified); !hasEvidence {
+				appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionFalse, "CleanupResidualEvidence", "Cleanup cannot prove every recorded operation footprint absent.", now)
 			}
 		})
 	}
@@ -129,6 +154,9 @@ func (r *Reconciler) reconcileCleaning(ctx context.Context, key client.ObjectKey
 			deadlinePassed = true
 		}
 		fixedOutcome := CompletionOutcome(completionFacts(current, deadlinePassed))
+		if recoveryPassageEvidence(&current.Status) {
+			fixedOutcome = validationv1alpha1.OutcomeCleanupFailed
+		}
 		appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionTrue, cleanupCompleteReason(fixedOutcome), "Every applied operation is verifiably absent.", now)
 	})
 }
@@ -378,6 +406,7 @@ func (r *Reconciler) retryOrFailCleanup(ctx context.Context, key client.ObjectKe
 		reason = "CleanupUndetermined"
 		message = "A dangling intent-recorded receipt blocks automatic cleanup verification."
 	}
+	reason = composeRecoveryEvidenceReason(recoveryPassageEvidence(&run.Status), reason)
 	now := r.clock()
 	condition, ok := getCondition(&run.Status, ConditionCleanupVerified)
 	if !ok || condition.Status != apicommon.ConditionUnknown || condition.Reason != reason {
@@ -407,7 +436,10 @@ type runObjectReference struct {
 func (r *Reconciler) reconcileCleanupVerified(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
 	for _, receipt := range run.Status.Receipts {
 		if receipt.State == validationv1alpha1.ReceiptStateIntentRecorded || receipt.State == validationv1alpha1.ReceiptStateApplied {
-			return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true}, nil)
+			now := r.clock()
+			return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+				appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionFalse, "PostCleanupReceiptRegression", "A nonterminal operation receipt regressed after cleanup verification.", now)
+			})
 		}
 	}
 	residue, err := r.scanPostCleanupResidue(ctx, run)
@@ -417,7 +449,10 @@ func (r *Reconciler) reconcileCleanupVerified(ctx context.Context, key client.Ob
 	if err := VerifyPinnedTargets(ctx, r.reader, run.Spec.Target); err != nil {
 		var validation *validationFailure
 		if errors.As(err, &validation) {
-			return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true}, nil)
+			now := r.clock()
+			return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+				appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionFalse, "PostCleanupPinnedTargetDrift", "A pinned target identity changed after cleanup verification.", now)
+			})
 		}
 		return r.retryPostCleanupVerification(ctx, key, run)
 	}
@@ -430,6 +465,15 @@ func (r *Reconciler) reconcileCleanupVerified(ctx context.Context, key client.Ob
 		return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 			appendPatchCondition(patch, current.Generation, ConditionCleanupVerified, apicommon.ConditionFalse, "PostCleanupResidue", residualBlockingMessage(summary.Observed, summary.Representative), now)
 		})
+	}
+	if run.DeletionTimestamp != nil {
+		return r.completeDeletion(ctx, key, run)
+	}
+	if err := r.quarantine.LiftOwned(ctx, run, r.config.ManagedNamespaces); err != nil {
+		return reconcileResult{}, err
+	}
+	if err := r.releaseGuardInfrastructure(ctx, run); err != nil {
+		return reconcileResult{}, err
 	}
 	deadlinePassed, deadlineErr := runDeadlinePassed(run, r.clock())
 	if deadlineErr != nil {
@@ -481,9 +525,14 @@ func runObjectSortKey(object runObjectReference) string {
 func (r *Reconciler) retryPostCleanupVerification(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
 	conditionStatus := apicommon.ConditionUnknown
 	reason := "PostCleanupUnproven"
-	if fixedOutcome, proven := fixedCleanupOutcome(&run.Status); proven {
+	proven := false
+	if fixedOutcome, fixed := fixedCleanupOutcome(&run.Status); fixed {
+		proven = true
 		conditionStatus = apicommon.ConditionTrue
 		reason = cleanupCompleteReason(fixedOutcome)
+	}
+	if !proven {
+		reason = composeRecoveryEvidenceReason(recoveryPassageEvidence(&run.Status), reason)
 	}
 	message := "Post-cleanup cleanliness cannot currently be proven."
 	now := r.clock()

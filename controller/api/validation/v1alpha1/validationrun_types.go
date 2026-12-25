@@ -152,6 +152,9 @@ const (
 	PhaseManualRecoveryRequired RunPhase = "ManualRecoveryRequired"
 )
 
+// RunCleanupFinalizer is the controller-owned finalizer that delays deletion until cleanup is proven.
+const RunCleanupFinalizer = "validation.kimera.dev/run-cleanup"
+
 // RunOutcome is the terminal result, absent until the run completes.
 type RunOutcome string
 
