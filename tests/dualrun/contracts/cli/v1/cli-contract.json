@@ -477,8 +477,8 @@
     }
   },
   "contract": "cli-output",
-  "frozen_at_commit": "ac78c5bf1b18936b024d3c80a4acebf457abeea1",
-  "frozen_at_date": "2026-12-24",
+  "frozen_at_commit": "07e09729371239ed5b54206b20a7183bdd2caf96",
+  "frozen_at_date": "2026-12-25",
   "golden_sha256": {
     "apply-file": "26185203a7a2c81540b90c8be1c3590f6bbc985ff98581a956ca294891414655",
     "apply-generate-yes": "a5bd9d2f1c141117f0ec0b83bb4d7c1f73c77ba6cae11f5971db2a63811c3212",
