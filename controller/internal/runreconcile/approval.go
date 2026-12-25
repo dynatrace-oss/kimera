@@ -310,7 +310,7 @@ func (f *approvalFlow) updateApprovalStatus(ctx context.Context, key client.Obje
 		}
 		lastConflict = err
 	}
-	return fmt.Errorf("write validationapproval status: %w: %v", ErrStatusConflictExhausted, lastConflict)
+	return fmt.Errorf("write validationapproval status: %w: %w", ErrStatusConflictExhausted, lastConflict)
 }
 
 func setApprovalCondition(status *validationv1alpha1.ValidationApprovalStatus, generation int64, conditionStatus apicommon.ConditionStatus, reason, message string, now time.Time) {

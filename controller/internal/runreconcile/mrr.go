@@ -3,7 +3,6 @@ package runreconcile
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -22,37 +21,19 @@ func effectiveRecoveryResumeInterval(value time.Duration) time.Duration {
 	return value
 }
 
-func quarantineFailureClass(status *validationv1alpha1.ValidationRunStatus) validationv1alpha1.QuarantineFailureClass {
-	condition, ok := getCondition(status, ConditionCleanupVerified)
-	if !ok {
-		return validationv1alpha1.QuarantineFailureVerificationIncomplete
+// quarantineFailureEvidence reads the machine-owned cleanup failure fact. Condition display
+// text is never evidence. A missing fact is a legacy-classified evidence state before
+// migration and invalid for every new transition: construction fails closed with static text.
+func quarantineFailureEvidence(status *validationv1alpha1.ValidationRunStatus) (validationv1alpha1.QuarantineFailureClass, string) {
+	if status.CleanupFailure == nil {
+		return validationv1alpha1.QuarantineFailureVerificationIncomplete, "verification-incomplete/legacy-evidence-unmapped"
 	}
-	reason := strings.ToLower(condition.Reason)
-	switch {
-	case strings.Contains(reason, "foreign"), strings.Contains(reason, "replacement"):
-		return validationv1alpha1.QuarantineFailureForeignReplacement
-	case strings.Contains(reason, "precondition"), strings.Contains(reason, "pinned"), strings.Contains(reason, "drift"):
-		return validationv1alpha1.QuarantineFailurePreconditionMismatch
-	case strings.Contains(reason, "undetermined"), strings.Contains(reason, "unproven"), strings.Contains(reason, "observation"):
-		return validationv1alpha1.QuarantineFailureObservationUndetermined
-	default:
-		return validationv1alpha1.QuarantineFailureVerificationIncomplete
-	}
-}
-
-func quarantineEvidenceReason(status *validationv1alpha1.ValidationRunStatus) string {
-	condition, ok := getCondition(status, ConditionCleanupVerified)
-	if !ok || condition.Reason == "" {
-		return "cleanup verification incomplete"
-	}
-	if len(condition.Reason) > 512 {
-		return condition.Reason[:512]
-	}
-	return condition.Reason
+	return status.CleanupFailure.Class, string(status.CleanupFailure.Class) + "/" + string(status.CleanupFailure.Reason)
 }
 
 func (r *Reconciler) assureQuarantine(ctx context.Context, run *validationv1alpha1.ValidationRun) error {
-	objects, err := runcontrol.QuarantineObjects(run, r.config.ManagedNamespaces, quarantineFailureClass(&run.Status), quarantineEvidenceReason(&run.Status))
+	class, reason := quarantineFailureEvidence(&run.Status)
+	objects, err := runcontrol.QuarantineObjects(run, r.config.ManagedNamespaces, class, reason)
 	if err != nil {
 		return fmt.Errorf("build target quarantine set: %w", err)
 	}
@@ -60,6 +41,26 @@ func (r *Reconciler) assureQuarantine(ctx context.Context, run *validationv1alph
 		return err
 	}
 	return nil
+}
+
+// recoveryResumeEligible implements the T19 eligibility scan. A missing cleanup fact, the
+// unjournaled-output reason, or any intent-recorded receipt with a nonempty result closes the
+// automatic resume path: the receipt result is immutable once filled, so ineligibility from
+// durable unjournaled classification is permanent and the post-classification automatic
+// resume count is exactly zero.
+func recoveryResumeEligible(status *validationv1alpha1.ValidationRunStatus) bool {
+	if status.CleanupFailure == nil {
+		return false
+	}
+	if status.CleanupFailure.Reason == validationv1alpha1.CleanupFailureOperationOutputUnjournaled {
+		return false
+	}
+	for _, receipt := range status.Receipts {
+		if receipt.State == validationv1alpha1.ReceiptStateIntentRecorded && receipt.Result != "" {
+			return false
+		}
+	}
+	return true
 }
 
 func recoveryResumeDue(run *validationv1alpha1.ValidationRun, now time.Time, interval time.Duration) (bool, time.Duration) {
@@ -82,6 +83,15 @@ func recoveryResumeDue(run *validationv1alpha1.ValidationRun, now time.Time, int
 func (r *Reconciler) reconcileManualRecovery(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
 	if err := r.assureQuarantine(ctx, run); err != nil {
 		return reconcileResult{}, err
+	}
+	if !recoveryResumeEligible(&run.Status) {
+		// An ineligible run receives no resume write, no transition into Cleaning and no timed
+		// resume requeue in this evaluation. Quarantine stays in force; operator action or the
+		// explicit break-glass path is required.
+		if err := r.releaseGuardInfrastructure(ctx, run); err != nil {
+			return reconcileResult{}, err
+		}
+		return reconcileResult{}, nil
 	}
 	interval := effectiveRecoveryResumeInterval(r.config.RecoveryResumeInterval)
 	due, remaining := recoveryResumeDue(run, r.clock(), interval)

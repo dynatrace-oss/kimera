@@ -13,6 +13,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
@@ -23,7 +24,7 @@ import (
 )
 
 // TestClassifierRealForbidden is the B5 envtest proof: with an expected matrix permission
-// removed (the run-owned-pod deletion verb revoked from the controller's managed role),
+// removed (the controller-managed pod rules revoked from the controller's managed role),
 // the controller's API call yields a genuine apiserver 403, and the permission-denial
 // classifier translates it into the explicit blocked decision — PermissionsVerified=False
 // with reason RBACDenied, a static message naming verb, resource and scope, and a bounded
@@ -60,15 +61,46 @@ func runClassifierProof(t *testing.T, version string) {
 	adminset, err := kubernetes.NewForConfig(rest.CopyConfig(env.Config))
 	testenv.Check(t, err)
 
-	// Baseline: the granted delete classifies as no error at all because it succeeds or
-	// misses the object, never as a forbidden block.
-	_, baselineErr := clientset.CoreV1().Pods(managedNamespace).Get(t.Context(), "no-such-pod", metav1.GetOptions{})
-	write(obj{"control": "baseline-get", "error": errString(baselineErr)})
-	if baselineErr != nil && !apierrors.IsNotFound(baselineErr) {
-		t.Fatalf("baseline get: unexpected error %v", baselineErr)
+	// Baseline: the granted pods-create verb — the single workload write the reduced matrix
+	// retains for dry-run admission measurement — classifies as no error at all because the
+	// compliant dry-run probe succeeds, never as a forbidden block. RBAC evaluates before
+	// admission in the apiserver chain, so even a non-forbidden denial would prove the grant;
+	// the compliant shape makes the success evidence exact.
+	truthy, falsy := true, false
+	deadline, grace := int64(300), int64(5)
+	baselinePod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "classifier-baseline", Namespace: managedNamespace, Labels: map[string]string{runLabel: runLabelV, opLabel: opLabelV}},
+		Spec: corev1.PodSpec{
+			ServiceAccountName:            runnerConn,
+			AutomountServiceAccountToken:  &falsy,
+			ActiveDeadlineSeconds:         &deadline,
+			RestartPolicy:                 corev1.RestartPolicyNever,
+			TerminationGracePeriodSeconds: &grace,
+			SecurityContext:               &corev1.PodSecurityContext{RunAsNonRoot: &truthy, SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
+			Containers: []corev1.Container{{
+				Name:  "probe",
+				Image: imageGood,
+				SecurityContext: &corev1.SecurityContext{
+					AllowPrivilegeEscalation: &falsy,
+					ReadOnlyRootFilesystem:   &truthy,
+					RunAsNonRoot:             &truthy,
+					SeccompProfile:           &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
+					Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
+				},
+				Resources: corev1.ResourceRequirements{
+					Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("50m"), corev1.ResourceMemory: resource.MustParse("32Mi")},
+					Limits:   corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m"), corev1.ResourceMemory: resource.MustParse("64Mi")},
+				},
+			}},
+		},
 	}
-	if got := permdeny.Classify(baselineErr, permdeny.Operation{Verb: "get", Resource: "pods", Namespace: managedNamespace}); got.Blocked {
-		t.Errorf("NotFound classified as blocked: %+v", got)
+	_, baselineErr := clientset.CoreV1().Pods(managedNamespace).Create(t.Context(), baselinePod, metav1.CreateOptions{DryRun: []string{metav1.DryRunAll}})
+	write(obj{"control": "baseline-create", "error": errString(baselineErr)})
+	if baselineErr != nil {
+		t.Fatalf("baseline compliant dry-run create: unexpected error %v", baselineErr)
+	}
+	if got := permdeny.Classify(baselineErr, permdeny.Operation{Verb: "create", Resource: "pods", Namespace: managedNamespace}); got.Blocked {
+		t.Errorf("granted create classified as blocked: %+v", got)
 	}
 
 	// Revoke the expected permission: remove the pods verbs from the controller-managed

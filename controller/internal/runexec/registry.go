@@ -22,10 +22,6 @@ func NewRegistry(entries map[string]Executor) (*Registry, error) {
 	return &Registry{executors: copied}, nil
 }
 
-func ProductionRegistry() *Registry {
-	return &Registry{executors: map[string]Executor{}}
-}
-
 func (r *Registry) Resolve(operationType string) (Executor, error) {
 	executor, ok := r.executors[operationType]
 	if !ok {

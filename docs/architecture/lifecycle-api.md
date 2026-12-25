@@ -1,6 +1,6 @@
 # Lifecycle API
 
-The mutation-lifecycle CRD APIs: seven kinds in `validation.kimera.dev/v1alpha1` and
+The mutation-lifecycle CRD APIs: eight kinds in `validation.kimera.dev/v1alpha1` and
 `remediation.kimera.dev/v1alpha1`, plus the two evidence kinds migrated into the same
 generation pipeline. Field-by-field reference with every enum and bound:
 [lifecycle-api-reference.md](lifecycle-api-reference.md) (generated, do not hand-edit).
@@ -16,6 +16,7 @@ generation pipeline. Field-by-field reference with every enum and bound:
 | TargetQuarantine | validation.kimera.dev | cluster | exact-target mutation block after unproven cleanup |
 | EmergencyControl | validation.kimera.dev | cluster | cluster-wide forward-mutation suspend control |
 | RunRecoveryRecord | validation.kimera.dev | cluster | operator attestation for guarded break-glass recovery |
+| OperationOutput | validation.kimera.dev | namespaced | immutable per-operation execution evidence manifest |
 | RemediationPlan | remediation.kimera.dev | namespaced | remediation lifecycle, separate authorization domain |
 
 ValidationRun targets pin exact workloads in the nested exact-target shape (amendment A4):
@@ -65,8 +66,12 @@ Key mapping:
 | budgets.mutations | budgets.mutations |
 | budgets.wallClockSeconds | budgets.wall_clock_seconds |
 | budgets.concurrency | budgets.concurrency |
+| observationWindow | observation_window |
 
-The mapping is one-to-one; no CRD key is dropped and no document key is invented. Set-valued
+`observationWindow` is optional and appears in the document only when present; the typed
+decode-and-encode round-trip canonicalizes equivalent duration spellings so they share one
+digest on both the external-document and CRD-reconstruction paths. Otherwise the mapping is
+one-to-one; no CRD key is dropped and no document key is invented. Set-valued
 arrays (preconditions, expectedSignals, evidenceRequirements, requiredCapabilities,
 targetSelector.namespaces) are `list-type: set` in the schema, so distinctness is structural
 and the sort order for hashing is well-defined.
@@ -155,13 +160,24 @@ place with the evidence recorded on the receipt.
 
 The transition into `CleanupVerified` atomically records `CleanupVerified=True` with reason
 `CleanupComplete<Outcome>`. That reason freezes the pending outcome using the terminal-failure,
-deadline, cancellation and approval-expiry facts present in the same status write. A cancel or
+deadline, cancellation, approval-expiry and concluded-evidence-incompletion facts present in
+the same status write. Inconclusive evidence weights failure-class: a run whose evidence chain
+cannot be validated never completes as a success, while the fact never writes a terminal cause. A cancel or
 deadline fact committed after that write cannot change the outcome. A cancel or deadline fact
 committed before the write is included because proof was not yet durable. The concrete
 reconciler recomputes this outcome on every conflict retry, so a conflict cannot attach stale
 pre-conflict facts to the durable proof. A post-cleanup scan error does not erase that proof.
 The condition keeps the frozen reason, and its message records the bounded verification
 uncertainty.
+
+The post-cleanup scan lists the owned object kinds of the bound plan. If the pinned recipe
+cannot be loaded, validated or bound, it lists those of every catalog entry. A clean scan of
+such a run completes it only when the run has no receipts.
+
+A run with no receipts has executed nothing, because every effect follows its intent receipt.
+Unless it passed through manual recovery, a pinned-target mismatch is then not post-cleanup
+drift: the run completes with its frozen outcome and creates no quarantine. Run-labeled residue
+and a failed target read still block completion.
 
 Every object-writing operation follows durable intent, execution, outcome recording and
 direct-reader observation. Each planned operation has one receipt, advanced in place through
@@ -176,10 +192,12 @@ both minors — and execution, observation and cleanup all consume that prepared
 adoption compares server truth against server truth without a hand-maintained default mirror.
 Only the generated selector identity is excluded, because it is keyed to a per-create random
 UID the dry-run cannot predict. Cleanup runs in reverse operation order. A dangling
-`intent-recorded` receipt in cleanup is resolved by observation, never by blind conclusion:
-proven absence verifies cleanup in place and covers the never-created case, an owned object is
-adopted to `applied` by the same durable write the forward path uses, and a foreign object is
-durable residual evidence. Foreign evidence carries the object's typed identity — kind,
+`intent-recorded` receipt in cleanup is resolved by observation, never by blind conclusion.
+For output-channel operations, exact owned output adoption verifies the forward outcome and a
+foreign object is durable residual evidence. Proven absence under a persisted intent is
+unjournaled ambiguity routed to ManualRecoveryRequired — the intent journal cannot prove
+whether execution started, so the never-created case is included in that ambiguity and absence
+alone never verifies a dangling output-channel intent. Foreign evidence carries the object's typed identity — kind,
 namespace, name, UID and the untrusted operation label — through the observation and cleanup
 seams. The reference is valid only when kind, name and UID are non-empty; namespace and the
 operation label may be empty. A foreign result without a valid reference is the same contract
@@ -230,6 +248,60 @@ same-run cleanup or deliberate operator deletion. RunRecoveryRecord processing c
 evidence before finalizer removal, assures quarantine, sweeps residual locks and semaphore
 slots, and never writes a successful run outcome. Operator recovery procedures are in
 [operator-recovery-runbook.md](../security/operator-recovery-runbook.md).
+
+## Terminal facts and the OperationOutput channel
+
+ValidationRun status carries three machine-owned terminal fields beside the condition
+vocabulary. `terminalCause` is the closed failure taxonomy (`validation-failure`,
+`approval-denial`, `preparation-failure`, `budget-failure`, `execution-failure`), written at
+most once in the same status patch that first records the corresponding terminal evidence;
+approval wait expiry, cancellation and deadline expiry carry no cause because they are
+operational facts. `fixedCompletionOutcome` is the frozen terminal outcome, append-once with
+one monotonic exception: a transition into ManualRecoveryRequired may replace an ordinary
+frozen value with `CleanupFailed`, because every run passing through manual recovery can
+complete only that way. `cleanupFailure` is the structural cleanup fact written only on first
+ManualRecoveryRequired passage (or by the bounded upgrade migration); its `class` reuses the
+closed TargetQuarantine vocabulary and its `reason` is a closed kebab-case enum, with
+class-reason consistency enforced by object-level CEL. Every transition rule is root-scoped
+CEL with transition-scoped ratcheting: pre-upgrade objects already in a terminal or halting
+phase remain readable, while every new transition into `CleanupVerified`,
+`ManualRecoveryRequired` or `Completed` must carry `fixedCompletionOutcome`, every new
+ManualRecoveryRequired transition must carry `terminalCause` and `cleanupFailure`, and every
+new Completed transition requires `outcome` equal to `fixedCompletionOutcome`. Legacy objects
+missing the additive fields are classified evidence states (`legacy-completed-terminal`,
+`legacy-cleanup-proof-unmapped`, `legacy-manual-recovery-evidence`), never proof of success,
+and the bounded upgrade migration is the only backfill path.
+
+OperationOutput is the bounded execution-output channel: at most one immutable object per
+operation instance, in the operator namespace, named `opout-<operation UUID>`. The spec
+carries exactly four required immutable fields — `runUid` and `operationId` as exactly 36
+lowercase UUID characters, `outputDigest` as exactly 64 lowercase hexadecimal characters, and
+`output` as the canonical operation-output/v1 document, a nonempty string of at most 16,384
+characters preserving the exact canonical bytes covered by the digest. It has no status
+subresource and is never updated or deleted by the controller; retention follows the
+ValidationRun lifecycle through ownerReference garbage collection (exactly one controller
+ownerReference, `blockOwnerDeletion=false`). The writer validates the canonical document
+against the registry entry schema before creation, writes before the receipt outcome
+advances, adopts an exact same-name object only after revalidating run identity, operation
+identity, output digest, embedded invocation digest and ownerReference, and classifies every
+mismatch as foreign evidence that is never corrected or deleted. The object is persistent
+evidence infrastructure: it is not target mutation, not a primary experiment object, not
+target-side residue, and not an EvidenceBundle; mutation-cost and cleanup-cost accounting
+exclude the write.
+
+Registry v1 target scope is singular, and the rejection is deterministic: a run selecting
+multiple namespaces or multiple explicit workloads fails validation with
+`ScopeTargetMismatch` before any effect, and one recipe cannot mix namespace-scope and
+workload-scope operations because no single target shape satisfies both entry kinds. These
+are fail-closed v1 limitations, not runtime accidents.
+
+The `admission_dry_run` measurement is actor-specific evidence: it measures the response of
+foreign admission control in the target namespace to a controller-issued server-side dry-run
+Pod. It never measures the Kimera runner policy because the approved dry-run exemption skips
+that policy, and it is not a prediction of the response for any other actor — a Job-created
+Pod is written by the cluster Job controller under its own control-plane identity, not by the
+Kimera controller. Reporting tracks must not present the result as runner-policy evidence or
+as actor-independent evidence.
 
 ## Measured semantics
 

@@ -156,7 +156,7 @@ func reconcileMutationComplete(t *testing.T, h *envReconcileHarness) {
 
 func assertNoExecutorEffects(t *testing.T, h *envReconcileHarness) {
 	t.Helper()
-	if h.executor.executions() != 0 || countRunJobs(t, h.client, string(h.run.UID)) != 0 {
+	if h.handler.executions() != 0 || countRunJobs(t, h.client, string(h.run.UID)) != 0 {
 		t.Fatalf("waiting run %s produced executor effects", h.key.Name)
 	}
 }
@@ -298,15 +298,15 @@ func TestEnvtestTargetLockExclusion(t *testing.T) {
 				h := newEnvMutationHarness(t, c, "run-lock-restart", string(validationv1alpha1.PhasePreparing), lockWorkloadTarget(deployment))
 				failures := 1
 				injected := errors.New("injected post-acquisition crash")
-				wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+				wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 					if subResourceName == "status" && failures > 0 {
 						failures--
 						return injected
 					}
-					return underlying.Status().Update(ctx, obj, opts...)
+					return underlying.Status().Patch(ctx, obj, patch, opts...)
 				}})
 				h.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 					Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 					NewOperationID: h.reconciler.newOperationID,
 				})
@@ -322,7 +322,7 @@ func TestEnvtestTargetLockExclusion(t *testing.T) {
 					t.Fatalf("crash boundary advanced phase to %s", phase)
 				}
 				h.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: c, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry,
+					Reader: c, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 					Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 					NewOperationID: h.reconciler.newOperationID,
 				})
@@ -332,8 +332,8 @@ func TestEnvtestTargetLockExclusion(t *testing.T) {
 					t.Fatalf("restart replaced rather than adopted lease before=%s after=%s holder=%q", before.UID, after.UID, leaseHolder(after))
 				}
 				reconcileMutationComplete(t, h)
-				if h.executor.executions() != 1 {
-					t.Fatalf("restart execution count %d, want exactly one", h.executor.executions())
+				if h.handler.executions() != 1 {
+					t.Fatalf("restart execution count %d, want exactly one", h.handler.executions())
 				}
 			})
 
@@ -359,6 +359,7 @@ func TestEnvtestTargetLockExclusion(t *testing.T) {
 				stored := envStoredRun(t, holderRun)
 				stored.Status.Phase = validationv1alpha1.PhaseCompleted
 				stored.Status.Outcome = validationv1alpha1.OutcomeSucceeded
+				stored.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeSucceeded
 				if err := c.Status().Update(context.Background(), stored); err != nil {
 					t.Fatal(err)
 				}

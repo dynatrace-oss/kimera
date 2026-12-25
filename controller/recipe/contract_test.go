@@ -243,3 +243,63 @@ func TestProviderFreeAssessment(t *testing.T) {
 		})
 	}
 }
+
+func withWindow(t *testing.T, recipe json.RawMessage, window any) []byte {
+	t.Helper()
+	r := object(t, recipe)
+	r["observation_window"] = window
+	return encode(t, r)
+}
+
+func TestObservationWindowMember(t *testing.T) {
+	cases, _ := fixtures(t)
+	v := cases[0]
+	baseline, err := Validate(v.Recipe, v.Plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	withWindowDigest, err := Validate(withWindow(t, v.Recipe, "30m"), v.Plan)
+	if err != nil {
+		t.Fatalf("valid observation_window rejected: %v", err)
+	}
+	if withWindowDigest.Recipe == baseline.Recipe {
+		t.Fatal("observation_window did not participate in the recipe digest")
+	}
+	for _, accepted := range []string{"1s", "30m", "24h", "1h30m", "0.5h"} {
+		if _, err := Validate(withWindow(t, v.Recipe, accepted), v.Plan); err != nil {
+			t.Fatalf("observation_window %q rejected: %v", accepted, err)
+		}
+	}
+	for name, window := range map[string]any{
+		"zero":       "0s",
+		"negative":   "-5m",
+		"malformed":  "not-a-duration",
+		"over-24h":   "24h1s",
+		"numeric":    30,
+		"null":       nil,
+		"empty":      "",
+		"whitespace": " 30m",
+	} {
+		t.Run("reject-"+name, func(t *testing.T) {
+			reject(t, withWindow(t, v.Recipe, window), v.Plan, v.Digests)
+		})
+	}
+}
+
+func TestObservationWindowEquivalentSpellings(t *testing.T) {
+	cases, _ := fixtures(t)
+	v := cases[0]
+	reference, err := Validate(withWindow(t, v.Recipe, "90m"), v.Plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, spelling := range []string{"1h30m", "5400s", "1.5h"} {
+		got, err := Validate(withWindow(t, v.Recipe, spelling), v.Plan)
+		if err != nil {
+			t.Fatalf("spelling %q rejected: %v", spelling, err)
+		}
+		if got != reference {
+			t.Fatalf("spelling %q digest %v diverges from 90m digest %v", spelling, got, reference)
+		}
+	}
+}

@@ -46,6 +46,9 @@ verify_tool() {
 
 # generate_rbac regenerates every RBAC/admission artifact of the permission matrix.
 # rbacgen renders the matrix-owned artifacts; controller-gen renders each ClusterRole.
+# opregistrygen runs immediately after the matrix admission regeneration in both modes:
+# rbacgen cleans config/admission, so the operation-registry artifacts must be rewritten
+# after it for config/admission to hold one deterministic final state.
 generate_rbac() {
     local cdir="$1" doc="$2" role pkg tmpd
     tmpd=$(mktemp -d /tmp/kimera-rbacgen.XXXXXXXXXX)
@@ -58,6 +61,7 @@ generate_rbac() {
             "$cache/controller-gen" "rbac:roleName=$role" "paths=./$pkg" "output:rbac:artifacts:config=$tmpd"
             mv "$tmpd/role.yaml" "config/rbac/clusterrole-$role.yaml"
         done <config/rbac/generated-roles.txt
+        go run ./cmd/opregistrygen config/rbac/permission-matrix.yaml .
     )
     rm -rf "$tmpd"
 }

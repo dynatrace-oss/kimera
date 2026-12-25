@@ -26,8 +26,16 @@ share/python-wheels/
 o*/
 !controller/cmd/operator/
 !controller/cmd/operator/**
+!controller/cmd/opregistrygen/
+!controller/cmd/opregistrygen/**
 !controller/internal/operatorconfig/
 !controller/internal/operatorconfig/**
+!controller/operations/
+!controller/operations/**
+# Compiled go-build accident binaries at the controller root are never deliverables.
+/controller/operator
+/controller/opregistrygen
+/controller/rbacgen
 *.egg
 MANIFEST
 

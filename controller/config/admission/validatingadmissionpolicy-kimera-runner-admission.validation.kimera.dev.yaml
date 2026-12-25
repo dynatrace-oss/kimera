@@ -4,6 +4,13 @@ metadata:
   name: kimera-runner-admission.validation.kimera.dev
 spec:
   failurePolicy: Fail
+  matchConditions:
+  - expression: '!(request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller''
+      && request.operation == ''CREATE'' && has(request.dryRun) && request.dryRun
+      == true && object.kind == ''Pod'' && has(object.metadata.labels) && ''kimera.dev/admission-probe''
+      in object.metadata.labels && object.metadata.labels[''kimera.dev/admission-probe'']
+      == ''true'')'
+    name: admission-probe-dry-run-exemption
   matchConstraints:
     resourceRules:
     - apiGroups:

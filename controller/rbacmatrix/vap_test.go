@@ -37,9 +37,9 @@ func TestRunnerAdmissionPolicy(t *testing.T) {
 // and the boundary evidence block.
 const (
 	denyRunLabelsMsg  = "run workloads must carry the run-id and operation-id labels"
-	denyDeleteMsg     = "the controller may delete only run-labeled pods and jobs"
 	denyAuthorshipMsg = "only the controller may create or update run-labeled workloads, " +
 		"except that job-controller identities may create or update run-labeled Pods"
+	denyDeleteMsg = "the controller may delete only run-labeled pods and jobs"
 )
 
 // vapCase is one admission table row: a mutated workload that must be admitted or denied,
@@ -324,7 +324,6 @@ func runVAPEvidence(t *testing.T, version string) {
 		t.Fatalf("pre-policy template-only job create: HTTP %d: %v", preJob.Code, preJob.Body["message"])
 	}
 	requireTemplateOnlyRunLabel(t, preJob.Body)
-
 	installArtifacts(t, admin, write)
 
 	user, err := env.AddUser(envtest.User{Name: controllerUser}, nil)
@@ -375,12 +374,47 @@ func runVAPEvidence(t *testing.T, version string) {
 		}
 	}
 
-	// The shape table runs as the exact controller identity, the one actor authorized for
-	// both labeled kinds. The B12.6 exemption also reaches Pod shape validations; the
-	// dedicated shape-violation row below proves those actors remain bound. This table is
-	// the B12.3 evidence that authorship never escapes any B10 dimension for the controller.
-	// The matrix grants the controller pods/jobs create in managed namespaces, so each
-	// request passes real RBAC before admission evaluates it.
+	testRole := obj{
+		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "Role",
+		"metadata": obj{"name": "vap-controller-evidence", "namespace": managedNamespace},
+		"rules": []obj{
+			{"apiGroups": []string{"batch"}, "resources": []string{"jobs"}, "verbs": []string{"create"}},
+			{"apiGroups": []string{""}, "resources": []string{"pods"}, "verbs": []string{"delete"}},
+		},
+	}
+	testBinding := obj{
+		"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "RoleBinding",
+		"metadata": obj{"name": "vap-controller-evidence", "namespace": managedNamespace},
+		"roleRef":  obj{"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "vap-controller-evidence"},
+		"subjects": []obj{{"apiGroup": "rbac.authorization.k8s.io", "kind": "User", "name": controllerUser}},
+	}
+	for _, fixture := range []struct {
+		resource string
+		document obj
+	}{
+		{resource: "roles", document: testRole},
+		{resource: "rolebindings", document: testBinding},
+	} {
+		r := admin("POST", "/apis/rbac.authorization.k8s.io/v1/namespaces/"+managedNamespace+"/"+fixture.resource, jsonStrict, fixture.document)
+		write(obj{"control": "test-only-controller-grant", "kind": fixture.resource, "code": r.Code, "message": r.Body["message"]})
+		if r.Code != 201 {
+			t.Fatalf("install test-only controller %s: HTTP %d: %v", fixture.resource, r.Code, r.Body["message"])
+		}
+	}
+	err = wait.PollUntilContextTimeout(t.Context(), 100*time.Millisecond, 20*time.Second, true, func(ctx context.Context) (bool, error) {
+		review := obj{
+			"apiVersion": "authorization.k8s.io/v1", "kind": "SubjectAccessReview",
+			"spec": obj{"user": controllerUser, "resourceAttributes": obj{"namespace": managedNamespace, "verb": "create", "group": "batch", "resource": "jobs"}},
+		}
+		r := admin("POST", "/apis/authorization.k8s.io/v1/subjectaccessreviews", jsonStrict, review)
+		status, _ := r.Body["status"].(obj)
+		allowed, _ := status["allowed"].(bool)
+		return r.Code == 201 && allowed, nil
+	})
+	testenv.Check(t, err)
+
+	// The shape table runs as the exact controller identity for both kinds. The disposable
+	// test-only role supplies job create so job denials attribute to shape, not authorship.
 	create := func(workload obj) testenv.Reply {
 		kind, _ := workload["kind"].(string)
 		if kind == "Job" {
@@ -389,9 +423,9 @@ func runVAPEvidence(t *testing.T, version string) {
 		return controller("POST", "/api/v1/namespaces/"+managedNamespace+"/pods?dryRun=All", jsonStrict, workload)
 	}
 
-	// Activation probe: a violating labeled job must be denied once the binding is live.
-	activation := freshWorkload("Job", "vap-activation")
-	podSpecOf(activation)["template"].(obj)["spec"].(obj)["serviceAccountName"] = "default"
+	// Activation probe: a violating labeled pod must be denied once the binding is live.
+	activation := freshWorkload("Pod", "vap-activation")
+	podSpecOf(activation)["serviceAccountName"] = "default"
 	err = wait.PollUntilContextTimeout(t.Context(), 100*time.Millisecond, 20*time.Second, true, func(ctx context.Context) (bool, error) {
 		r := create(activation)
 		write(obj{"control": "activation", "code": r.Code, "message": r.Body["message"]})
@@ -481,7 +515,6 @@ func runVAPEvidence(t *testing.T, version string) {
 func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write func(obj)) {
 	t.Helper()
 	podPath := "/api/v1/namespaces/" + managedNamespace + "/pods"
-	jobPath := "/apis/batch/v1/namespaces/" + managedNamespace + "/jobs"
 	row := func(name string, r testenv.Reply) {
 		write(obj{"family": "boundary", "case": name, "code": r.Code, "message": r.Body["message"]})
 	}
@@ -498,25 +531,6 @@ func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write 
 			t.Errorf("%s: denial message %q does not carry dimension %q", name, text, message)
 		}
 	}
-
-	// Activation of the deletion control: the activation probe of the main policy does
-	// not prove this binding live, so a dry-run delete poll does. Dry run exercises the
-	// admission chain without mutating the probe object.
-	probeDel := obj{
-		"apiVersion": "v1", "kind": "Pod",
-		"metadata": obj{"name": "vap-deleteprobe", "namespace": managedNamespace},
-		"spec":     obj{"containers": []obj{{"name": "c", "image": "registry.example.com/unclean:latest"}}},
-	}
-	rp := admin("POST", podPath, jsonStrict, probeDel)
-	if rp.Code != 201 {
-		t.Fatalf("delete-probe fixture create: HTTP %d: %v", rp.Code, rp.Body["message"])
-	}
-	err := wait.PollUntilContextTimeout(t.Context(), 100*time.Millisecond, 20*time.Second, true, func(ctx context.Context) (bool, error) {
-		r := controller("DELETE", podPath+"/vap-deleteprobe?dryRun=All", jsonStrict, nil)
-		write(obj{"control": "delete-activation", "code": r.Code, "message": r.Body["message"]})
-		return r.Code == 422 && strings.Contains(fmt.Sprint(r.Body["message"]), policyDelete), nil
-	})
-	testenv.Check(t, err)
 
 	// The controller cannot escape the boundary by omitting run labels (B10.3): the
 	// create is in scope through the actor clause, and the missing-labels dimension
@@ -536,10 +550,11 @@ func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write 
 	if ro.Code != 201 {
 		t.Fatalf("labeled-controller-create: HTTP %d, want 201: %v", ro.Code, ro.Body["message"])
 	}
-	jo := controller("POST", jobPath, jsonStrict, compliantJob("vap-boundary-owned-job", runnerConn, false))
-	row("labeled-controller-create-job", jo)
-	if jo.Code != 201 {
-		t.Errorf("labeled-controller-create-job: HTTP %d, want 201: %v", jo.Code, jo.Body["message"])
+	jobPath := "/apis/batch/v1/namespaces/" + managedNamespace + "/jobs"
+	rj := controller("POST", jobPath+"?dryRun=All", jsonStrict, compliantJob("vap-boundary-owned-job", runnerConn, false))
+	row("labeled-controller-create-job", rj)
+	if rj.Code != 201 {
+		t.Errorf("labeled-controller-create-job: HTTP %d, want 201: %v", rj.Code, rj.Body["message"])
 	}
 
 	// The deletion boundary (B10.6): the controller may delete only run-labeled objects.
@@ -554,8 +569,15 @@ func testBoundaryEvidence(t *testing.T, admin, controller testenv.Caller, write 
 	if rf.Code != 201 {
 		t.Fatalf("foreign fixture create: HTTP %d: %v", rf.Code, rf.Body["message"])
 	}
-	deny("foreign-delete-controller", controller("DELETE", podPath+"/vap-boundary-foreign", jsonStrict, nil), policyDelete, denyDeleteMsg)
-
+	deleteActivation := testenv.Reply{}
+	err := wait.PollUntilContextTimeout(t.Context(), 100*time.Millisecond, 20*time.Second, true, func(ctx context.Context) (bool, error) {
+		r := controller("DELETE", podPath+"/vap-boundary-foreign?dryRun=All", jsonStrict, nil)
+		deleteActivation = r
+		return r.Code == 422 && strings.Contains(fmt.Sprint(r.Body["message"]), deletePolicyVAP), nil
+	})
+	testenv.Check(t, err)
+	row("delete-activation", deleteActivation)
+	deny("foreign-delete-controller", controller("DELETE", podPath+"/vap-boundary-foreign?dryRun=All", jsonStrict, nil), deletePolicyVAP, denyDeleteMsg)
 	rd := controller("DELETE", podPath+"/vap-boundary-owned", jsonStrict, nil)
 	row("run-owned-delete", rd)
 	if rd.Code != 200 {

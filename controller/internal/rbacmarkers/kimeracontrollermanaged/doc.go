@@ -4,11 +4,9 @@
 // bash tools/go-checks.sh go-generate.
 package kimeracontrollermanaged
 
-// +kubebuilder:rbac:groups="batch",resources=jobs,verbs=create;get;list;watch;delete
-// +kubebuilder:rbac:groups="",resources=pods,verbs=create;get;list;watch;delete
-// +kubebuilder:rbac:groups="",resources=pods/log,verbs=get
-// +kubebuilder:rbac:groups="apps",resources=deployments;statefulsets;daemonsets,verbs=get;list;watch
-// +kubebuilder:rbac:groups="",resources=services,verbs=get;list;watch
-// +kubebuilder:rbac:groups="networking.k8s.io",resources=networkpolicies,verbs=get;list;watch
+// +kubebuilder:rbac:groups="",resources=pods,verbs=create
+// +kubebuilder:rbac:groups="apps",resources=deployments;statefulsets;daemonsets,verbs=get;list
+// +kubebuilder:rbac:groups="",resources=services,verbs=get;list
+// +kubebuilder:rbac:groups="networking.k8s.io",resources=networkpolicies,verbs=get;list
 // +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
-// +kubebuilder:rbac:groups="coordination.k8s.io",resources=leases,verbs=create;get;list;update;delete
+// +kubebuilder:rbac:groups="coordination.k8s.io",resources=leases,verbs=create;get;list;delete

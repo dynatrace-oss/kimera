@@ -18,6 +18,7 @@ import (
 // rather than the object root so rejections carry structured field attribution.
 //
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec is immutable"
+// +kubebuilder:validation:XValidation:rule="!has(self.observationWindow) || (duration(self.observationWindow) > duration('0s') && duration(self.observationWindow) <= duration('24h'))",message="observationWindow must be a positive duration of at most 24 hours"
 type ValidationRecipeSpec struct {
 	// version is the recipe document version-domain string, not the CRD apiVersion.
 	// +kubebuilder:validation:Enum=`validation-recipe/v1`;`validation-recipe/v2`
@@ -86,6 +87,15 @@ type ValidationRecipeSpec struct {
 	// in v2.
 	// +optional
 	Budgets *RecipeBudgets `json:"budgets,omitempty"`
+
+	// observationWindow is the recipe-owned evidence-completeness window for runs of this
+	// recipe, serialized as a duration string. Absent means the operator-configured
+	// ObservationWindow default applies. The spec-level CEL rule is the wire validation
+	// because metav1.Duration carries no CRD format marker: positive and at most 24 hours.
+	// +optional
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:MaxLength=64
+	ObservationWindow *metav1.Duration `json:"observationWindow,omitempty"`
 }
 
 // RecipeTargetSelector declares the eligible namespaces for a recipe.

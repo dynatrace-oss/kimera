@@ -1,13 +1,20 @@
 package runreconcile
 
-import "github.com/prometheus/client_golang/prometheus"
+import (
+	"fmt"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
 
 type Metrics struct {
 	ReconcileTotal   *prometheus.CounterVec
 	PhaseTransitions *prometheus.CounterVec
 }
 
-func NewMetrics(reg prometheus.Registerer) *Metrics {
+// NewMetrics registers both collectors and returns the registration error rather than
+// panicking. An already-registered matching collector is reused; every other registration
+// failure is an error the operator startup surfaces.
+func NewMetrics(reg prometheus.Registerer) (*Metrics, error) {
 	if reg == nil {
 		reg = prometheus.DefaultRegisterer
 	}
@@ -25,21 +32,29 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 			Help:      "ValidationRun phase transitions.",
 		}, []string{"from", "to"}),
 	}
-	metrics.ReconcileTotal = registerCounterVec(reg, metrics.ReconcileTotal)
-	metrics.PhaseTransitions = registerCounterVec(reg, metrics.PhaseTransitions)
-	return metrics
+	reconciles, err := registerCounterVec(reg, metrics.ReconcileTotal)
+	if err != nil {
+		return nil, fmt.Errorf("register reconcile metrics: %w", err)
+	}
+	metrics.ReconcileTotal = reconciles
+	transitions, err := registerCounterVec(reg, metrics.PhaseTransitions)
+	if err != nil {
+		return nil, fmt.Errorf("register phase transition metrics: %w", err)
+	}
+	metrics.PhaseTransitions = transitions
+	return metrics, nil
 }
 
-func registerCounterVec(reg prometheus.Registerer, counter *prometheus.CounterVec) *prometheus.CounterVec {
+func registerCounterVec(reg prometheus.Registerer, counter *prometheus.CounterVec) (*prometheus.CounterVec, error) {
 	if err := reg.Register(counter); err != nil {
 		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
 			if existing, ok := already.ExistingCollector.(*prometheus.CounterVec); ok {
-				return existing
+				return existing, nil
 			}
 		}
-		panic(err)
+		return nil, err
 	}
-	return counter
+	return counter, nil
 }
 
 func (m *Metrics) observeReconcile(err error) {

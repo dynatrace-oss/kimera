@@ -808,3 +808,38 @@ func TestDenialErrorsDoNotEchoContent(t *testing.T) {
 		})
 	}
 }
+
+func TestO1RiskOrderingIntegration(t *testing.T) {
+	t.Parallel()
+	// Every O1 token ranks in the frozen total order: a receipt permitting a higher rank
+	// satisfies a recipe requiring a lower rank, never the reverse, and the existing
+	// read_only behavior is unchanged.
+	tokens := []string{"read_only", "ephemeral_workload", "mutate_owned", "mutate_preexisting", "destructive"}
+	for requiredIndex, required := range tokens {
+		for grantedIndex, granted := range tokens {
+			t.Run(fmt.Sprintf("%s-permits-%s", granted, required), func(t *testing.T) {
+				t.Parallel()
+				h := newHarness(t)
+				p := validPayload()
+				p["permitted_risk"] = granted
+				receipt := signReceipt(t, h.key, p)
+				run := validRun()
+				run.RecipeRisk = required
+				_, err := h.verifier.Verify(t.Context(), receipt, run)
+				if grantedIndex >= requiredIndex && err != nil {
+					t.Fatalf("%s must satisfy %s: %v", granted, required, err)
+				}
+				if grantedIndex < requiredIndex && !errors.Is(err, approval.ErrInsufficientRisk) {
+					t.Fatalf("%s must never satisfy %s: got %v", granted, required, err)
+				}
+			})
+		}
+	}
+	// Unknown tokens on either side fail closed.
+	h := newHarness(t)
+	p := validPayload()
+	p["permitted_risk"] = "unranked_token"
+	if _, err := h.verify(t.Context(), signReceipt(t, h.key, p)); !errors.Is(err, approval.ErrInsufficientRisk) {
+		t.Fatalf("unranked receipt token: got %v", err)
+	}
+}

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 )
 
 func preparationConfig() operatorconfig.Config {
@@ -66,7 +66,7 @@ func TestRecipeDocumentDigestMatchesCanonicalVector(t *testing.T) {
 	canonical := `{"cleanup":"none","evidence_requirements":["observation_reference"],"expected_signals":["namespace_assessed","workload_observed"],"preconditions":["namespace_exists","workload_present"],"required_capabilities":[],"risk":"read_only","target_selector":{"namespaces":["alpha","unguard"]},"trusted_operation":"assess_namespace","version":"validation-recipe/v1"}`
 	sum := sha256.Sum256([]byte(canonical))
 	want := hex.EncodeToString(sum[:])
-	got, err := RecipeDocumentDigest(recipe.Spec)
+	got, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatalf("digest recipe: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestRecipeDocumentDigestV2UsesDocumentKeyMapping(t *testing.T) {
 	canonical := `{"budgets":{"concurrency":1,"mutations":4,"operations":4,"wall_clock_seconds":1800},"cleanup":"none","evidence_requirements":["observation_reference"],"expected_signals":["namespace_assessed","workload_observed"],"operations":[{"parameters":[{"name":"mode","value":"rolling"}],"type":"restart_workload"}],"preconditions":["namespace_exists","workload_present"],"required_capabilities":[],"risk":"read_only","target_selector":{"namespaces":["alpha","unguard"]},"version":"validation-recipe/v2"}`
 	sum := sha256.Sum256([]byte(canonical))
 	want := hex.EncodeToString(sum[:])
-	got, err := RecipeDocumentDigest(recipe.Spec)
+	got, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatalf("digest recipe: %v", err)
 	}
@@ -184,6 +184,7 @@ func (s staticTypeSet) Registered(operationType string) bool { return s[operatio
 
 func TestValidateRunPreparationEnforcesDigestScopeBudgetRegistryAndReceiptBound(t *testing.T) {
 	cfg := preparationConfig()
+	catalog := fixtureCatalog(t)
 	registered := staticTypeSet{"assess_namespace": true, "restart_workload": true}
 	tests := []struct {
 		name          string
@@ -206,7 +207,7 @@ func TestValidateRunPreparationEnforcesDigestScopeBudgetRegistryAndReceiptBound(
 		t.Run(tt.name, func(t *testing.T) {
 			run := testRun("run")
 			recipe := recipeV1()
-			digest, err := RecipeDocumentDigest(recipe.Spec)
+			digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -215,13 +216,13 @@ func TestValidateRunPreparationEnforcesDigestScopeBudgetRegistryAndReceiptBound(
 				tt.mutate(run, recipe)
 			}
 			if tt.refreshDigest {
-				digest, err = RecipeDocumentDigest(recipe.Spec)
+				digest, err = runplan.RecipeDocumentDigest(recipe.Spec)
 				if err != nil {
 					t.Fatal(err)
 				}
 				run.Spec.RecipeDigest = digest
 			}
-			_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered)
+			_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered, catalog)
 			if tt.want == "" {
 				if err != nil {
 					t.Fatalf("valid preparation rejected: %v", err)
@@ -239,16 +240,17 @@ func TestValidateRunPreparationEnforcesDigestScopeBudgetRegistryAndReceiptBound(
 func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 	cfg := preparationConfig()
 	cfg.Ceilings.Operations = 64
-	registered := staticTypeSet{"restart_workload": true}
+	catalog := fixtureCatalog(t)
+	registered := staticTypeSet{"assess_namespace": true}
 	newV2 := func() (*validationv1alpha1.ValidationRun, *validationv1alpha1.ValidationRecipe) {
 		run := testRun("run")
 		recipe := recipeV1()
 		recipe.Spec.Version = "validation-recipe/v2"
 		recipe.Spec.TrustedOperation = ""
 		recipe.Spec.Risk = "read_only"
-		recipe.Spec.Operations = []validationv1alpha1.RecipeOperation{{Type: "restart_workload"}}
+		recipe.Spec.Operations = []validationv1alpha1.RecipeOperation{{Type: "assess_namespace", Parameters: []apicommon.Parameter{}}}
 		recipe.Spec.Budgets = &validationv1alpha1.RecipeBudgets{Operations: 4, Mutations: 4, WallClockSeconds: 1800, Concurrency: 1}
-		digest, err := RecipeDocumentDigest(recipe.Spec)
+		digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -259,7 +261,7 @@ func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 	run, recipe := newV2()
 	one := int32(2)
 	run.Spec.Budget = &validationv1alpha1.RunBudget{Operations: &one}
-	facts, err := validateRunPreparation(run, recipe, environmentFacts(), cfg, registered)
+	facts, err := validateRunPreparation(run, recipe, environmentFacts(), cfg, registered, catalog)
 	if err != nil {
 		t.Fatalf("valid v2 preparation rejected: %v", err)
 	}
@@ -269,7 +271,7 @@ func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 
 	run, recipe = newV2()
 	run.Spec.Budget = &validationv1alpha1.RunBudget{Operations: &[]int32{5}[0]}
-	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered)
+	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered, catalog)
 	var failure *validationFailure
 	if !errors.As(err, &failure) || failure.Reason != "BudgetExceedsRecipe" {
 		t.Fatalf("got %v, want budget denial", err)
@@ -290,10 +292,10 @@ func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 			recipe.Spec.Budgets.Operations = 64
 			recipe.Spec.Operations = make([]validationv1alpha1.RecipeOperation, tc.count)
 			for i := range recipe.Spec.Operations {
-				recipe.Spec.Operations[i].Type = "restart_workload"
-				recipe.Spec.Operations[i].Parameters = []apicommon.Parameter{{Name: "index", Value: strconv.Itoa(i)}}
+				recipe.Spec.Operations[i].Type = "assess_namespace"
+				recipe.Spec.Operations[i].Parameters = []apicommon.Parameter{}
 			}
-			digest, err := RecipeDocumentDigest(recipe.Spec)
+			digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -302,7 +304,7 @@ func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 			if tc.override != nil {
 				run.Spec.Budget = &validationv1alpha1.RunBudget{Operations: tc.override}
 			}
-			_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered)
+			_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, registered, catalog)
 			if !tc.wantError {
 				if err != nil {
 					t.Fatalf("%d operations rejected: %v", tc.count, err)
@@ -319,21 +321,21 @@ func TestValidateRunPreparationBudgetAndOperationBounds(t *testing.T) {
 	recipe.Spec.Budgets.Operations = 64
 	recipe.Spec.Operations = make([]validationv1alpha1.RecipeOperation, 57)
 	for i := range recipe.Spec.Operations {
-		recipe.Spec.Operations[i].Type = "restart_workload"
-		recipe.Spec.Operations[i].Parameters = []apicommon.Parameter{{Name: "index", Value: strconv.Itoa(i)}}
+		recipe.Spec.Operations[i].Type = "assess_namespace"
+		recipe.Spec.Operations[i].Parameters = []apicommon.Parameter{}
 	}
-	digest, err := RecipeDocumentDigest(recipe.Spec)
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatal(err)
 	}
 	run.Spec.RecipeDigest = digest
-	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, staticTypeSet{})
+	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, staticTypeSet{}, catalog)
 	if !errors.As(err, &failure) || failure.Reason != "ReceiptsExceedResidualReserve" {
 		t.Fatalf("got %v, want residual-reserve denial before registry resolution", err)
 	}
 
 	run, recipe = newV2()
-	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, staticTypeSet{})
+	_, err = validateRunPreparation(run, recipe, environmentFacts(), cfg, staticTypeSet{}, catalog)
 	if !errors.As(err, &failure) || failure.Reason != "OperationTypeUnregistered" {
 		t.Fatalf("got %v, want unregistered-operation denial", err)
 	}
@@ -437,7 +439,7 @@ func TestPreflightDenialConditionMessageNamesExactRequirement(t *testing.T) {
 	if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "RBACDenied" {
 		t.Fatalf("blocked condition missing: %+v", run.Status.Conditions)
 	}
-	for _, want := range []string{"get", "jobs", "unguard"} {
+	for _, want := range []string{"list", "pods", "unguard"} {
 		if !strings.Contains(condition.Message, want) {
 			t.Fatalf("condition message %q missing exact requirement fragment %q", condition.Message, want)
 		}

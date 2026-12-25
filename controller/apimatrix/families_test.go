@@ -398,7 +398,7 @@ func testRunStatus(t *testing.T, admin, ordinary, statusWriter caller, write fun
 		{"condition-reason-colon", obj{"phase": "Executing", "conditions": []obj{{
 			"type": "Progressing", "status": "True", "reason": "Has:Colon", "message": "m", "lastTransitionTime": "2027-01-15T00:00:00Z",
 		}}}, []string{"status.conditions[0].reason"}},
-		{"outcome-terminal-accepted", obj{"phase": "Completed", "outcome": "Succeeded"}, nil},
+		{"outcome-terminal-accepted", obj{"phase": "Completed", "outcome": "Succeeded", "fixedCompletionOutcome": "Succeeded"}, nil},
 	}
 	for _, c := range cases {
 		name := "run-stat-" + c.name
@@ -1191,10 +1191,11 @@ func testStatusSize(t *testing.T, admin, ordinary, statusWriter caller, write fu
 		}
 	}
 	status := obj{
-		"phase":              "CleanupVerified",
-		"observedGeneration": 1,
-		"conditions":         conditions,
-		"receipts":           receipts,
+		"phase":                  "CleanupVerified",
+		"fixedCompletionOutcome": "Succeeded",
+		"observedGeneration":     1,
+		"conditions":             conditions,
+		"receipts":               receipts,
 	}
 	request := cloneObj(seed)
 	request["status"] = status
@@ -1228,7 +1229,7 @@ func testExamples(t *testing.T, admin caller, write func(obj), root string) {
 		name    string
 	}{
 		{"validationrecipe-v1.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-read-only"},
-		{"validationrecipe-v2.yaml", "validation.kimera.dev", "validationrecipes", true, "mutate-deployment-baseline"},
+		{"validationrecipe-v2.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-baseline"},
 		{"validationrun.yaml", "validation.kimera.dev", "validationruns", false, "run-unguard-baseline"},
 		{"validationapproval.yaml", "validation.kimera.dev", "validationapprovals", false, "appr-9f86d081884c7d659a2feaa0c55ad015a3bf4f1b"},
 		{"approvalnonce.yaml", "validation.kimera.dev", "approvalnonces", true, "nonce-e7bc5b9860cef1b9a50093fdd8f93ea87bb9c0a836f4c5a32ee08bc59f31d601"},

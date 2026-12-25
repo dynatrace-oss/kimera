@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/dynatrace-oss/kimera/controller/operations/riskorder"
 )
 
 // Denial dimensions. Verification failures wrap exactly one of these
@@ -358,19 +360,16 @@ func sameUIDSet(signed, expected []string) bool {
 	return slices.Equal(a, b)
 }
 
-// riskOrdering is the explicit immutable ordering table of seed D5. The v1
-// table contains only read_only; unknown or unranked tokens on either side
-// are denied. Expansion is a versioned contract change owned with the
-// TICKET operation-registry vocabulary.
-var riskOrdering = map[string]int{"read_only": 0}
-
+// checkRiskOrdering delegates to the single TICKET operation-registry implementation of
+// the frozen O1 total order. Unknown or unranked tokens on either side are denied; the
+// approval package never imports handler code or the registry document.
 func checkRiskOrdering(permitted, recipe string) error {
-	granted, ok := riskOrdering[permitted]
-	if !ok {
+	granted, err := riskorder.Rank(permitted)
+	if err != nil {
 		return fmt.Errorf("%w: receipt risk token not in ordering", ErrInsufficientRisk)
 	}
-	required, ok := riskOrdering[recipe]
-	if !ok {
+	required, err := riskorder.Rank(recipe)
+	if err != nil {
 		return fmt.Errorf("%w: recipe risk token not in ordering", ErrInsufficientRisk)
 	}
 	if granted < required {

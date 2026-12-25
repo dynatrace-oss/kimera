@@ -1,0 +1,414 @@
+{
+  "version": "operation-registry/v1",
+  "revision": 1,
+  "risk_order": [
+    "read_only",
+    "ephemeral_workload",
+    "mutate_owned",
+    "mutate_preexisting",
+    "destructive"
+  ],
+  "assertion_results": [
+    "PASS",
+    "FAIL",
+    "INCONCLUSIVE",
+    "UNAVAILABLE",
+    "ERROR"
+  ],
+  "mutation_families": [
+    "mutate_deployment",
+    "mutate_network_policy",
+    "mutate_rbac",
+    "mutate_namespace",
+    "run_probe_pod"
+  ],
+  "effect_actions": [
+    "create_owned_object",
+    "patch_deployment",
+    "rollback_deployment",
+    "patch_namespace_labels",
+    "delete_owned_object",
+    "delete_collection"
+  ],
+  "denied_effect_actions": [
+    "delete_collection"
+  ],
+  "entries": [
+    {
+      "operation_type": "admission_dry_run",
+      "operation_class": "experiment",
+      "recipe_visible": true,
+      "description": "Measures the response of foreign admission control in the target namespace to a controller-issued server-side dry-run Pod. It never measures the Kimera runner policy because the approved dry-run exemption skips that policy. The result is actor-specific: it is not a prediction of the response for any other actor, and a Job-created Pod is written by the cluster Job controller under its own control-plane identity, not by the Kimera controller.",
+      "target": {
+        "kind": "namespace",
+        "workload_kinds": []
+      },
+      "execution": {
+        "mode": "controller_direct",
+        "runner_class": "none",
+        "kubernetes_api": false
+      },
+      "input": {
+        "parameters": [
+          {
+            "name": "case_id",
+            "type": "enum",
+            "required": true,
+            "values": [
+              "dangerous-capabilities",
+              "host-network",
+              "host-pid-namespace",
+              "no-resource-limits",
+              "privilege-escalation",
+              "privileged-container",
+              "run-as-root"
+            ]
+          }
+        ]
+      },
+      "verbs": [
+        {
+          "api_group": "authorization.k8s.io",
+          "resource": "selfsubjectaccessreviews",
+          "scope": "cluster",
+          "verbs": [
+            "create"
+          ]
+        },
+        {
+          "api_group": "core",
+          "resource": "pods",
+          "scope": "namespace",
+          "verbs": [
+            "create"
+          ]
+        }
+      ],
+      "risk": "read_only",
+      "side_effects": [
+        "admission_dry_run_request",
+        "nonpersisting_api_review"
+      ],
+      "idempotency": {
+        "key_format": "operation-invocation/v1",
+        "ambiguous_attempt": "no_effect"
+      },
+      "observation": {
+        "object_adoption": "none",
+        "owned_object_kinds": []
+      },
+      "timeout_seconds": 30,
+      "output_limit": {
+        "max_bytes": 8192,
+        "max_assertions": 8,
+        "max_evidence_refs": 32
+      },
+      "cleanup": {
+        "strategy": "none",
+        "implementation": "none",
+        "verifier": "not_required"
+      },
+      "mutation_cost": 0,
+      "cleanup_cost": 0,
+      "mutation_mapping": {
+        "families": [],
+        "effect_actions": []
+      },
+      "network": {
+        "egress": "none"
+      },
+      "output": {
+        "facts": [
+          {
+            "key": "admission_result",
+            "type": "token",
+            "provenance": "admission_dry_run",
+            "values": [
+              "admitted",
+              "rejected"
+            ]
+          },
+          {
+            "key": "attribution_control_admitted",
+            "type": "boolean",
+            "provenance": "admission_dry_run"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "admission_measurement_valid",
+            "fact_key": "attribution_control_admitted",
+            "comparator": "equals",
+            "want": true
+          },
+          {
+            "id": "unsafe_pod_rejected",
+            "fact_key": "admission_result",
+            "comparator": "equals",
+            "want": "rejected"
+          }
+        ]
+      }
+    },
+    {
+      "operation_type": "assess_namespace",
+      "operation_class": "experiment",
+      "recipe_visible": true,
+      "description": "Assesses bounded workload, service and NetworkPolicy inventory in one target namespace.",
+      "target": {
+        "kind": "namespace",
+        "workload_kinds": []
+      },
+      "execution": {
+        "mode": "controller_direct",
+        "runner_class": "none",
+        "kubernetes_api": false
+      },
+      "input": {
+        "parameters": []
+      },
+      "verbs": [
+        {
+          "api_group": "apps",
+          "resource": "daemonsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "deployments",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "statefulsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "core",
+          "resource": "services",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "networking.k8s.io",
+          "resource": "networkpolicies",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        }
+      ],
+      "risk": "read_only",
+      "side_effects": [],
+      "idempotency": {
+        "key_format": "operation-invocation/v1",
+        "ambiguous_attempt": "no_effect"
+      },
+      "observation": {
+        "object_adoption": "none",
+        "owned_object_kinds": []
+      },
+      "timeout_seconds": 30,
+      "output_limit": {
+        "max_bytes": 8192,
+        "max_assertions": 8,
+        "max_evidence_refs": 32
+      },
+      "cleanup": {
+        "strategy": "none",
+        "implementation": "none",
+        "verifier": "not_required"
+      },
+      "mutation_cost": 0,
+      "cleanup_cost": 0,
+      "mutation_mapping": {
+        "families": [],
+        "effect_actions": []
+      },
+      "network": {
+        "egress": "none"
+      },
+      "output": {
+        "facts": [
+          {
+            "key": "inventory_error_count",
+            "type": "integer",
+            "provenance": "derived"
+          },
+          {
+            "key": "network_policy_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          },
+          {
+            "key": "service_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          },
+          {
+            "key": "workload_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "namespace_assessed",
+            "fact_key": "inventory_error_count",
+            "comparator": "equals",
+            "want": 0
+          },
+          {
+            "id": "workload_observed",
+            "fact_key": "workload_count",
+            "comparator": "at_least",
+            "want": 1
+          }
+        ]
+      }
+    },
+    {
+      "operation_type": "permission_probe",
+      "operation_class": "experiment",
+      "recipe_visible": true,
+      "description": "Measures whether the controller execution identity holds the fixed dangerous permission profile and any declared additional permissions in one target namespace.",
+      "target": {
+        "kind": "namespace",
+        "workload_kinds": []
+      },
+      "execution": {
+        "mode": "controller_direct",
+        "runner_class": "none",
+        "kubernetes_api": false
+      },
+      "input": {
+        "parameters": [
+          {
+            "name": "additional_checks",
+            "type": "permission_check_set",
+            "required": false,
+            "max_items": 5
+          },
+          {
+            "name": "dangerous_checks",
+            "type": "permission_check_set",
+            "required": true,
+            "min_items": 11,
+            "max_items": 11,
+            "exact_items": [
+              "create=cluster:rbac.authorization.k8s.io/clusterrolebindings",
+              "create=ns:apps/daemonsets",
+              "create=ns:batch/cronjobs",
+              "create=ns:core/pods",
+              "create=ns:core/pods/exec",
+              "create=ns:core/serviceaccounts",
+              "create=ns:rbac.authorization.k8s.io/rolebindings",
+              "delete=ns:core/events",
+              "get=ns:core/secrets",
+              "list=ns:core/secrets",
+              "patch=cluster:core/namespaces"
+            ]
+          }
+        ]
+      },
+      "verbs": [
+        {
+          "api_group": "authorization.k8s.io",
+          "resource": "selfsubjectaccessreviews",
+          "scope": "cluster",
+          "verbs": [
+            "create"
+          ]
+        }
+      ],
+      "risk": "read_only",
+      "side_effects": [
+        "nonpersisting_api_review"
+      ],
+      "idempotency": {
+        "key_format": "operation-invocation/v1",
+        "ambiguous_attempt": "no_effect"
+      },
+      "observation": {
+        "object_adoption": "none",
+        "owned_object_kinds": []
+      },
+      "timeout_seconds": 30,
+      "output_limit": {
+        "max_bytes": 8192,
+        "max_assertions": 8,
+        "max_evidence_refs": 32
+      },
+      "cleanup": {
+        "strategy": "none",
+        "implementation": "none",
+        "verifier": "not_required"
+      },
+      "mutation_cost": 0,
+      "cleanup_cost": 0,
+      "mutation_mapping": {
+        "families": [],
+        "effect_actions": []
+      },
+      "network": {
+        "egress": "none"
+      },
+      "output": {
+        "facts": [
+          {
+            "key": "allowed_count",
+            "type": "integer",
+            "provenance": "derived"
+          },
+          {
+            "key": "allowed_dangerous_permissions",
+            "type": "permission_check_set",
+            "provenance": "self_subject_access_review",
+            "max_items": 16
+          },
+          {
+            "key": "allowed_permissions",
+            "type": "permission_check_set",
+            "provenance": "self_subject_access_review",
+            "max_items": 16
+          },
+          {
+            "key": "denied_count",
+            "type": "integer",
+            "provenance": "derived"
+          },
+          {
+            "key": "review_error_count",
+            "type": "integer",
+            "provenance": "derived"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "dangerous_permissions_absent",
+            "fact_key": "allowed_dangerous_permissions",
+            "comparator": "set_equals",
+            "want": []
+          },
+          {
+            "id": "permissions_mapped",
+            "fact_key": "review_error_count",
+            "comparator": "equals",
+            "want": 0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the typed operation registry `controller/operations/registry.v1.json` with strict document parsing, frozen vocabularies and risk ordering for `assess_namespace`, `permission_probe` and `admission_dry_run`
+- Added typed parameter decoding, safe-integer bounds, invocation and plan-step digest computation with RFC 8785 canonicalization in `controller/operations`
+- Added the assertion engine and canonical operation-output builder in `controller/operations/assert` with typed legacy verdict and provider observation adapters
+- Added the `OperationOutput` CRD as the bounded immutable execution-output channel with exactly four required spec fields and no status subresource
+- Added machine-owned terminal fields `terminalCause`, `fixedCompletionOutcome` and `cleanupFailure` to `ValidationRun` status with root-scoped CEL transition ratcheting
+- Added optional `observationWindow` to `ValidationRecipe` with CEL duration bounds and `observation_window` to the recipe document contract with canonical digest spelling
+- Added the deterministic create-or-classify `OperationOutput` writer in `controller/operations/opoutwrite` with exact-match adoption and typed foreign classification
+- Added semantic registry validation in `controller/operations/registry.go` enforcing all 35 document invariants including mutation-authority consistency, verb hard denials, cleanup cross-field rules and executable-registry-v1 runner, egress and preexisting-mutation rejections
+- Added pure recipe and run-and-recipe validation in `controller/operations/admission.go` with closed static denial tokens, typed parameter decoding, budget lowering, operator ceilings and the 56-operation receipt reserve
+- Added positional plan-step digest binding in `controller/internal/runplan` deriving controller access requirements from registry verbs and scanner rows from target-side owned object kinds
+- Added the registry-driven residual scanner in `controller/internal/runexec` listing exactly the owned object kinds declared by bound plan entries
+- Added the machine-owned terminal-fact write points, exact reason-to-cause mapping and write-once `cleanupFailure` composition in `controller/internal/runreconcile`
+- Added the bounded upgrade migration backfilling terminal evidence from exact legacy condition forms with checked-in fixtures for all four recovery-passage shapes
+- Added the `assess_namespace` and `permission_probe` operation handlers with exact fact independence, typed unavailable/error/indecisive classification and structured evidence references in `controller/operations/handlers`
+- Added the `admission_dry_run` handler with the seven fixed admission case templates, SSAR preflight, attribution control and bracket reviews; the unsafe case is never sent after a rejected control
+- Added the explicit handler factory table and closed production binding in `controller/operations/binding` with no init registration and no global mutable registry
+- Added the operation executor adapter and closed production composition in `controller/internal/runexec` and `cmd/operator`; the intent-recorded recovery leg never re-executes
+- Added the generated operation-registry ValidatingAdmissionPolicy and binding in `controller/config/admission` through `cmd/opregistrygen` with exact matrix-parity proof before any artifact write
+- Added the `admission-probe-dry-run-exemption` match condition to the runner admission policy, exempting only controller-issued nonpersisting CREATE probes carrying the probe marker
+- Added the deterministic Go metadata projection in `controller/operations/projection.go` and the generated frozen Python read-only mirror in `src/kimera/domain/operation_registry.py` with byte-exact cross-language equality
+- Added the machine-readable migration coverage contract in `tests/audit/operation_registry_migration_decisions.json` with 235 rows audited against the merged TICKET migration matrix
 - Added the exploit execution migration matrix and static drift audit in `tests/audit/`, classifying 157 legacy execution-surface rows by migration target with independent lexical agreement
 - Added zero-silence unresolved rows for visible `command` or `args` vector assembly, ConfigMap data, and legacy Helm scanner or MCP embedded argv
 - Added zero-silence rows for JSON Patch vector element and append paths, Python patch operations, declarative vector fields, positional constructors, and indirect probe construction
@@ -69,6 +90,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed `README.md` into a concise capability router with release status, compatibility limits, a verified quickstart and an authorized lab boundary
 - Changed documentation navigation to tutorial, how-to, reference and explanation sections with redirects from previous routes
 - Changed `ValidationRun` targets to the nested exact-target shape: `target.namespaces` keyed by name with up to 8 exact workload UIDs per namespace, so a workload outside a declared target namespace is unrepresentable
+- Changed operation receipt digests to positional plan-step digests binding the ordinal, removing duplicate-content rejection while repeated byte-identical operations stay distinct plan steps
+- Changed approval risk ordering to consume the frozen registry `riskorder` ordering instead of a local table; unknown risk tokens remain rejected closed
+- Changed `ValidationRun` and `RunRecoveryRecord` status persistence to presence-aware merge patches with optimistic-lock conflict retry; full-object status replacement is absent from both writers
+- Changed terminal-evidence fact assembly to read the machine-owned status fields instead of scanning condition reason text outside the bounded upgrade migration
 
 ### Removed
 
@@ -110,6 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restricted ValidationRun approval reconstruction to the typed `ApprovalNonce` consumption record, denying status-only consumption evidence as authority
 - Restricted ValidationRun operation preparation so policy-denied or definitely invalid operation shapes fail terminally without retry
 - Fixed ValidationRun cleanup retrying preparation forever in an absent target namespace; absence of the namespace is positive proof of object absence and verifies cleanup in place
+- Fixed a deletion, deadline or cancellation arriving during post-cleanup verification trapping the run in `Cleaning` with proven residue; the post-cleanup structural-failure edge now takes precedence and funnels to `ManualRecoveryRequired`
+- Fixed substituted or deleted journaled output evidence completing the run as `Succeeded`; concluded inconclusive evidence now weights failure-class in the frozen outcome without writing a terminal cause
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 
 ## [0.4.5] - 2026-12-04

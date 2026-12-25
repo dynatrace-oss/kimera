@@ -29,6 +29,7 @@ type NamespacePrecondition struct {
 
 type OperationInput struct {
 	RunUID      string
+	RunName     string
 	OperationID string
 	Type        string
 	Parameters  []apicommon.Parameter

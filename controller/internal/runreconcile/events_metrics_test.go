@@ -20,7 +20,10 @@ func TestTransitionEmitsEventAndMetrics(t *testing.T) {
 	h := newReconcileHarness(t, "", "op_a")
 	events := events.NewFakeRecorder(4)
 	registry := prometheus.NewRegistry()
-	metrics := NewMetrics(registry)
+	metrics, err := NewMetrics(registry)
+	if err != nil {
+		t.Fatal(err)
+	}
 	h.reconciler.events = events
 	h.reconciler.metrics = metrics
 	reconcileOnce(t, h)
@@ -57,7 +60,7 @@ func TestValidationDenialEmitsWarningEvent(t *testing.T) {
 		t.Fatal(err)
 	}
 	reconcileOnce(t, h)
-	for range 2 {
+	for {
 		select {
 		case event := <-events.Events:
 			if strings.Contains(event, "Warning") && strings.Contains(event, "RecipeDigestMismatch") {
@@ -67,7 +70,6 @@ func TestValidationDenialEmitsWarningEvent(t *testing.T) {
 			t.Fatal("validation denial emitted no warning event")
 		}
 	}
-	t.Fatal("validation denial emitted no warning event")
 }
 
 func counterValue(counter prometheus.Counter) float64 {

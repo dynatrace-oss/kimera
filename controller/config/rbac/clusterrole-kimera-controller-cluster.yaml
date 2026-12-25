@@ -14,7 +14,6 @@ rules:
   - authorization.k8s.io
   resources:
   - selfsubjectaccessreviews
-  - selfsubjectrulesreviews
   verbs:
   - create
 - apiGroups:
@@ -40,8 +39,13 @@ rules:
   - validation.kimera.dev
   resources:
   - emergencycontrols/status
-  - runrecoveryrecords/status
   - targetquarantines/status
+  verbs:
+  - update
+- apiGroups:
+  - validation.kimera.dev
+  resources:
+  - runrecoveryrecords/status
   verbs:
   - patch
   - update
@@ -54,4 +58,3 @@ rules:
   - delete
   - get
   - list
-  - watch

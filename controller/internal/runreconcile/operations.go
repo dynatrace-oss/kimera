@@ -2,125 +2,85 @@ package runreconcile
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
+	"errors"
 	"fmt"
-	"slices"
 
-	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
+	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 )
 
-type operationPlan struct {
-	Index      int
-	Type       string
-	Parameters []apicommon.Parameter
-	Digest     string
-}
-
-type operationDigestDocument struct {
-	Type       string                `json:"type"`
-	Parameters []apicommon.Parameter `json:"parameters"`
-	Target     operationDigestTarget `json:"target"`
-}
-
-type operationDigestTarget struct {
-	Namespaces []operationDigestNamespace `json:"namespaces"`
-}
-
-type operationDigestNamespace struct {
-	Name      string                     `json:"name"`
-	Workloads []operationDigestTargetRef `json:"workloads,omitempty"`
-}
-
-type operationDigestTargetRef struct {
-	Kind string `json:"kind"`
-	Name string `json:"name"`
-	UID  string `json:"uid"`
-}
-
-func operationPlans(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe) ([]operationPlan, error) {
-	plans := []operationPlan{}
-	if recipe.Spec.Version == "validation-recipe/v1" {
-		if recipe.Spec.TrustedOperation != "" {
-			plans = append(plans, operationPlan{Index: 0, Type: recipe.Spec.TrustedOperation})
-		}
-	} else {
-		for index, operation := range recipe.Spec.Operations {
-			parameters := make([]apicommon.Parameter, len(operation.Parameters))
-			copy(parameters, operation.Parameters)
-			plans = append(plans, operationPlan{Index: index, Type: operation.Type, Parameters: parameters})
-		}
-	}
-	seen := map[string]bool{}
-	for i := range plans {
-		plans[i].Digest = operationContentDigest(plans[i].Type, plans[i].Parameters, run.Spec.Target)
-		if seen[plans[i].Digest] {
-			return nil, invalidValidation("OperationDigestDuplicate", "Two planned operations have indistinguishable execution content.")
-		}
-		seen[plans[i].Digest] = true
-	}
-	return plans, nil
-}
-
-// OperationContentDigest exposes the canonical operation digest to recovery evidence reconstruction.
-func OperationContentDigest(operationType string, parameters []apicommon.Parameter, target validationv1alpha1.RunTarget) string {
-	return operationContentDigest(operationType, parameters, target)
-}
-
-func operationContentDigest(operationType string, parameters []apicommon.Parameter, target validationv1alpha1.RunTarget) string {
-	orderedParameters := make([]apicommon.Parameter, len(parameters))
-	copy(orderedParameters, parameters)
-	slices.SortFunc(orderedParameters, func(a, b apicommon.Parameter) int {
-		switch {
-		case a.Name < b.Name:
-			return -1
-		case a.Name > b.Name:
-			return 1
-		default:
-			return 0
-		}
-	})
-	document := operationDigestDocument{Type: operationType, Parameters: orderedParameters}
-	for _, namespace := range target.Namespaces {
-		entry := operationDigestNamespace{Name: namespace.Name}
-		for _, workload := range namespace.Workloads {
-			entry.Workloads = append(entry.Workloads, operationDigestTargetRef{Kind: workload.Kind, Name: workload.Name, UID: workload.UID})
-		}
-		slices.SortFunc(entry.Workloads, func(a, b operationDigestTargetRef) int {
-			switch {
-			case a.UID < b.UID:
-				return -1
-			case a.UID > b.UID:
-				return 1
-			default:
-				return 0
-			}
-		})
-		document.Target.Namespaces = append(document.Target.Namespaces, entry)
-	}
-	slices.SortFunc(document.Target.Namespaces, func(a, b operationDigestNamespace) int {
-		switch {
-		case a.Name < b.Name:
-			return -1
-		case a.Name > b.Name:
-			return 1
-		default:
-			return 0
-		}
-	})
-	encoded, err := json.Marshal(document)
+// validateRecipePure runs pure recipe validation and translates static denials into the
+// reconciler validation-failure carrier without losing the machine token.
+func validateRecipePure(spec validationv1alpha1.ValidationRecipeSpec, catalog *operations.Document) (operations.ValidatedSequence, error) {
+	sequence, err := operations.ValidateRecipeOperations(spec, catalog)
 	if err != nil {
-		return ""
+		var denial *operations.DenialError
+		if errors.As(err, &denial) {
+			return operations.ValidatedSequence{}, invalidValidation(denial.Reason, denial.Message)
+		}
+		return operations.ValidatedSequence{}, fmt.Errorf("validate recipe operations: %w", err)
 	}
-	canonical := jsontext.Value(encoded)
-	if err := canonical.Canonicalize(); err != nil {
-		return ""
+	return sequence, nil
+}
+
+func validateRunAndRecipePure(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, sequence operations.ValidatedSequence, config operatorconfig.Config) error {
+	ceilings := operations.OperatorCeilings{
+		Operations:       int32(config.Ceilings.Operations),
+		Mutations:        int32(config.Ceilings.Mutations),
+		WallClockSeconds: int32(config.Ceilings.WallClockSeconds),
+		Concurrency:      int32(config.Ceilings.Concurrency),
 	}
-	sum := sha256.Sum256(canonical)
-	return hex.EncodeToString(sum[:])
+	err := operations.ValidateRunAndRecipe(run.Spec, recipe.Spec, sequence, ceilings)
+	if err == nil {
+		return nil
+	}
+	var denial *operations.DenialError
+	if errors.As(err, &denial) {
+		return invalidValidation(denial.Reason, denial.Message)
+	}
+	return fmt.Errorf("validate run and recipe: %w", err)
+}
+
+// bindValidatedOperations is the single construction of ordered bound invocations. Execution
+// supplies validated live environment identity; cleanup and recovery supply the operator
+// configured identity. The plan-step digest never depends on that choice.
+func bindValidatedOperations(run *validationv1alpha1.ValidationRun, sequence operations.ValidatedSequence, namespaces []operations.NamespaceIdentity) ([]runplan.BoundInvocation, error) {
+	bound, err := runplan.Bind(runplan.BindingInput{Sequence: sequence, Target: run.Spec.Target, Namespaces: namespaces})
+	if err != nil {
+		return nil, fmt.Errorf("bind operation plan: %w", err)
+	}
+	return bound, nil
+}
+
+func environmentIdentities(env EnvironmentFacts) []operations.NamespaceIdentity {
+	out := make([]operations.NamespaceIdentity, 0, len(env.Namespaces))
+	for _, namespace := range env.Namespaces {
+		out = append(out, operations.NamespaceIdentity{Name: namespace.Name, UID: namespace.UID})
+	}
+	return out
+}
+
+func configuredIdentities(config operatorconfig.Config) []operations.NamespaceIdentity {
+	out := make([]operations.NamespaceIdentity, 0, len(config.ManagedNamespaces))
+	for _, namespace := range config.ManagedNamespaces {
+		out = append(out, operations.NamespaceIdentity{Name: namespace.Name, UID: namespace.UID})
+	}
+	return out
+}
+
+// catalogOrEmbedded resolves the immutable catalog dependency. A construction failure is
+// stored as nil and fails validation closed at plan time rather than panicking.
+func catalogOrEmbedded(catalog *operations.Document) *operations.Document {
+	if catalog != nil {
+		return catalog
+	}
+	embedded, err := operations.LoadEmbedded()
+	if err != nil {
+		return nil
+	}
+	return embedded
 }
 
 func randomUUIDv4() (string, error) {

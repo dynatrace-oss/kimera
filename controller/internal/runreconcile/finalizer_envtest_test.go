@@ -4,22 +4,18 @@ package runreconcile
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	batchv1 "k8s.io/api/batch/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	crenvtest "sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
-	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
 	"github.com/dynatrace-oss/kimera/controller/internal/testenv"
 )
 
@@ -120,8 +116,8 @@ func TestEnvtestDeletionCleanupFinalizer(t *testing.T) {
 				if !slices.Contains(stored.Finalizers, testCleanupFinalizer) {
 					t.Fatalf("finalizer absent before first executor effect: %+v", stored.Finalizers)
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatal("test setup did not create the executor job")
+				if countOperationOutputs(t, c) != 1 {
+					t.Fatal("test setup did not write the operation output object")
 				}
 				deleteStoredRun(t, h)
 				gone, completionWritten := driveDeletionReconcile(t, h, 20)
@@ -157,15 +153,11 @@ func TestEnvtestDeletionCleanupFinalizer(t *testing.T) {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				h.executor.complete = false
 				seedCleanupFinalizer(t, c, h.key)
-				wrapped := interceptor.NewClient(c, interceptor.Funcs{Delete: func(ctx context.Context, underlying client.WithWatch, obj client.Object, opts ...client.DeleteOption) error {
-					if _, ok := obj.(*batchv1.Job); ok {
-						return errors.New("injected job delete failure")
-					}
-					return underlying.Delete(ctx, obj, opts...)
-				}})
-				h.executor.machine = runexec.NewJobMachine(c, wrapped, h.reconciler.config.RunnerServiceAccounts)
+				foreign := foreignResidualJob("foreign-residual-del3", "unguard", string(h.run.UID), "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee3")
+				if err := c.Create(context.Background(), foreign); err != nil {
+					t.Fatal(err)
+				}
 				deleteStoredRun(t, h)
 				var stored *validationv1alpha1.ValidationRun
 				for range 8 {
@@ -204,7 +196,6 @@ func TestEnvtestDeletionCleanupFinalizer(t *testing.T) {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				h.executor.complete = false
 				seedCleanupFinalizer(t, c, h.key)
 				deleteStoredRun(t, h)
 				if err := envReconcile(t, h); err != nil {
@@ -214,7 +205,7 @@ func TestEnvtestDeletionCleanupFinalizer(t *testing.T) {
 					t.Fatal(err)
 				}
 				h.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: c, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry,
+					Reader: c, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 					Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 					NewOperationID: h.reconciler.newOperationID,
 				})

@@ -1,0 +1,132 @@
+{
+  "version": "operation-registry-conformance/v1",
+  "vectors": [
+    {
+      "id": "parameter-integer-safe-maximum",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "integer", "required": true}
+      ],
+      "input": [
+        {"name": "x", "value": "9007199254740991"}
+      ],
+      "canonical_json": "{\"x\":9007199254740991}"
+    },
+    {
+      "id": "parameter-integer-rfc8785-collapse",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "integer", "required": true}
+      ],
+      "input": [
+        {"name": "x", "value": "9007199254740993"}
+      ],
+      "expected_error": "invalid"
+    },
+    {
+      "id": "parameter-token-set-order-insignificant",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "token_set", "required": true, "values": ["alpha", "beta"]}
+      ],
+      "input": [
+        {"name": "x", "value": "beta,alpha"}
+      ],
+      "canonical_json": "{\"x\":[\"alpha\",\"beta\"]}"
+    },
+    {
+      "id": "parameter-present-empty-set",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "token_set", "required": false, "values": ["alpha"], "min_items": 0}
+      ],
+      "input": [
+        {"name": "x", "value": ""}
+      ],
+      "canonical_json": "{\"x\":[]}"
+    },
+    {
+      "id": "parameter-absent-optional-set",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "token_set", "required": false, "values": ["alpha"], "min_items": 0}
+      ],
+      "input": [],
+      "canonical_json": "{}"
+    },
+    {
+      "id": "parameter-exact-items-order-insignificant",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "x", "type": "permission_check_set", "required": true, "min_items": 2, "max_items": 2, "exact_items": ["create=ns:core/pods", "get=ns:core/secrets"]}
+      ],
+      "input": [
+        {"name": "x", "value": "get=ns:core/secrets,create=ns:core/pods"}
+      ],
+      "canonical_json": "{\"x\":[\"create=ns:core/pods\",\"get=ns:core/secrets\"]}"
+    },
+    {
+      "id": "parameter-reserved-command-name",
+      "kind": "parameter_decode",
+      "parameter_specs": [
+        {"name": "command", "type": "boolean", "required": true}
+      ],
+      "input": [
+        {"name": "command", "value": "true"}
+      ],
+      "expected_error": "invalid"
+    },
+    {
+      "id": "invocation-assess-namespace-known-answer",
+      "kind": "invocation_digest",
+      "operation_type": "assess_namespace",
+      "parameter_specs": [],
+      "input": [],
+      "target": {"kind": "namespace", "name": "unguard", "uid": "11111111-1111-1111-1111-111111111111"},
+      "expected_digest": "ee57ef5e38bebcf977647198472c283f9d3330fe16b8f7ed6087d44dcfc1bddf"
+    },
+    {
+      "id": "invocation-permission-probe-known-answer",
+      "kind": "invocation_digest",
+      "operation_type": "permission_probe",
+      "parameter_specs": [
+        {"name": "additional_checks", "type": "permission_check_set", "required": false, "min_items": 0},
+        {"name": "dangerous_checks", "type": "permission_check_set", "required": true, "min_items": 2, "max_items": 2, "exact_items": ["create=ns:core/pods", "get=ns:core/secrets"]}
+      ],
+      "input": [
+        {"name": "additional_checks", "value": ""},
+        {"name": "dangerous_checks", "value": "get=ns:core/secrets,create=ns:core/pods"}
+      ],
+      "target": {"kind": "namespace", "name": "unguard", "uid": "11111111-1111-1111-1111-111111111111"},
+      "expected_digest": "d9b1114c556b9a5cb1741b1eb9024f14826816e9ae2bc549745db7b4c39bb3b8"
+    },
+    {
+      "id": "plan-step-ordinal-zero-known-answer",
+      "kind": "plan_step_digest",
+      "ordinal": 0,
+      "operation_type": "assess_namespace",
+      "parameter_specs": [],
+      "input": [],
+      "plan_target": {
+        "namespaces": [
+          {"name": "unguard", "workloads": []}
+        ]
+      },
+      "expected_digest": "2079c7500e878e184db5336257734e4d0b4548e0772d8f60eb90b88fdc0c224d"
+    },
+    {
+      "id": "plan-step-ordinal-one-known-answer",
+      "kind": "plan_step_digest",
+      "ordinal": 1,
+      "operation_type": "assess_namespace",
+      "parameter_specs": [],
+      "input": [],
+      "plan_target": {
+        "namespaces": [
+          {"name": "unguard", "workloads": []}
+        ]
+      },
+      "expected_digest": "fd956395d0d2cdbd8ba0ce006f10249012c26552a16fde00a86aa7b8dd9c3905"
+    }
+  ]
+}

@@ -48,7 +48,7 @@ func testSSARPreflight(t *testing.T, clients map[string]testenv.Caller, write fu
 	}
 	status, _ := r.Body["status"].(obj)
 	if allowed, _ := status["allowed"].(bool); !allowed {
-		t.Errorf("SSAR for granted pods get reports allowed=%v", status["allowed"])
+		t.Errorf("SSAR for granted pods create reports allowed=%v", status["allowed"])
 	}
 
 	denied := validSSARBody()

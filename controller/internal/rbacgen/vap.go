@@ -312,6 +312,23 @@ func policyDocument(name string, rules []obj, validationsYAML []obj) obj {
 	}
 }
 
+// admissionProbeExemption renders the approved dry-run exemption (ratification 4): the
+// runner policy is skipped only for a nonpersisting controller-issued CREATE probe carrying
+// the probe marker. A real CREATE with the same labels does not match because dryRun is
+// absent or false, and dry-run UPDATE receives no exemption in v1.
+func admissionProbeExemption(m *Matrix) obj {
+	return obj{
+		"name": "admission-probe-dry-run-exemption",
+		"expression": "!(request.userInfo.username == '" + controllerUsername(m) + "'" +
+			" && request.operation == 'CREATE'" +
+			" && has(request.dryRun) && request.dryRun == true" +
+			" && object.kind == 'Pod'" +
+			" && has(object.metadata.labels)" +
+			" && 'kimera.dev/admission-probe' in object.metadata.labels" +
+			" && object.metadata.labels['kimera.dev/admission-probe'] == 'true')",
+	}
+}
+
 func bindingDocument(name string) obj {
 	return obj{
 		"apiVersion": "admissionregistration.k8s.io/v1",
@@ -392,6 +409,7 @@ func renderAdmissionArtifacts(m *Matrix) []Artifact {
 		resourceRule([]string{"CREATE", "UPDATE"}, "", "pods"),
 		resourceRule([]string{"CREATE", "UPDATE"}, "batch", "jobs"),
 	}, validationsYAML)
+	policy["spec"].(obj)["matchConditions"] = []obj{admissionProbeExemption(m)}
 
 	deleteValidation := obj{
 		"expression": "request.userInfo.username != '" + controllerUsername(m) + "' || (has(oldObject.metadata.labels) && '" + RunLabelKey + "' in oldObject.metadata.labels)",

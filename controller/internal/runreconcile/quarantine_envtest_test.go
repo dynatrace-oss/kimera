@@ -59,7 +59,7 @@ func reconcileCompletionDeleteOrder(t *testing.T, c client.WithWatch, h *envReco
 		return underlying.Delete(ctx, obj, opts...)
 	}})
 	ordered := NewReconciler(ReconcilerDependencies{
-		Reader: c, Writer: orderedClient, Config: h.reconciler.config, Registry: h.reconciler.registry,
+		Reader: c, Writer: orderedClient, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 		Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 		NewOperationID: h.reconciler.newOperationID,
 	})
@@ -251,16 +251,17 @@ func TestEnvtestQuarantineAndRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			t.Run("D-Q1 mixed target creates exact workload and namespace quarantine objects", func(t *testing.T) {
+			t.Run("D-Q1 workload target creates the exact workload quarantine object", func(t *testing.T) {
+				// Singular namespace-scope validation makes mixed multi-namespace targets
+				// statically invalid in revision 1; the exact-identity proof splits by scope.
 				deployment := createLockTargetDeployment(t, c, "target-q1-mixed")
 				target := validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{
 					{Name: "unguard", Workloads: []validationv1alpha1.WorkloadRef{{Kind: "Deployment", Name: deployment.Name, UID: string(deployment.UID)}}},
-					{Name: "quarantine-ns"},
 				}}
+				before := countQuarantines(t, c)
 				h := seedManualRecoveryRun(t, c, "run-q1-mixed", target, "CleanupForeignObjectResidual")
 				reconcileMRRAssurance(t, h)
 				unguard := managedIdentity(t, h, "unguard")
-				quarantineNS := managedIdentity(t, h, "quarantine-ns")
 
 				workload := storedQuarantine(t, c, workloadQuarantineKey(string(deployment.UID)))
 				if workload.Spec.Target.Workload == nil || workload.Spec.Target.Workload.Kind != "Deployment" || workload.Spec.Target.Workload.Name != deployment.Name || workload.Spec.Target.Workload.UID != string(deployment.UID) || workload.Spec.Target.Workload.Namespace != "unguard" || workload.Spec.Target.Workload.NamespaceUID != unguard.UID {
@@ -275,15 +276,32 @@ func TestEnvtestQuarantineAndRecovery(t *testing.T) {
 				if workload.Status.ObservedGeneration != workload.Generation || workload.Generation == 0 {
 					t.Fatalf("workload quarantine status observedGeneration=%d generation=%d", workload.Status.ObservedGeneration, workload.Generation)
 				}
-				namespace := storedQuarantine(t, c, namespaceQuarantineKey(quarantineNS.UID))
-				if namespace.Spec.Target.Namespace == nil || namespace.Spec.Target.Namespace.Name != "quarantine-ns" || namespace.Spec.Target.Namespace.UID != quarantineNS.UID {
+				if countQuarantines(t, c)-before != 1 {
+					t.Fatalf("workload target created %d quarantines, want exactly one", countQuarantines(t, c)-before)
+				}
+			})
+
+			t.Run("D-Q1 namespace target creates the exact namespace quarantine object", func(t *testing.T) {
+				target := validationv1alpha1.RunTarget{Namespaces: []validationv1alpha1.NamespaceTarget{{Name: "unguard"}}}
+				before := countQuarantines(t, c)
+				h := seedManualRecoveryRun(t, c, "run-q1-ns", target, "CleanupForeignObjectResidual")
+				reconcileMRRAssurance(t, h)
+				unguard := managedIdentity(t, h, "unguard")
+				namespace := storedQuarantine(t, c, namespaceQuarantineKey(unguard.UID))
+				if namespace.Spec.Target.Namespace == nil || namespace.Spec.Target.Namespace.Name != "unguard" || namespace.Spec.Target.Namespace.UID != unguard.UID {
 					t.Fatalf("namespace quarantine identity wrong: %+v", namespace.Spec.Target)
 				}
 				if namespace.Status.ObservedGeneration != namespace.Generation || namespace.Generation == 0 {
 					t.Fatalf("namespace quarantine status observedGeneration=%d generation=%d", namespace.Status.ObservedGeneration, namespace.Generation)
 				}
-				if countQuarantines(t, c) != 2 {
-					t.Fatalf("quarantine object count %d, want exactly two", countQuarantines(t, c))
+				if countQuarantines(t, c)-before != 1 {
+					t.Fatalf("namespace target created %d quarantines, want exactly one", countQuarantines(t, c)-before)
+				}
+				// The namespace quarantine key is a production singleton per namespace:
+				// later subtests exercise foreign-occupant variants of the same object,
+				// so this assurance artifact is released once its evidence is pinned.
+				if err := c.Delete(context.Background(), namespace); err != nil {
+					t.Fatal(err)
 				}
 			})
 
@@ -322,7 +340,7 @@ func TestEnvtestQuarantineAndRecovery(t *testing.T) {
 					},
 				})
 				h.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 					Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 					NewOperationID: h.reconciler.newOperationID,
 				})
@@ -405,7 +423,7 @@ func TestEnvtestQuarantineAndRecovery(t *testing.T) {
 					},
 				})
 				h.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+					Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 					Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 					NewOperationID: h.reconciler.newOperationID,
 				})

@@ -118,6 +118,14 @@ spec:
                 minItems: 1
                 type: array
                 x-kubernetes-list-type: set
+              observationWindow:
+                description: |-
+                  observationWindow is the recipe-owned evidence-completeness window for runs of this
+                  recipe, serialized as a duration string. Absent means the operator-configured
+                  ObservationWindow default applies. The spec-level CEL rule is the wire validation
+                  because metav1.Duration carries no CRD format marker: positive and at most 24 hours.
+                maxLength: 64
+                type: string
               operations:
                 description: operations is the v2 mutation declaration list. Forbidden
                   in v1, required non-empty in v2.
@@ -257,6 +265,10 @@ spec:
                 && has(self.operations) && has(self.budgets))
             - message: spec is immutable
               rule: self == oldSelf
+            - message: observationWindow must be a positive duration of at most 24
+                hours
+              rule: '!has(self.observationWindow) || (duration(self.observationWindow)
+                > duration(''0s'') && duration(self.observationWindow) <= duration(''24h''))'
           status:
             description: ValidationRecipeStatus carries the uniform minimal lifecycle
               status.

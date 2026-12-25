@@ -2,11 +2,13 @@ package runreconcile
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -50,7 +52,7 @@ func (r *Reconciler) reconcileAwaitingApproval(ctx context.Context, key client.O
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
 	if !waitExpired {
-		if err := r.preflight.Check(ctx, planAccessRequirements(run, recipe, r.config.OperatorNamespace)); err != nil {
+		if err := r.checkPlanPreflight(ctx, run, recipe, env); err != nil {
 			return r.validationFailureResult(ctx, key, err, ConditionPermissionsVerified)
 		}
 	}
@@ -68,6 +70,8 @@ func (r *Reconciler) reconcileAwaitingApproval(ctx context.Context, key client.O
 		}
 		err := r.writeDecision(ctx, key, TransitionFacts{ApprovalDenied: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 			appendPatchCondition(patch, current.Generation, ConditionApprovalVerified, apicommon.ConditionFalse, reason, "Approval verification denied.", now)
+			cause := validationv1alpha1.TerminalCauseApprovalDenial
+			patch.TerminalCause = &cause
 		})
 		if err == nil && r.events != nil {
 			r.events.Eventf(runEventReference(key), nil, "Warning", reason, "VerifyApproval", "Approval verification denied.")
@@ -101,13 +105,13 @@ func (r *Reconciler) reconcilePreparing(ctx context.Context, key client.ObjectKe
 	if err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
-	if _, err := validateRunPreparation(run, recipe, env, r.config, r.registry); err != nil {
+	if _, err := validateRunPreparation(run, recipe, env, r.config, r.registry, r.catalog); err != nil {
 		return r.validationFailureResult(ctx, key, err, preparationCondition(err))
 	}
 	if err := VerifyPinnedTargets(ctx, r.reader, run.Spec.Target); err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
-	if err := r.preflight.Check(ctx, planAccessRequirements(run, recipe, r.config.OperatorNamespace)); err != nil {
+	if err := r.checkPlanPreflight(ctx, run, recipe, env); err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionPermissionsVerified)
 	}
 	mutationRun := mutationClassified(recipe)
@@ -172,55 +176,83 @@ func approvalConsumptionAllowed(ctx context.Context, run *validationv1alpha1.Val
 	return !waitExpired && !run.Spec.Suspend && !emergencySuspendActive(ctx)
 }
 
-func planAccessRequirements(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, operatorNamespace string) []AccessRequirement {
-	requirements := []AccessRequirement{}
-	for _, namespace := range run.Spec.Target.Namespaces {
-		for _, entry := range []struct {
-			group    string
-			resource string
-		}{
-			{"batch", "jobs"},
-			{"", "pods"},
-		} {
-			for _, verb := range []string{"get", "list", "watch", "create", "delete"} {
-				requirements = append(requirements, AccessRequirement{Group: entry.group, Resource: entry.resource, Verb: verb, Namespace: namespace.Name})
-			}
-		}
-		requirements = append(requirements, AccessRequirement{Resource: "pods/log", Verb: "get", Namespace: namespace.Name})
+// checkPlanPreflight derives exact access requirements from registry metadata, the evidence
+// channel and the post-005D guard table. No hard-coded legacy default rows exist.
+func (r *Reconciler) checkPlanPreflight(ctx context.Context, run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, env EnvironmentFacts) error {
+	plans, err := r.livePlans(run, recipe, env)
+	if err != nil {
+		return err
 	}
-	if !mutationClassified(recipe) {
-		return requirements
+	rows := runplan.DeriveAccessRequirements(plans, targetNamespaceNames(run.Spec.Target), r.config.OperatorNamespace, mutationClassified(recipe))
+	requirements := make([]AccessRequirement, 0, len(rows))
+	for _, row := range rows {
+		requirements = append(requirements, AccessRequirement{Group: row.Group, Resource: row.Resource, Verb: row.Verb, Namespace: row.Namespace})
 	}
-	leaseVerbs := []string{"create", "get", "list", "update", "delete"}
-	for _, namespace := range run.Spec.Target.Namespaces {
-		for _, verb := range leaseVerbs {
-			requirements = append(requirements, AccessRequirement{Group: "coordination.k8s.io", Resource: "leases", Verb: verb, Namespace: namespace.Name})
-		}
-	}
-	for _, verb := range leaseVerbs {
-		requirements = append(requirements, AccessRequirement{Group: "coordination.k8s.io", Resource: "leases", Verb: verb, Namespace: operatorNamespace})
-	}
-	for _, resource := range []string{"targetquarantines", "emergencycontrols"} {
-		for _, verb := range []string{"get", "list", "watch"} {
-			requirements = append(requirements, AccessRequirement{Group: validationv1alpha1.Group, Resource: resource, Verb: verb})
-		}
-	}
-	return requirements
+	return r.preflight.Check(ctx, requirements)
 }
 
+// reconcileObserving implements the evidence-driven Observing contract. The window is
+// recipe-owned through observationWindow with the operator default as fallback, starts exactly
+// at the ExecutionComplete=True transition instant, and is never conflated with the
+// executor-object CleanupRetryWindow. A non-complete boundary outcome finishes Observing with
+// evidence interpretation INCONCLUSIVE; it is never a terminal execution failure.
 func (r *Reconciler) reconcileObserving(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
+	recipe, err := r.loadRecipe(ctx, run)
+	if err != nil {
+		return r.validationFailureResult(ctx, key, err, ConditionEvidenceComplete)
+	}
+	if r.catalog == nil {
+		return reconcileResult{}, fmt.Errorf("evaluate evidence: immutable catalog unavailable")
+	}
+	sequence, err := validateRecipePure(recipe.Spec, r.catalog)
+	if err != nil {
+		return r.validationFailureResult(ctx, key, err, ConditionEvidenceComplete)
+	}
+	plans, err := bindValidatedOperations(run, sequence, configuredIdentities(r.config))
+	if err != nil {
+		return r.validationFailureResult(ctx, key, err, ConditionEvidenceComplete)
+	}
+	window := r.config.ObservationWindow
+	if recipe.Spec.ObservationWindow != nil && recipe.Spec.ObservationWindow.Duration > 0 {
+		window = recipe.Spec.ObservationWindow.Duration
+	}
 	entered := r.clock()
-	if condition, ok := getCondition(&run.Status, ConditionExecutionComplete); ok {
-		if instant, err := time.Parse(time.RFC3339, string(condition.LastTransitionTime)); err == nil {
+	if condition, ok := getCondition(&run.Status, ConditionExecutionComplete); ok && condition.Status == apicommon.ConditionTrue {
+		if instant, parseErr := time.Parse(time.RFC3339, string(condition.LastTransitionTime)); parseErr == nil {
 			entered = instant
 		}
 	}
-	elapsed := r.clock().Sub(entered)
-	if elapsed < r.config.ObservationWindow {
-		return reconcileResult{RequeueAfter: r.config.ObservationWindow - elapsed}, nil
-	}
+	verdict := evaluateEvidence(ctx, r.reader, run, recipe.Spec.EvidenceRequirements, plans, r.config.OperatorNamespace)
 	now := r.clock()
-	return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ObservationFinished: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
-		appendPatchCondition(patch, current.Generation, ConditionEvidenceComplete, apicommon.ConditionFalse, "EvidenceIncomplete", "Required evidence was incomplete at the bounded observation window; evidence interpretation is INCONCLUSIVE.", now)
-	})
+	elapsed := now.Sub(entered)
+	remaining := window - elapsed
+	if verdict == evidenceComplete {
+		return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ObservationFinished: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+			appendPatchCondition(patch, current.Generation, ConditionEvidenceComplete, apicommon.ConditionTrue, "EvidenceComplete", "Every declared evidence requirement is complete and validated.", now)
+		})
+	}
+	if remaining <= 0 {
+		return reconcileResult{Requeue: true}, r.writeDecision(ctx, key, TransitionFacts{ObservationFinished: true}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
+			appendPatchCondition(patch, current.Generation, ConditionEvidenceComplete, apicommon.ConditionFalse, "EvidenceIncomplete", "Required evidence was incomplete at the bounded observation window; evidence interpretation is INCONCLUSIVE.", now)
+		})
+	}
+	reason := "EvidencePending"
+	if verdict == evidenceRetryable {
+		reason = "EvidenceReadRetryable"
+	}
+	condition, ok := getCondition(&run.Status, ConditionEvidenceComplete)
+	if !ok || condition.Status != apicommon.ConditionUnknown || condition.Reason != reason {
+		message := "Declared evidence requirements are not yet complete."
+		if verdict == evidenceRetryable {
+			message = "Evidence object reads are temporarily indeterminate."
+		}
+		if err := r.writePhaseCondition(ctx, key, ConditionEvidenceComplete, apicommon.ConditionUnknown, reason, message); err != nil {
+			return reconcileResult{}, err
+		}
+	}
+	requeue := cleanupObserveRequeue
+	if remaining < requeue {
+		requeue = remaining
+	}
+	return reconcileResult{RequeueAfter: requeue}, nil
 }

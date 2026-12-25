@@ -25,6 +25,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&EmergencyControl{}, &EmergencyControlList{},
 		&TargetQuarantine{}, &TargetQuarantineList{},
 		&RunRecoveryRecord{}, &RunRecoveryRecordList{},
+		&OperationOutput{}, &OperationOutputList{},
 	)
 	metav1.AddToGroupVersion(scheme, GroupVersion)
 	return nil

@@ -32,11 +32,61 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
 	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
-	"github.com/dynatrace-oss/kimera/controller/internal/runreconcile"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 	"github.com/dynatrace-oss/kimera/controller/internal/testenv"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 )
 
 const recoveryOperationType = "recovery_job"
+
+// recoveryFixtureEntry is the object-producing fixture entry of the recovery envtests. The
+// catalog is injected into the recovery reconciler directly and is never document-validated:
+// executable-registry invariants 8 and 35 are production-registry rules, while design A64
+// requires exactly this object-producing fixture shape for real recovery composition proof.
+func recoveryFixtureEntry() operations.Entry {
+	return operations.Entry{
+		OperationType:  recoveryOperationType,
+		OperationClass: operations.OperationClassExperiment,
+		RecipeVisible:  true,
+		Description:    "Object-producing recovery reconstruction fixture.",
+		Target:         operations.TargetSpec{Kind: operations.TargetNamespace, WorkloadKinds: []string{}},
+		Execution:      operations.ExecutionSpec{Mode: operations.ExecutionControllerDirect, RunnerClass: "none", KubernetesAPI: false},
+		Input:          operations.InputSpec{Parameters: []operations.ParameterSpec{}},
+		Verbs:          []operations.VerbRow{},
+		Risk:           "mutate_owned",
+		SideEffects:    []string{"run_owned_object_create"},
+		MutationCost:   1,
+		CleanupCost:    1,
+		Idempotency:    operations.IdempotencySpec{KeyFormat: "operation-invocation/v1", AmbiguousAttempt: "no_effect"},
+		Observation: operations.ObservationSpec{ObjectAdoption: "exact_labels_and_uid", OwnedObjectKinds: []operations.OwnedObjectKind{
+			{APIGroup: "batch", Version: "v1", Kind: "Job", Resource: "jobs", Scope: "namespace"},
+		}},
+		TimeoutSeconds: 30,
+		OutputLimit:    operations.OutputLimit{MaxBytes: 8192, MaxAssertions: 8, MaxEvidenceRefs: 32},
+		Cleanup:        operations.CleanupSpec{Strategy: "delete_owned", Implementation: "direct", Verifier: "absence_proof"},
+		MutationMapping: operations.MutationMapping{
+			Families:      []string{"workload_lifecycle"},
+			EffectActions: []string{"create_owned"},
+		},
+		Network: operations.NetworkSpec{Egress: "none"},
+		Output: operations.OutputSpec{
+			Facts:      []operations.FactSpec{{Key: "observed", Type: "boolean", Provenance: "derived"}},
+			Assertions: []operations.AssertionSpec{},
+		},
+	}
+}
+
+// recoveryFixtureCatalog clones the embedded catalog and appends the object-producing
+// fixture entry without document validation.
+func recoveryFixtureCatalog(t *testing.T) *operations.Document {
+	t.Helper()
+	document, err := operations.ParseDocument(operations.EmbeddedDocumentBytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	document.Entries = append(document.Entries, recoveryFixtureEntry())
+	return document
+}
 
 type recoveryTestExecutor struct{}
 
@@ -82,6 +132,7 @@ type recoveryFixture struct {
 	record     *validationv1alpha1.RunRecoveryRecord
 	reconciler *Reconciler
 	target     validationv1alpha1.RunTarget
+	catalog    *operations.Document
 }
 
 func recoveryConfig(c client.Client) operatorconfig.Config {
@@ -109,16 +160,16 @@ func createRecoveryFixture(t *testing.T, c client.Client, name string, deleting 
 			Version:              "validation-recipe/v2",
 			Preconditions:        []string{"namespace_exists"},
 			TargetSelector:       validationv1alpha1.RecipeTargetSelector{Namespaces: []string{"unguard"}},
-			Risk:                 "mutation",
+			Risk:                 "mutate_owned",
 			ExpectedSignals:      []string{"namespace_assessed"},
 			EvidenceRequirements: []string{"observation_reference"},
-			Cleanup:              "delete",
+			Cleanup:              "delete_owned",
 			RequiredCapabilities: []string{},
 			Operations:           []validationv1alpha1.RecipeOperation{{Type: recoveryOperationType, Parameters: []apicommon.Parameter{}}},
 			Budgets:              &validationv1alpha1.RecipeBudgets{Operations: 1, Mutations: 1, WallClockSeconds: 900, Concurrency: 1},
 		},
 	}
-	recipeDigest, err := runreconcile.RecipeDocumentDigest(recipe.Spec)
+	recipeDigest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +187,20 @@ func createRecoveryFixture(t *testing.T, c client.Client, name string, deleting 
 	if err := c.Create(ctx, run); err != nil {
 		t.Fatal(err)
 	}
-	operationDigest := runreconcile.OperationContentDigest(recoveryOperationType, nil, target)
+	catalog := recoveryFixtureCatalog(t)
+	sequence, err := operations.ValidateRecipeOperations(recipe.Spec, catalog)
+	if err != nil {
+		t.Fatalf("validate recovery fixture recipe: %v", err)
+	}
+	unguard := &corev1.Namespace{}
+	if err := c.Get(ctx, client.ObjectKey{Name: "unguard"}, unguard); err != nil {
+		t.Fatal(err)
+	}
+	bound, err := runplan.Bind(runplan.BindingInput{Sequence: sequence, Target: target, Namespaces: []operations.NamespaceIdentity{{Name: "unguard", UID: string(unguard.UID)}}})
+	if err != nil {
+		t.Fatalf("bind recovery fixture plan: %v", err)
+	}
+	operationDigest := bound[0].PlanStepDigest
 	run.Status = validationv1alpha1.ValidationRunStatus{
 		Phase: phase,
 		Receipts: []validationv1alpha1.OperationReceipt{{
@@ -146,6 +210,15 @@ func createRecoveryFixture(t *testing.T, c client.Client, name string, deleting 
 			TargetUID:   "22222222-2222-4222-8222-222222222222",
 			Digest:      operationDigest,
 		}},
+	}
+	if phase == validationv1alpha1.PhaseManualRecoveryRequired {
+		// The CRD transition invariants require the terminal-capable facts on every MRR seed.
+		run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeCleanupFailed
+		run.Status.TerminalCause = validationv1alpha1.TerminalCauseExecutionFailure
+		run.Status.CleanupFailure = &validationv1alpha1.CleanupFailureFact{
+			Class:  validationv1alpha1.QuarantineFailureForeignReplacement,
+			Reason: validationv1alpha1.CleanupFailureForeignObjectResidual,
+		}
 	}
 	if err := c.Status().Update(ctx, run); err != nil {
 		t.Fatal(err)
@@ -181,8 +254,8 @@ func createRecoveryFixture(t *testing.T, c client.Client, name string, deleting 
 	if err != nil {
 		t.Fatal(err)
 	}
-	reconciler := NewReconciler(ReconcilerDependencies{Reader: c, Writer: c, Config: recoveryConfig(c), Registry: registry, Clock: time.Now})
-	return &recoveryFixture{run: run, record: record, reconciler: reconciler, target: target}
+	reconciler := NewReconciler(ReconcilerDependencies{Reader: c, Writer: c, Config: recoveryConfig(c), Registry: registry, Catalog: catalog, Clock: time.Now})
+	return &recoveryFixture{run: run, record: record, reconciler: reconciler, target: target, catalog: catalog}
 }
 
 func reconcileRecoveryOnce(t *testing.T, fixture *recoveryFixture) (bool, error) {
@@ -193,18 +266,19 @@ func reconcileRecoveryOnce(t *testing.T, fixture *recoveryFixture) (bool, error)
 
 func reconcileRecovery(t *testing.T, fixture *recoveryFixture) error {
 	t.Helper()
-	requeue, err := reconcileRecoveryOnce(t, fixture)
-	if err != nil {
-		return err
+	for range 8 {
+		result, err := fixture.reconciler.Reconcile(context.Background(), client.ObjectKey{Name: fixture.record.Name})
+		if err != nil {
+			return err
+		}
+		if result.RequeueAfter == 0 {
+			return nil
+		}
 	}
-	if !requeue {
-		return nil
-	}
-	_, err = reconcileRecoveryOnce(t, fixture)
-	return err
+	return nil
 }
 
-func storedRecord(t *testing.T, c client.Client, name string) *validationv1alpha1.RunRecoveryRecord {
+func envStoredRecord(t *testing.T, c client.Client, name string) *validationv1alpha1.RunRecoveryRecord {
 	t.Helper()
 	record := &validationv1alpha1.RunRecoveryRecord{}
 	if err := c.Get(context.Background(), client.ObjectKey{Name: name}, record); err != nil {
@@ -224,7 +298,7 @@ func assertRunDeleted(t *testing.T, c client.Client, key client.ObjectKey) {
 
 func assertFinalRecoveryState(t *testing.T, c client.Client, fixture *recoveryFixture) {
 	t.Helper()
-	record := storedRecord(t, c, fixture.record.Name)
+	record := envStoredRecord(t, c, fixture.record.Name)
 	if record.Status.State != validationv1alpha1.RecoveryRecordFinalizerRemoved {
 		t.Fatalf("record state %s, want FinalizerRemoved", record.Status.State)
 	}
@@ -332,14 +406,14 @@ func TestEnvtestRunRecoveryRecordWorkflow(t *testing.T) {
 					if !requeue {
 						t.Fatalf("%s initial write did not request validation processing", tc.name)
 					}
-					record := storedRecord(t, c, fixture.record.Name)
+					record := envStoredRecord(t, c, fixture.record.Name)
 					if record.Status.State != validationv1alpha1.RecoveryRecordPending || record.Status.Residuals == nil {
 						t.Fatalf("%s initial record status %+v, want pending with explicit residuals", tc.name, record.Status)
 					}
 					if _, err := reconcileRecoveryOnce(t, fixture); err != nil {
 						t.Fatal(err)
 					}
-					record = storedRecord(t, c, fixture.record.Name)
+					record = envStoredRecord(t, c, fixture.record.Name)
 					if record.Status.State != validationv1alpha1.RecoveryRecordRefused || record.Status.RefusalReason == "" {
 						t.Fatalf("%s record status %+v, want refused with reason", tc.name, record.Status)
 					}
@@ -383,7 +457,7 @@ func TestEnvtestRunRecoveryRecordWorkflow(t *testing.T) {
 				if err := reconcileRecovery(t, fixture); err != nil {
 					t.Fatal(err)
 				}
-				record := storedRecord(t, c, fixture.record.Name)
+				record := envStoredRecord(t, c, fixture.record.Name)
 				if record.Status.State != validationv1alpha1.RecoveryRecordFinalizerRemoved || len(record.Status.Residuals) != 0 {
 					t.Fatalf("empty-residual record status %+v", record.Status)
 				}
@@ -404,17 +478,17 @@ func TestEnvtestRunRecoveryRecordWorkflow(t *testing.T) {
 			t.Run("D-BG2 residual persistence failure blocks finalizer removal until durable", func(t *testing.T) {
 				fixture := createRecoveryFixture(t, c, "run-bg2-gate", true, validationv1alpha1.PhaseManualRecoveryRequired, false)
 				failStatus := true
-				wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResource string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+				wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResource string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 					if record, ok := obj.(*validationv1alpha1.RunRecoveryRecord); ok && record.Status.State == validationv1alpha1.RecoveryRecordRecorded && failStatus {
 						return errors.New("injected recovery status failure")
 					}
-					return underlying.Status().Update(ctx, obj, opts...)
+					return underlying.Status().Patch(ctx, obj, patch, opts...)
 				}})
 				registry, err := runexec.NewRegistry(map[string]runexec.Executor{recoveryOperationType: recoveryTestExecutor{}})
 				if err != nil {
 					t.Fatal(err)
 				}
-				fixture.reconciler = NewReconciler(ReconcilerDependencies{Reader: c, Writer: wrapped, Config: recoveryConfig(c), Registry: registry, Clock: time.Now})
+				fixture.reconciler = NewReconciler(ReconcilerDependencies{Reader: c, Writer: wrapped, Config: recoveryConfig(c), Registry: registry, Catalog: fixture.catalog, Clock: time.Now})
 				if err := reconcileRecovery(t, fixture); err == nil {
 					t.Fatal("injected status failure was swallowed")
 				}
@@ -441,7 +515,7 @@ func TestEnvtestRunRecoveryRecordWorkflow(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				fixture.reconciler = NewReconciler(ReconcilerDependencies{Reader: c, Writer: wrapped, Config: recoveryConfig(c), Registry: registry, Clock: time.Now})
+				fixture.reconciler = NewReconciler(ReconcilerDependencies{Reader: c, Writer: wrapped, Config: recoveryConfig(c), Registry: registry, Catalog: fixture.catalog, Clock: time.Now})
 				if err := reconcileRecovery(t, fixture); err == nil {
 					t.Fatal("injected quarantine failure was swallowed")
 				}

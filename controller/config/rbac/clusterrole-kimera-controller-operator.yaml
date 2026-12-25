@@ -33,6 +33,13 @@ rules:
 - apiGroups:
   - validation.kimera.dev
   resources:
+  - operationoutputs
+  verbs:
+  - create
+  - get
+- apiGroups:
+  - validation.kimera.dev
+  resources:
   - validationapprovals
   verbs:
   - get

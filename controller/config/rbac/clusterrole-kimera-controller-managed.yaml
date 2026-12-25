@@ -17,16 +17,6 @@ rules:
   - pods
   verbs:
   - create
-  - delete
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ""
-  resources:
-  - pods/log
-  verbs:
-  - get
 - apiGroups:
   - ""
   resources:
@@ -34,7 +24,6 @@ rules:
   verbs:
   - get
   - list
-  - watch
 - apiGroups:
   - apps
   resources:
@@ -44,17 +33,6 @@ rules:
   verbs:
   - get
   - list
-  - watch
-- apiGroups:
-  - batch
-  resources:
-  - jobs
-  verbs:
-  - create
-  - delete
-  - get
-  - list
-  - watch
 - apiGroups:
   - coordination.k8s.io
   resources:
@@ -64,7 +42,6 @@ rules:
   - delete
   - get
   - list
-  - update
 - apiGroups:
   - networking.k8s.io
   resources:
@@ -72,4 +49,3 @@ rules:
   verbs:
   - get
   - list
-  - watch

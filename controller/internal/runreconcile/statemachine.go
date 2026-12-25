@@ -37,6 +37,10 @@ type TransitionFacts struct {
 	DeletionRequested            bool
 	Suspended                    bool
 	TerminalFailure              bool
+	// CleanupFailureReason carries the exact structural reason when CleanupStructuralFailure or
+	// PostCleanupStructuralFailure is asserted. An empty value on a new ManualRecoveryRequired
+	// transition falls back to unknown-phase, never to a silent missing fact.
+	CleanupFailureReason validationv1alpha1.CleanupFailureReason
 }
 
 // Transition is one pure evaluation result. Outcome is populated only for the single
@@ -66,6 +70,12 @@ func EvaluateTransition(facts TransitionFacts) Transition {
 		return Transition{Phase: phase}
 	}
 
+	// The post-cleanup structural funnel outranks the operational reroute: foreign residue,
+	// proof regression and pinned-target drift are durable terminal evidence whose held state
+	// must never regress into the cleaning loop, including on a deletion-pending run.
+	if phase == validationv1alpha1.PhaseCleanupVerified && facts.PostCleanupStructuralFailure {
+		return Transition{Phase: validationv1alpha1.PhaseManualRecoveryRequired}
+	}
 	if facts.DeletionRequested || facts.DeadlinePassed || facts.CancelRequested {
 		cleanupProven := phase == validationv1alpha1.PhaseCleanupVerified && facts.CleanupComplete
 		if phase != validationv1alpha1.PhaseCleaning && !cleanupProven {

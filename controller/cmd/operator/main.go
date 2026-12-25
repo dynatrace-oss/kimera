@@ -12,12 +12,14 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
+	"k8s.io/client-go/kubernetes"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/events"
 	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	ctrlmetrics "sigs.k8s.io/controller-runtime/pkg/metrics"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
@@ -29,6 +31,7 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol/controlreconcile"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
 	"github.com/dynatrace-oss/kimera/controller/internal/runreconcile"
+	"github.com/dynatrace-oss/kimera/controller/operations/binding"
 )
 
 const (
@@ -167,15 +170,23 @@ func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorco
 	if err := mgr.Add(eventRunnable); err != nil {
 		return fmt.Errorf("register event broadcaster shutdown: %w", err)
 	}
+	runMetrics, err := runreconcile.NewMetrics(ctrlmetrics.Registry)
+	if err != nil {
+		return fmt.Errorf("register validationrun metrics: %w", err)
+	}
+	executors, err := productionExecutors(mgr, restConfig, cfg)
+	if err != nil {
+		return err
+	}
 	reconciler := runreconcile.NewReconciler(runreconcile.ReconcilerDependencies{
 		Reader:    mgr.GetAPIReader(),
 		Writer:    mgr.GetClient(),
 		Config:    cfg,
-		Registry:  runexec.ProductionRegistry(),
+		Registry:  executors,
 		Preflight: runreconcile.NewSSARPreflight(mgr.GetClient()),
 		Verifier:  verifier,
 		Events:    eventRecorder,
-		Metrics:   runreconcile.NewMetrics(ctrlmetrics.Registry),
+		Metrics:   runMetrics,
 	})
 	if err := runreconcile.NewController(reconciler).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("register validationrun controller: %w", err)
@@ -184,7 +195,7 @@ func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorco
 		Reader:   mgr.GetAPIReader(),
 		Writer:   mgr.GetClient(),
 		Config:   cfg,
-		Registry: runexec.ProductionRegistry(),
+		Registry: executors,
 		Clock:    time.Now,
 	})
 	if err := recoveryreconcile.NewController(recovery).SetupWithManager(mgr); err != nil {
@@ -209,4 +220,28 @@ func configureOperator(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorco
 		return fmt.Errorf("register emergencycontrol status controller: %w", err)
 	}
 	return nil
+}
+
+// productionExecutors composes the closed adapted executor registry: the embedded registry
+// bytes bind exactly the three immutable entries to their concrete handlers, and the adapter
+// writes output evidence through a direct uncached client because output reads require
+// strong consistency.
+func productionExecutors(mgr ctrl.Manager, restConfig *rest.Config, cfg operatorconfig.Config) (*runexec.Registry, error) {
+	clientset, err := kubernetes.NewForConfig(restConfig)
+	if err != nil {
+		return nil, fmt.Errorf("construct handler clientset: %w", err)
+	}
+	production, err := binding.NewProduction(clientset)
+	if err != nil {
+		return nil, fmt.Errorf("construct production operation binding: %w", err)
+	}
+	direct, err := client.New(restConfig, client.Options{Scheme: mgr.GetScheme()})
+	if err != nil {
+		return nil, fmt.Errorf("construct direct evidence client: %w", err)
+	}
+	executors, err := runexec.NewClosedRegistry(production, direct, cfg.OperatorNamespace)
+	if err != nil {
+		return nil, fmt.Errorf("compose production executor registry: %w", err)
+	}
+	return executors, nil
 }

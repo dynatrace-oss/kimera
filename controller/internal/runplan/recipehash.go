@@ -1,4 +1,4 @@
-package runreconcile
+package runplan
 
 import (
 	"crypto/sha256"
@@ -22,6 +22,7 @@ type recipeDocument struct {
 	EvidenceRequirements []string                  `json:"evidence_requirements"`
 	Cleanup              string                    `json:"cleanup"`
 	RequiredCapabilities []string                  `json:"required_capabilities"`
+	ObservationWindow    string                    `json:"observation_window,omitempty"`
 	Operations           []recipeOperationDocument `json:"operations,omitempty"`
 	Budgets              *recipeBudgetDocument     `json:"budgets,omitempty"`
 }
@@ -53,6 +54,9 @@ func RecipeDocumentDigest(spec validationv1alpha1.ValidationRecipeSpec) (string,
 		EvidenceRequirements: sortedStrings(spec.EvidenceRequirements),
 		Cleanup:              spec.Cleanup,
 		RequiredCapabilities: sortedStrings(spec.RequiredCapabilities),
+	}
+	if spec.ObservationWindow != nil {
+		document.ObservationWindow = spec.ObservationWindow.Duration.String()
 	}
 	if len(spec.Operations) > 0 {
 		document.Operations = make([]recipeOperationDocument, 0, len(spec.Operations))

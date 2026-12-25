@@ -3,76 +3,161 @@
   "title": "Read-only assessment recipe or concrete plan",
   "$comment": "Decode one UTF-8 JSON object with unique member names. Budget tokens must be spelled 1 and 0. Pair validation also requires the plan namespace in the recipe selector.",
   "oneOf": [
-    {"$ref": "#/$defs/recipe"},
-    {"$ref": "#/$defs/plan"}
+    {
+      "$ref": "#/$defs/recipe"
+    },
+    {
+      "$ref": "#/$defs/plan"
+    }
   ],
   "$defs": {
     "namespace": {
       "type": "string",
       "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
-      "not": {"pattern": "[^-a-z0-9]"}
+      "not": {
+        "pattern": "[^-a-z0-9]"
+      }
     },
-    "set": {"type": "array", "minItems": 1, "uniqueItems": true},
-    "operation": {"const": "assess_namespace"},
+    "set": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "operation": {
+      "const": "assess_namespace"
+    },
     "recipe": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "version", "preconditions", "target_selector", "risk", "trusted_operation",
-        "expected_signals", "evidence_requirements", "cleanup", "required_capabilities"
+        "version",
+        "preconditions",
+        "target_selector",
+        "risk",
+        "trusted_operation",
+        "expected_signals",
+        "evidence_requirements",
+        "cleanup",
+        "required_capabilities"
       ],
       "properties": {
-        "version": {"const": "validation-recipe/v1"},
+        "version": {
+          "const": "validation-recipe/v1"
+        },
         "preconditions": {
           "$ref": "#/$defs/set",
-          "items": {"enum": ["namespace_exists", "workload_present"]}
+          "items": {
+            "enum": [
+              "namespace_exists",
+              "workload_present"
+            ]
+          }
         },
         "target_selector": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["namespaces"],
+          "required": [
+            "namespaces"
+          ],
           "properties": {
-            "namespaces": {"$ref": "#/$defs/set", "items": {"$ref": "#/$defs/namespace"}}
+            "namespaces": {
+              "$ref": "#/$defs/set",
+              "items": {
+                "$ref": "#/$defs/namespace"
+              }
+            }
           }
         },
-        "risk": {"const": "read_only"},
-        "trusted_operation": {"$ref": "#/$defs/operation"},
+        "risk": {
+          "const": "read_only"
+        },
+        "trusted_operation": {
+          "$ref": "#/$defs/operation"
+        },
         "expected_signals": {
           "$ref": "#/$defs/set",
-          "items": {"enum": ["namespace_assessed", "workload_observed"]}
+          "items": {
+            "enum": [
+              "namespace_assessed",
+              "workload_observed"
+            ]
+          }
         },
         "evidence_requirements": {
           "$ref": "#/$defs/set",
-          "items": {"enum": ["observation_reference", "bundle_reference"]}
+          "items": {
+            "enum": [
+              "observation_reference",
+              "bundle_reference"
+            ]
+          }
         },
-        "cleanup": {"const": "none"},
+        "cleanup": {
+          "const": "none"
+        },
         "required_capabilities": {
           "type": "array",
           "uniqueItems": true,
-          "items": {"enum": ["entity_topology", "vulnerability_findings", "runtime_events", "logs", "traces", "problems"]}
+          "items": {
+            "enum": [
+              "entity_topology",
+              "vulnerability_findings",
+              "runtime_events",
+              "logs",
+              "traces",
+              "problems"
+            ]
+          }
+        },
+        "observation_window": {
+          "type": "string",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|\u00b5s|ms|s|m|h))+$",
+          "description": "Optional positive evidence-completeness window of at most 24 hours in Go duration syntax; the typed decode-and-encode path canonicalizes equivalent spellings before hashing."
         }
       }
     },
     "plan": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "request"],
+      "required": [
+        "version",
+        "request"
+      ],
       "properties": {
-        "version": {"const": "assessment-plan/v1"},
+        "version": {
+          "const": "assessment-plan/v1"
+        },
         "request": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "namespace", "budget"],
+          "required": [
+            "operation",
+            "namespace",
+            "budget"
+          ],
           "properties": {
-            "operation": {"$ref": "#/$defs/operation"},
-            "namespace": {"$ref": "#/$defs/namespace"},
+            "operation": {
+              "$ref": "#/$defs/operation"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespace"
+            },
             "budget": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["operations", "mutations"],
+              "required": [
+                "operations",
+                "mutations"
+              ],
               "properties": {
-                "operations": {"type": "integer", "const": 1},
-                "mutations": {"type": "integer", "const": 0}
+                "operations": {
+                  "type": "integer",
+                  "const": 1
+                },
+                "mutations": {
+                  "type": "integer",
+                  "const": 0
+                }
               }
             }
           }

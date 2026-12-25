@@ -103,6 +103,16 @@ func TestTransitionTable(t *testing.T) {
 			want:  validationv1alpha1.PhaseManualRecoveryRequired,
 		},
 		{
+			name:  "T16 deletion does not suppress the post-cleanup structural funnel",
+			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseCleanupVerified, PostCleanupStructuralFailure: true, DeletionRequested: true},
+			want:  validationv1alpha1.PhaseManualRecoveryRequired,
+		},
+		{
+			name:  "T16 cancellation does not suppress the post-cleanup structural funnel",
+			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseCleanupVerified, PostCleanupStructuralFailure: true, CancelRequested: true},
+			want:  validationv1alpha1.PhaseManualRecoveryRequired,
+		},
+		{
 			name:  "T17 manual recovery is halting",
 			facts: TransitionFacts{HasStatus: true, Phase: validationv1alpha1.PhaseManualRecoveryRequired},
 			want:  validationv1alpha1.PhaseManualRecoveryRequired,

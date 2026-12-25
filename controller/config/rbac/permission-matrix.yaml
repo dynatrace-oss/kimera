@@ -34,9 +34,9 @@ controller:
           resources: [approvalnonces]
           verbs: [create, get, list, watch]
         - concern: Preflight reporting
-          note: SSAR/SSRR output is operator evidence, never an authorization input
+          note: SSAR output is operator evidence, never an authorization input; preflight constructs only SelfSubjectAccessReviews and no SelfSubjectRulesReview consumer exists
           apiGroups: [authorization.k8s.io]
-          resources: [selfsubjectaccessreviews, selfsubjectrulesreviews]
+          resources: [selfsubjectaccessreviews]
           verbs: [create]
         - concern: Environment identity verification
           note: direct-reads kube-system and target Namespace objects to verify cluster UID and namespace UIDs; no informer consumer exists
@@ -44,24 +44,25 @@ controller:
           resources: [namespaces]
           verbs: [get]
         - concern: TargetQuarantine lifecycle
-          note: create and read-back at MRR entry, evaluation probes, verified-lift deletes and break-glass assurance; spec immutability means no update
+          note: create and read-back at MRR entry, evaluation probes, verified-lift deletes and break-glass assurance; spec immutability means no update and no informer consumer exists
           apiGroups: [validation.kimera.dev]
           resources: [targetquarantines]
-          verbs: [get, list, watch, create, delete]
+          verbs: [get, list, create, delete]
         - concern: TargetQuarantine status write
+          note: the writer uses status update only; no patch consumer exists
           apiGroups: [validation.kimera.dev]
           resources: [targetquarantines/status]
-          verbs: [update, patch]
+          verbs: [update]
         - concern: EmergencyControl read
           note: global-suspend evaluation reads only the configured object; watch is a requeue trigger, never the correctness input
           apiGroups: [validation.kimera.dev]
           resources: [emergencycontrols]
           verbs: [get, list, watch]
         - concern: EmergencyControl status write
-          note: observedGeneration evidence that the control object is honored
+          note: observedGeneration evidence that the control object is honored; the status controller uses update only
           apiGroups: [validation.kimera.dev]
           resources: [emergencycontrols/status]
-          verbs: [update, patch]
+          verbs: [update]
         - concern: RunRecoveryRecord read
           note: operators create and retain records; the controller never creates or deletes them
           apiGroups: [validation.kimera.dev]
@@ -117,6 +118,11 @@ controller:
           apiGroups: [evidence.kimera.dev]
           resources: [providerbindings, evidencebundles]
           verbs: [get, list, watch]
+        - concern: OperationOutput evidence channel
+          note: deterministic creation plus direct GET by construction name; correctness uses no list, watch, update, patch or delete
+          apiGroups: [validation.kimera.dev]
+          resources: [operationoutputs]
+          verbs: [create, get]
         - concern: Operational events
           apiGroups: [""]
           resources: [events]
@@ -127,50 +133,41 @@ controller:
           resources: [leases]
           verbs: [create, get, update]
         - concern: Mutation semaphore slots
-          note: slot acquisition, holder-state takeover, width scan and release; TICKET owns the mechanism
+          note: slot acquisition, holder-state takeover, width scan and release; TICKET owns the mechanism and no lease path updates a Lease
           apiGroups: [coordination.k8s.io]
           resources: [leases]
-          verbs: [create, get, list, update, delete]
+          verbs: [create, get, list, delete]
     - name: kimera-controller-managed
       scope: managed-namespaces
       concern: Run-owned workloads, target observation and target locks in each managed namespace
       rules:
-        - concern: Run-owned Jobs
-          note: delete is used label-scoped to kimera.dev/run-id for cleanup
-          apiGroups: [batch]
-          resources: [jobs]
-          verbs: [create, get, list, watch, delete]
-        - concern: Run-owned Pods
+        - concern: Dry-run admission measurement
+          note: server-side dry-run Pod CREATE is the track-end admission measurement; RBAC cannot scope to dry-run requests, so the real-create verb is the minimum representable grant; no other Pod verb has a track-end consumer
           apiGroups: [""]
           resources: [pods]
-          verbs: [create, get, list, watch, delete]
-        - concern: Run-owned Pod logs
-          note: probe results are collected from run-owned pod logs
-          apiGroups: [""]
-          resources: [pods/log]
-          verbs: [get]
+          verbs: [create]
         - concern: Target workload observation
-          note: read-only; the controller never patches target workloads directly
+          note: read-only; the controller never patches target workloads directly and no informer consumer exists
           apiGroups: [apps]
           resources: [deployments, statefulsets, daemonsets]
-          verbs: [get, list, watch]
+          verbs: [get, list]
         - concern: Service observation
           apiGroups: [""]
           resources: [services]
-          verbs: [get, list, watch]
+          verbs: [get, list]
         - concern: NetworkPolicy observation
           apiGroups: [networking.k8s.io]
           resources: [networkpolicies]
-          verbs: [get, list, watch]
+          verbs: [get, list]
         - concern: Operational events
           apiGroups: [""]
           resources: [events]
           verbs: [create, patch]
         - concern: Target lock leases
-          note: TICKET owns the mechanism; list is required by the cross-scope create-then-verify scan and residual sweep
+          note: TICKET owns the mechanism; list is required by the cross-scope create-then-verify scan and residual sweep, and no lease path updates a Lease
           apiGroups: [coordination.k8s.io]
           resources: [leases]
-          verbs: [create, get, list, update, delete]
+          verbs: [create, get, list, delete]
 revoker:
   serviceAccount: kimera-revoker
   concern: Narrowly authorized receipt revoker/issuer identity of the ApprovalNonce ADR

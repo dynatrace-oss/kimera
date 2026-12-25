@@ -326,8 +326,10 @@ func TestAdmissionArtifactsExist(t *testing.T) {
 	}
 	// The admission suite now renders the original runner pair plus the TICKET lock,
 	// finalizer and recovery-attestation policies.
-	if policies != 5 || bindings != 5 {
-		t.Errorf("want exactly 5 policies and 5 bindings, got %d/%d", policies, bindings)
+	// TICKET adds the generated operation-registry policy as the sixth pair: five
+	// matrix-owned pairs plus the opregistrygen pair.
+	if policies != 6 || bindings != 6 {
+		t.Errorf("want exactly 6 policies and 6 bindings, got %d/%d", policies, bindings)
 	}
 }
 

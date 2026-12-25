@@ -220,6 +220,24 @@ EmergencyControl is the operator-selected cluster-wide emergency control object.
 | status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
 | status.observedGeneration | integer |  | minimum 0; format int64 |
 
+## OperationOutput — `validation.kimera.dev/v1alpha1` (namespaced-scoped)
+
+OperationOutput is the bounded execution-output channel: at most one immutable object per
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| spec | object |  |  |
+| spec.operationId | string | yes | pattern `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`; minLength 36; maxLength 36 |
+| spec.output | string | yes | minLength 1; maxLength 16384 |
+| spec.outputDigest | string | yes | pattern `^[0-9a-f]{64}$`; minLength 64; maxLength 64 |
+| spec.runUid | string | yes | pattern `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`; minLength 36; maxLength 36 |
+
+CEL validation rules:
+
+| Field scope | Rule | Message |
+|---|---|---|
+| spec | `self == oldSelf` | spec is immutable |
+
 ## RunRecoveryRecord — `validation.kimera.dev/v1alpha1` (cluster-scoped)
 
 RunRecoveryRecord is the durable external attestation and completion record for guarded
@@ -242,8 +260,18 @@ RunRecoveryRecord is the durable external attestation and completion record for 
 | status.conditions[].reason | string | yes | pattern `^[A-Za-z][A-Za-z0-9]*$`; minLength 1; maxLength 128 |
 | status.conditions[].status | string | yes | enum: True, False, Unknown |
 | status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
+| status.finalizerRemovalStartedAt | string |  | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
 | status.finalizerRemovedAt | string |  | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
 | status.observedGeneration | integer |  | minimum 0; format int64 |
+| status.operationEvidence | array of object |  | maxItems 64; list-type map |
+| status.operationEvidence[].operationId | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; minLength 36; maxLength 36 |
+| status.operationEvidence[].operationType | string |  | pattern `^[a-z][a-z0-9_]*$`; maxLength 64 |
+| status.operationEvidence[].outputObjectKey | string |  | maxLength 106 |
+| status.operationEvidence[].receiptDigest | string |  | maxLength 128 |
+| status.operationEvidence[].receiptState | string | yes | enum: intent-recorded, applied, failed, cleanup-verified |
+| status.operationEvidence[].reconstruction | string | yes | enum: object-identity-reconstructed, not-applicable-nil-object, unreconstructable-plan-step, unreconstructable-operation-type, unreconstructable-parameters, unreconstructable-prepare, unreconstructable-unbound-receipt, unreconstructable-recipe |
+| status.operationEvidence[].result | string |  | maxLength 255 |
+| status.operationEvidence[].targetUid | string |  | maxLength 255 |
 | status.persistedAt | string |  | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
 | status.quarantineRefs | array of string |  | maxItems 72; list-type set; items: minLength 1; maxLength 253 |
 | status.refusalReason | string |  | minLength 1; maxLength 512 |
@@ -255,17 +283,23 @@ RunRecoveryRecord is the durable external attestation and completion record for 
 | status.residuals[].note | string |  | maxLength 256 |
 | status.residuals[].objectKey | string | yes | minLength 1; maxLength 1024 |
 | status.residuals[].uid | string |  | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
-| status.state | string | yes | enum: Pending, Refused, Recorded, FinalizerRemoved |
+| status.state | string | yes | enum: Pending, Refused, Recorded, FinalizerRemoved, Superseded |
+| status.supersedeReason | string |  | enum: run-left-manual-recovery, run-not-deletion-pending, run-absent-before-removal, legacy-evidence-unmapped |
 
 CEL validation rules:
 
 | Field scope | Rule | Message |
 |---|---|---|
 | spec | `self == oldSelf` | spec is immutable |
-| status | `!has(self.refusalReason) || self.state == 'Refused'` | refusalReason is present only when state is Refused |
 | status | `self.state != 'Refused' || has(self.refusalReason)` | Refused requires refusalReason |
-| status | `!has(self.persistedAt) || self.state == 'Recorded' || self.state == 'FinalizerRemoved'` | persistedAt is present only after residual persistence |
+| status | `!has(self.refusalReason) || self.state == 'Refused'` | refusalReason is present only when state is Refused |
+| status | `self.state != 'Superseded' || has(self.supersedeReason)` | Superseded requires supersedeReason |
+| status | `!has(self.supersedeReason) || self.state == 'Superseded'` | supersedeReason is present only when state is Superseded |
+| status | `!has(self.persistedAt) || (self.state in ['Recorded', 'FinalizerRemoved', 'Superseded'])` | persistedAt is present only after residual persistence |
 | status | `(self.state != 'Recorded' && self.state != 'FinalizerRemoved') || has(self.persistedAt)` | Recorded and FinalizerRemoved require persistedAt |
+| status | `self.state != 'Superseded' || has(self.persistedAt) || (has(self.supersedeReason) && self.supersedeReason == 'legacy-evidence-unmapped')` | Superseded requires persistedAt except for pre-cutover legacy evidence |
+| status | `!has(self.finalizerRemovalStartedAt) || (self.state in ['Recorded', 'FinalizerRemoved', 'Superseded'])` | finalizerRemovalStartedAt is present only after evidence persistence |
+| status | `!has(self.finalizerRemovalStartedAt) || has(self.persistedAt)` | finalizerRemovalStartedAt requires persistedAt |
 | status | `!has(self.finalizerRemovedAt) || self.state == 'FinalizerRemoved'` | finalizerRemovedAt is present only when state is FinalizerRemoved |
 | status | `self.state != 'FinalizerRemoved' || has(self.finalizerRemovedAt)` | FinalizerRemoved requires finalizerRemovedAt |
 
@@ -353,6 +387,7 @@ ValidationRecipe is cluster-scoped platform-controlled content declaring mutatio
 | spec.cleanup | string | yes | pattern `^[a-z][a-z0-9_]{0,63}$`; maxLength 64 |
 | spec.evidenceRequirements | array of string | yes | minItems 1; maxItems 2; list-type set; items: enum: observation_reference, bundle_reference |
 | spec.expectedSignals | array of string | yes | minItems 1; maxItems 2; list-type set; items: enum: namespace_assessed, workload_observed |
+| spec.observationWindow | string |  | maxLength 64 |
 | spec.operations | array of object |  | minItems 1; maxItems 64; list-type atomic |
 | spec.operations[].parameters | array of object | yes | maxItems 32; list-type map |
 | spec.operations[].parameters[].name | string | yes | pattern `^[A-Za-z][A-Za-z0-9_.-]*$`; minLength 1; maxLength 64 |
@@ -382,6 +417,7 @@ CEL validation rules:
 | spec | `self.version != 'validation-recipe/v1' || (self.risk == 'read_only' && has(self.trustedOperation) && self.trustedOperation == 'assess_namespace' && self.cleanup == 'none' && !has(self.operations) && !has(self.budgets))` | validation-recipe/v1 requires risk read_only, trustedOperation assess_namespace, cleanup none, and forbids operations and budgets |
 | spec | `self.version != 'validation-recipe/v2' || (!has(self.trustedOperation) && has(self.operations) && has(self.budgets))` | validation-recipe/v2 requires operations and budgets and forbids trustedOperation |
 | spec | `self == oldSelf` | spec is immutable |
+| spec | `!has(self.observationWindow) || (duration(self.observationWindow) > duration('0s') && duration(self.observationWindow) <= duration('24h'))` | observationWindow must be a positive duration of at most 24 hours |
 
 ## ValidationRun — `validation.kimera.dev/v1alpha1` (namespaced-scoped)
 
@@ -410,6 +446,9 @@ ValidationRun is one mutation run. Run objects reside in the operator namespace 
 | spec.target.namespaces[].workloads[].name | string | yes | pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`; minLength 1; maxLength 253 |
 | spec.target.namespaces[].workloads[].uid | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
 | status | object |  |  |
+| status.cleanupFailure | object |  |  |
+| status.cleanupFailure.class | string | yes | enum: precondition-mismatch, foreign-replacement, observation-undetermined, verification-incomplete; maxLength 32 |
+| status.cleanupFailure.reason | string | yes | enum: foreign-object-residual, residual-evidence-incomplete, cleanup-executor-contract-violation, cleanup-prepare-policy-denied, cleanup-prepare-definite, cleanup-proof-retry-exhausted, dangling-intent-observation-undetermined, operation-output-unjournaled, post-cleanup-receipt-regression, post-cleanup-pinned-target-drift, post-cleanup-residue, post-cleanup-proof-unproven, unknown-phase, legacy-evidence-unmapped; maxLength 64 |
 | status.conditions | array of object |  | maxItems 8; list-type map |
 | status.conditions[].lastTransitionTime | string | yes | pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`; maxLength 32; format date-time |
 | status.conditions[].message | string | yes | maxLength 2048 |
@@ -417,6 +456,7 @@ ValidationRun is one mutation run. Run objects reside in the operator namespace 
 | status.conditions[].reason | string | yes | pattern `^[A-Za-z][A-Za-z0-9]*$`; minLength 1; maxLength 128 |
 | status.conditions[].status | string | yes | enum: True, False, Unknown |
 | status.conditions[].type | string | yes | pattern `^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`; maxLength 128 |
+| status.fixedCompletionOutcome | string |  | enum: Succeeded, Failed, Cancelled, TimedOut, CleanupFailed; maxLength 13 |
 | status.observedGeneration | integer |  | minimum 0; format int64 |
 | status.outcome | string |  | enum: Succeeded, Failed, Cancelled, TimedOut, CleanupFailed |
 | status.phase | string | yes | enum: Accepted, AwaitingApproval, Preparing, Executing, Observing, Cleaning, CleanupVerified, Completed, ManualRecoveryRequired |
@@ -428,11 +468,19 @@ ValidationRun is one mutation run. Run objects reside in the operator namespace 
 | status.receipts[].run_id | string | yes | pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`; maxLength 36 |
 | status.receipts[].state | string | yes | enum: intent-recorded, applied, failed, cleanup-verified |
 | status.receipts[].target_uid | string |  | maxLength 255 |
+| status.terminalCause | string |  | enum: validation-failure, approval-denial, preparation-failure, budget-failure, execution-failure; maxLength 32 |
 
 CEL validation rules:
 
 | Field scope | Rule | Message |
 |---|---|---|
+| (root) | `!has(oldSelf.status) || !has(oldSelf.status.terminalCause) || (has(self.status) && has(self.status.terminalCause) && self.status.terminalCause == oldSelf.status.terminalCause)` | terminalCause is write-once |
+| (root) | `!has(oldSelf.status) || !has(oldSelf.status.fixedCompletionOutcome) || (has(self.status) && has(self.status.fixedCompletionOutcome) && (oldSelf.status.fixedCompletionOutcome == self.status.fixedCompletionOutcome || (has(self.status.phase) && has(oldSelf.status.phase) && self.status.fixedCompletionOutcome == 'CleanupFailed' && self.status.phase == 'ManualRecoveryRequired' && oldSelf.status.phase != 'ManualRecoveryRequired' && oldSelf.status.phase != 'Completed')))` | fixedCompletionOutcome is append-once with only the ManualRecoveryRequired CleanupFailed exception |
+| (root) | `!has(self.status) || !has(self.status.phase) || !(self.status.phase in ['CleanupVerified', 'ManualRecoveryRequired', 'Completed']) || has(self.status.fixedCompletionOutcome) || (has(oldSelf.status) && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.fixedCompletionOutcome))` | CleanupVerified, ManualRecoveryRequired and Completed transitions require fixedCompletionOutcome |
+| (root) | `!has(self.status) || !has(self.status.phase) || self.status.phase != 'ManualRecoveryRequired' || has(self.status.terminalCause) || (has(oldSelf.status) && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.terminalCause))` | ManualRecoveryRequired transitions require terminalCause |
+| (root) | `!has(self.status) || !has(self.status.phase) || self.status.phase != 'ManualRecoveryRequired' || has(self.status.cleanupFailure) || (has(oldSelf.status) && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.cleanupFailure))` | ManualRecoveryRequired transitions require cleanupFailure |
+| (root) | `!has(self.status) || !has(self.status.phase) || self.status.phase != 'Completed' || (has(oldSelf.status) && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.fixedCompletionOutcome)) || (has(self.status.outcome) && has(self.status.fixedCompletionOutcome) && self.status.outcome == self.status.fixedCompletionOutcome)` | Completed requires outcome equal to fixedCompletionOutcome |
+| (root) | `!has(oldSelf.status) || !has(oldSelf.status.cleanupFailure) || (has(self.status) && has(self.status.cleanupFailure) && self.status.cleanupFailure.class == oldSelf.status.cleanupFailure.class && self.status.cleanupFailure.reason == oldSelf.status.cleanupFailure.reason)` | cleanupFailure is write-once |
 | spec | `!has(oldSelf.approvalRef) || (has(self.approvalRef) && self.approvalRef == oldSelf.approvalRef)` | approvalRef is immutable once set |
 | spec | `!(has(oldSelf.cancel) && oldSelf.cancel) || (has(self.cancel) && self.cancel)` | cancel cannot be revoked |
 | spec.planDigest | `self == oldSelf` | planDigest is immutable |
@@ -440,3 +488,4 @@ CEL validation rules:
 | spec.recipeRef | `self == oldSelf` | recipeRef is immutable |
 | spec.target | `self == oldSelf` | target is immutable |
 | status | `!has(self.outcome) || self.phase == 'Completed'` | outcome is present only when phase is Completed |
+| status.cleanupFailure | `(self.class != 'foreign-replacement' || self.reason == 'foreign-object-residual') && (self.class != 'precondition-mismatch' || self.reason == 'post-cleanup-pinned-target-drift') && (self.class != 'observation-undetermined' || self.reason in ['cleanup-proof-retry-exhausted', 'dangling-intent-observation-undetermined', 'operation-output-unjournaled', 'post-cleanup-proof-unproven']) && (self.class != 'verification-incomplete' || self.reason in ['residual-evidence-incomplete', 'cleanup-executor-contract-violation', 'cleanup-prepare-policy-denied', 'cleanup-prepare-definite', 'post-cleanup-receipt-regression', 'post-cleanup-residue', 'unknown-phase', 'legacy-evidence-unmapped'])` | cleanupFailure class is inconsistent with reason |

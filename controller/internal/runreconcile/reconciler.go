@@ -17,6 +17,8 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
 	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
 
@@ -35,10 +37,11 @@ type ReconcilerDependencies struct {
 	Writer         client.Client
 	Config         operatorconfig.Config
 	Registry       executorRegistry
+	Catalog        *operations.Document
 	Preflight      PermissionPreflight
 	Verifier       *approval.Verifier
 	Clock          func() time.Time
-	NewOperationID func() string
+	NewOperationID func() (string, error)
 	Events         events.EventRecorder
 	Metrics        *Metrics
 }
@@ -48,6 +51,7 @@ type Reconciler struct {
 	writer         client.Client
 	config         operatorconfig.Config
 	registry       executorRegistry
+	catalog        *operations.Document
 	preflight      PermissionPreflight
 	status         *StatusWriter
 	environment    *EnvironmentResolver
@@ -56,7 +60,7 @@ type Reconciler struct {
 	semaphore      *runcontrol.MutationSemaphore
 	quarantine     *runcontrol.TargetQuarantineManager
 	clock          func() time.Time
-	newOperationID func() string
+	newOperationID func() (string, error)
 	events         events.EventRecorder
 	metrics        *Metrics
 }
@@ -68,19 +72,14 @@ func NewReconciler(deps ReconcilerDependencies) *Reconciler {
 	}
 	newOperationID := deps.NewOperationID
 	if newOperationID == nil {
-		newOperationID = func() string {
-			value, err := randomUUIDv4()
-			if err != nil {
-				panic(err)
-			}
-			return value
-		}
+		newOperationID = randomUUIDv4
 	}
 	return &Reconciler{
 		reader:         deps.Reader,
 		writer:         deps.Writer,
 		config:         deps.Config,
 		registry:       deps.Registry,
+		catalog:        catalogOrEmbedded(deps.Catalog),
 		preflight:      deps.Preflight,
 		status:         NewStatusWriter(deps.Reader, deps.Writer, StatusWriterOptions{}),
 		environment:    NewEnvironmentResolver(deps.Reader, deps.Config),
@@ -119,6 +118,13 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (resul
 		return reconcileResult{}, nil
 	}
 	ctx = r.withEmergencyControlFact(ctx, run)
+	migrated, migrationErr := r.migrateTerminalEvidence(ctx, key, run)
+	if migrationErr != nil {
+		return reconcileResult{}, migrationErr
+	}
+	if migrated {
+		return reconcileResult{Requeue: true}, nil
+	}
 	if run.DeletionTimestamp != nil && !hasCleanupFinalizer(run) {
 		return reconcileResult{}, nil
 	}
@@ -223,6 +229,20 @@ func runDeadlinePassed(run *validationv1alpha1.ValidationRun, now time.Time) (bo
 // cannot carry itself — the evidence they durably established this reconcile. Phase, suspend,
 // cancel and deadline facts always come from the fresh object.
 func (r *Reconciler) writeDecision(ctx context.Context, key client.ObjectKey, established TransitionFacts, effects func(fresh *validationv1alpha1.ValidationRun, patch *RunStatusPatch)) error {
+	var errorEffects func(fresh *validationv1alpha1.ValidationRun, patch *RunStatusPatch) error
+	if effects != nil {
+		errorEffects = func(fresh *validationv1alpha1.ValidationRun, patch *RunStatusPatch) error {
+			effects(fresh, patch)
+			return nil
+		}
+	}
+	return r.writeDecisionE(ctx, key, established, errorEffects)
+}
+
+// writeDecisionE is writeDecision with an error-returning effects seam: an effect that finds
+// the fresh object contradicting its durable evidence aborts the write instead of committing
+// a decision assembled from facts that no longer hold.
+func (r *Reconciler) writeDecisionE(ctx context.Context, key client.ObjectKey, established TransitionFacts, effects func(fresh *validationv1alpha1.ValidationRun, patch *RunStatusPatch) error) error {
 	from := ""
 	var transition Transition
 	err := r.status.ApplyPatch(ctx, key, func(run *validationv1alpha1.ValidationRun) (RunStatusPatch, error) {
@@ -240,8 +260,25 @@ func (r *Reconciler) writeDecision(ctx context.Context, key client.ObjectKey, es
 		facts.DeadlinePassed = deadlinePassed
 		transition = EvaluateTransition(facts)
 		patch := RunStatusPatch{Phase: transition.Phase, Outcome: transition.Outcome}
+		if transition.Phase == validationv1alpha1.PhaseManualRecoveryRequired && run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
+			reason := facts.CleanupFailureReason
+			if reason == "" {
+				reason = validationv1alpha1.CleanupFailureUnknownPhase
+			}
+			if run.Status.CleanupFailure == nil {
+				patch.CleanupFailure = cleanupFailureFactFor(reason)
+			}
+			cleanupFailed := validationv1alpha1.OutcomeCleanupFailed
+			patch.FixedCompletionOutcome = &cleanupFailed
+			if run.Status.TerminalCause == "" {
+				cause := validationv1alpha1.TerminalCauseExecutionFailure
+				patch.TerminalCause = &cause
+			}
+		}
 		if effects != nil {
-			effects(run, &patch)
+			if err := effects(run, &patch); err != nil {
+				return RunStatusPatch{}, err
+			}
 		}
 		return patch, nil
 	})
@@ -277,6 +314,11 @@ func (r *Reconciler) writeValidationFailure(ctx context.Context, key client.Obje
 	now := r.clock()
 	err := r.writeDecision(ctx, key, TransitionFacts{TerminalFailure: true}, func(run *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 		appendPatchCondition(patch, run.Generation, conditionType, apicommon.ConditionFalse, validation.Reason, validation.Message, now)
+		cause, known := validationReasonCause(validation.Reason)
+		if !known {
+			cause = validationv1alpha1.TerminalCauseValidationFailure
+		}
+		patch.TerminalCause = &cause
 	})
 	if err == nil && r.events != nil {
 		r.events.Eventf(runEventReference(key), nil, "Warning", validation.Reason, "Validate", validation.Message)
@@ -354,6 +396,13 @@ func (r *Reconciler) loadRecipe(ctx context.Context, run *validationv1alpha1.Val
 	if err != nil {
 		return nil, fmt.Errorf("read validationrecipe: %w", wrapAPIError(err, recipeGetOperation(run.Spec.RecipeRef)))
 	}
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
+	if err != nil {
+		return nil, err
+	}
+	if digest != run.Spec.RecipeDigest {
+		return nil, invalidValidation("RecipeDigestMismatch", "The resolved recipe does not match the pinned digest.")
+	}
 	return recipe, nil
 }
 
@@ -378,23 +427,12 @@ func runGetOperation(key client.ObjectKey) permdeny.Operation {
 }
 
 func runStatusOperation(key client.ObjectKey) permdeny.Operation {
-	return permdeny.Operation{Verb: "update", Group: validationv1alpha1.Group, Resource: "validationruns/status", Namespace: key.Namespace, Name: key.Name}
+	return permdeny.Operation{Verb: "patch", Group: validationv1alpha1.Group, Resource: "validationruns/status", Namespace: key.Namespace, Name: key.Name}
 }
 
+// terminalFailure reads the machine-owned terminal cause. Condition text is never evidence.
 func terminalFailure(status validationv1alpha1.ValidationRunStatus) bool {
-	for _, condition := range status.Conditions {
-		if condition.Status != apicommon.ConditionFalse {
-			continue
-		}
-		if condition.Type == ConditionPermissionsVerified || condition.Type == ConditionEvidenceComplete {
-			continue
-		}
-		if condition.Type == ConditionApprovalVerified && condition.Reason == "ApprovalWaitExpired" {
-			continue
-		}
-		return true
-	}
-	return false
+	return status.TerminalCause != ""
 }
 
 func completionFacts(run *validationv1alpha1.ValidationRun, deadlinePassed bool) TransitionFacts {
@@ -405,11 +443,13 @@ func completionFacts(run *validationv1alpha1.ValidationRun, deadlinePassed bool)
 		CancelRequested:        run.Spec.Cancel,
 		DeadlinePassed:         deadlinePassed,
 		ApprovalExpiryObserved: approvalWaitExpired(run.Status),
-		TerminalFailure:        terminalFailure(run.Status),
+		TerminalFailure:        terminalFailure(run.Status) || evidenceOutcomeFailureWeight(run.Status),
 	}
 }
 
+// approvalWaitExpired is the ApprovalVerified False evidence with no terminal cause: approval
+// denial writes approval-denial, so empty cause isolates the operational wait expiry.
 func approvalWaitExpired(status validationv1alpha1.ValidationRunStatus) bool {
 	condition, ok := getCondition(&status, ConditionApprovalVerified)
-	return ok && condition.Status == apicommon.ConditionFalse && condition.Reason == "ApprovalWaitExpired"
+	return ok && condition.Status == apicommon.ConditionFalse && status.TerminalCause == ""
 }

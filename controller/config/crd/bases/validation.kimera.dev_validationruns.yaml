@@ -212,6 +212,55 @@ spec:
               terminal; terminal is phase Completed — ManualRecoveryRequired is a halting state, not a
               resolution.
             properties:
+              cleanupFailure:
+                description: |-
+                  cleanupFailure is the machine-owned structural cleanup fact, written only on first
+                  ManualRecoveryRequired passage or by the bounded upgrade migration.
+                properties:
+                  class:
+                    description: class uses the closed TargetQuarantine failure-class
+                      vocabulary.
+                    enum:
+                    - precondition-mismatch
+                    - foreign-replacement
+                    - observation-undetermined
+                    - verification-incomplete
+                    maxLength: 32
+                    type: string
+                  reason:
+                    description: reason is the closed structural cleanup-failure token.
+                    enum:
+                    - foreign-object-residual
+                    - residual-evidence-incomplete
+                    - cleanup-executor-contract-violation
+                    - cleanup-prepare-policy-denied
+                    - cleanup-prepare-definite
+                    - cleanup-proof-retry-exhausted
+                    - dangling-intent-observation-undetermined
+                    - operation-output-unjournaled
+                    - post-cleanup-receipt-regression
+                    - post-cleanup-pinned-target-drift
+                    - post-cleanup-residue
+                    - post-cleanup-proof-unproven
+                    - unknown-phase
+                    - legacy-evidence-unmapped
+                    maxLength: 64
+                    type: string
+                required:
+                - class
+                - reason
+                type: object
+                x-kubernetes-validations:
+                - message: cleanupFailure class is inconsistent with reason
+                  rule: (self.class != 'foreign-replacement' || self.reason == 'foreign-object-residual')
+                    && (self.class != 'precondition-mismatch' || self.reason == 'post-cleanup-pinned-target-drift')
+                    && (self.class != 'observation-undetermined' || self.reason in
+                    ['cleanup-proof-retry-exhausted', 'dangling-intent-observation-undetermined',
+                    'operation-output-unjournaled', 'post-cleanup-proof-unproven'])
+                    && (self.class != 'verification-incomplete' || self.reason in
+                    ['residual-evidence-incomplete', 'cleanup-executor-contract-violation',
+                    'cleanup-prepare-policy-denied', 'cleanup-prepare-definite', 'post-cleanup-receipt-regression',
+                    'post-cleanup-residue', 'unknown-phase', 'legacy-evidence-unmapped'])
               conditions:
                 items:
                   description: |-
@@ -268,6 +317,18 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              fixedCompletionOutcome:
+                description: |-
+                  fixedCompletionOutcome is the frozen terminal outcome, append-once with the single
+                  ManualRecoveryRequired replacement exception.
+                enum:
+                - Succeeded
+                - Failed
+                - Cancelled
+                - TimedOut
+                - CleanupFailed
+                maxLength: 13
+                type: string
               observedGeneration:
                 format: int64
                 minimum: 0
@@ -309,7 +370,10 @@ spec:
                       maxLength: 512
                       type: string
                     digest:
-                      description: digest is the operation content digest.
+                      description: |-
+                        digest is the positional plan-step digest binding the operation ordinal, typed
+                        invocation and pinned target identity. Repeated byte-identical operations remain
+                        distinct plan steps; this is neither the approval planDigest nor the invocation digest.
                       maxLength: 128
                       type: string
                     operation_id:
@@ -348,6 +412,18 @@ spec:
                 x-kubernetes-list-map-keys:
                 - operation_id
                 x-kubernetes-list-type: map
+              terminalCause:
+                description: |-
+                  terminalCause is the machine-owned terminal failure taxonomy, written at most once in
+                  the same status patch that first records the corresponding terminal evidence.
+                enum:
+                - validation-failure
+                - approval-denial
+                - preparation-failure
+                - budget-failure
+                - execution-failure
+                maxLength: 32
+                type: string
             required:
             - phase
             type: object
@@ -357,6 +433,45 @@ spec:
         required:
         - spec
         type: object
+        x-kubernetes-validations:
+        - message: terminalCause is write-once
+          rule: '!has(oldSelf.status) || !has(oldSelf.status.terminalCause) || (has(self.status)
+            && has(self.status.terminalCause) && self.status.terminalCause == oldSelf.status.terminalCause)'
+        - message: fixedCompletionOutcome is append-once with only the ManualRecoveryRequired
+            CleanupFailed exception
+          rule: '!has(oldSelf.status) || !has(oldSelf.status.fixedCompletionOutcome)
+            || (has(self.status) && has(self.status.fixedCompletionOutcome) && (oldSelf.status.fixedCompletionOutcome
+            == self.status.fixedCompletionOutcome || (has(self.status.phase) && has(oldSelf.status.phase)
+            && self.status.fixedCompletionOutcome == ''CleanupFailed'' && self.status.phase
+            == ''ManualRecoveryRequired'' && oldSelf.status.phase != ''ManualRecoveryRequired''
+            && oldSelf.status.phase != ''Completed'')))'
+        - message: CleanupVerified, ManualRecoveryRequired and Completed transitions
+            require fixedCompletionOutcome
+          rule: '!has(self.status) || !has(self.status.phase) || !(self.status.phase
+            in [''CleanupVerified'', ''ManualRecoveryRequired'', ''Completed'']) ||
+            has(self.status.fixedCompletionOutcome) || (has(oldSelf.status) && has(oldSelf.status.phase)
+            && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.fixedCompletionOutcome))'
+        - message: ManualRecoveryRequired transitions require terminalCause
+          rule: '!has(self.status) || !has(self.status.phase) || self.status.phase
+            != ''ManualRecoveryRequired'' || has(self.status.terminalCause) || (has(oldSelf.status)
+            && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase
+            && !has(oldSelf.status.terminalCause))'
+        - message: ManualRecoveryRequired transitions require cleanupFailure
+          rule: '!has(self.status) || !has(self.status.phase) || self.status.phase
+            != ''ManualRecoveryRequired'' || has(self.status.cleanupFailure) || (has(oldSelf.status)
+            && has(oldSelf.status.phase) && self.status.phase == oldSelf.status.phase
+            && !has(oldSelf.status.cleanupFailure))'
+        - message: Completed requires outcome equal to fixedCompletionOutcome
+          rule: '!has(self.status) || !has(self.status.phase) || self.status.phase
+            != ''Completed'' || (has(oldSelf.status) && has(oldSelf.status.phase)
+            && self.status.phase == oldSelf.status.phase && !has(oldSelf.status.fixedCompletionOutcome))
+            || (has(self.status.outcome) && has(self.status.fixedCompletionOutcome)
+            && self.status.outcome == self.status.fixedCompletionOutcome)'
+        - message: cleanupFailure is write-once
+          rule: '!has(oldSelf.status) || !has(oldSelf.status.cleanupFailure) || (has(self.status)
+            && has(self.status.cleanupFailure) && self.status.cleanupFailure.class
+            == oldSelf.status.cleanupFailure.class && self.status.cleanupFailure.reason
+            == oldSelf.status.cleanupFailure.reason)'
     served: true
     storage: true
     subresources:

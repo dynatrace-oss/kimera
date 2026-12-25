@@ -2,6 +2,7 @@
 package recipe
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json/jsontext"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 )
 
 const operation = "assess_namespace"
@@ -28,6 +30,7 @@ type recipeDocument struct {
 	EvidenceRequirements []string `json:"evidence_requirements"`
 	Cleanup              string   `json:"cleanup"`
 	RequiredCapabilities []string `json:"required_capabilities"`
+	ObservationWindow    string   `json:"observation_window,omitempty"`
 }
 
 type planDocument struct {
@@ -50,6 +53,22 @@ type Digests struct {
 
 // Validate returns no digests unless both documents are valid and the plan matches the selector.
 func Validate(recipeJSON, planJSON []byte) (Digests, error) {
+	var probe struct {
+		ObservationWindow jsontext.Value `json:"observation_window"`
+	}
+	if err := json.Unmarshal(recipeJSON, &probe); err != nil {
+		return Digests{}, fmt.Errorf("decode recipe: %w", err)
+	}
+	if len(probe.ObservationWindow) > 0 {
+		token := bytes.TrimSpace(probe.ObservationWindow)
+		if len(token) == 0 || token[0] != '"' {
+			return Digests{}, errors.New("observation_window must be a duration string")
+		}
+		var spelled string
+		if err := json.Unmarshal(token, &spelled); err != nil || spelled == "" {
+			return Digests{}, errors.New("observation_window must be a nonempty duration string")
+		}
+	}
 	var r recipeDocument
 	if err := json.Unmarshal(recipeJSON, &r, json.RejectUnknownMembers(true)); err != nil {
 		return Digests{}, fmt.Errorf("decode recipe: %w", err)
@@ -126,6 +145,13 @@ func (r *recipeDocument) validate() error {
 		if !namespace.MatchString(name) {
 			return errors.New("invalid namespace in selector")
 		}
+	}
+	if r.ObservationWindow != "" {
+		parsed, err := time.ParseDuration(r.ObservationWindow)
+		if err != nil || parsed <= 0 || parsed > 24*time.Hour {
+			return errors.New("observation_window must be a positive duration of at most 24 hours")
+		}
+		r.ObservationWindow = parsed.String()
 	}
 	return nil
 }

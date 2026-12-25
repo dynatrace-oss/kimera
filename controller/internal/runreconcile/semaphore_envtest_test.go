@@ -201,7 +201,7 @@ func TestEnvtestMutationSemaphore(t *testing.T) {
 					},
 				})
 				competitor.reconciler = NewReconciler(ReconcilerDependencies{
-					Reader: wrapped, Writer: wrapped, Config: competitor.reconciler.config, Registry: competitor.reconciler.registry,
+					Reader: wrapped, Writer: wrapped, Config: competitor.reconciler.config, Registry: competitor.reconciler.registry, Catalog: competitor.catalog,
 					Preflight: competitor.reconciler.preflight, Verifier: competitor.reconciler.approval.verifier, Clock: competitor.reconciler.clock,
 					NewOperationID: competitor.reconciler.newOperationID,
 				})
@@ -228,6 +228,7 @@ func TestEnvtestMutationSemaphore(t *testing.T) {
 				storedForeign := envStoredRun(t, foreignRun)
 				storedForeign.Status.Phase = validationv1alpha1.PhaseCompleted
 				storedForeign.Status.Outcome = validationv1alpha1.OutcomeSucceeded
+				storedForeign.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeSucceeded
 				if err := c.Status().Update(context.Background(), storedForeign); err != nil {
 					t.Fatal(err)
 				}

@@ -5,6 +5,7 @@ import (
 
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 )
 
 // operationStep is one evaluated step of the phase-independent operation submachine: the
@@ -36,7 +37,7 @@ type operationPrepareError struct{ err error }
 func (e *operationPrepareError) Error() string { return e.err.Error() }
 func (e *operationPrepareError) Unwrap() error { return e.err }
 
-func (r *Reconciler) prepareAndObserveOperation(ctx context.Context, run *validationv1alpha1.ValidationRun, planned operationPlan, receipt validationv1alpha1.OperationReceipt, env EnvironmentFacts) (operationStep, error) {
+func (r *Reconciler) prepareAndObserveOperation(ctx context.Context, run *validationv1alpha1.ValidationRun, planned runplan.BoundInvocation, receipt validationv1alpha1.OperationReceipt, env EnvironmentFacts) (operationStep, error) {
 	executor, operation, err := r.planPersistedOperationWithEnvironment(ctx, run, planned, receipt, env)
 	if err != nil {
 		return operationStep{}, &operationPrepareError{err: err}

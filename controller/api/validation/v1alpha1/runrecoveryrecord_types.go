@@ -15,7 +15,64 @@ const (
 	RecoveryRecordRefused          RecoveryRecordState = "Refused"
 	RecoveryRecordRecorded         RecoveryRecordState = "Recorded"
 	RecoveryRecordFinalizerRemoved RecoveryRecordState = "FinalizerRemoved"
+	RecoveryRecordSuperseded       RecoveryRecordState = "Superseded"
 )
+
+// RecoverySupersedeReason is the closed Superseded taxonomy.
+type RecoverySupersedeReason string
+
+// RunRecoveryRecord supersede reasons.
+const (
+	SupersedeRunLeftManualRecovery  RecoverySupersedeReason = "run-left-manual-recovery"
+	SupersedeRunNotDeletionPending  RecoverySupersedeReason = "run-not-deletion-pending"
+	SupersedeRunAbsentBeforeRemoval RecoverySupersedeReason = "run-absent-before-removal"
+	SupersedeLegacyEvidenceUnmapped RecoverySupersedeReason = "legacy-evidence-unmapped"
+)
+
+// RecoveryReconstruction is the closed per-receipt reconstruction taxonomy.
+type RecoveryReconstruction string
+
+// RunRecoveryRecord operation-evidence reconstruction values.
+const (
+	ReconstructionReconstructed  RecoveryReconstruction = "object-identity-reconstructed"
+	ReconstructionNilObject      RecoveryReconstruction = "not-applicable-nil-object"
+	ReconstructionPlanStep       RecoveryReconstruction = "unreconstructable-plan-step"
+	ReconstructionOperationType  RecoveryReconstruction = "unreconstructable-operation-type"
+	ReconstructionParameters     RecoveryReconstruction = "unreconstructable-parameters"
+	ReconstructionPrepare        RecoveryReconstruction = "unreconstructable-prepare"
+	ReconstructionUnboundReceipt RecoveryReconstruction = "unreconstructable-unbound-receipt"
+	ReconstructionRecipe         RecoveryReconstruction = "unreconstructable-recipe"
+)
+
+// RecoveryOperationEvidence is one copied operation-evidence row. It carries typed receipt
+// facts verbatim and never fabricates object shape: a nil-object operation or a missing
+// output object yields an object-free row with its reconstruction classification.
+type RecoveryOperationEvidence struct {
+	// +kubebuilder:validation:MinLength=36
+	// +kubebuilder:validation:MaxLength=36
+	// +kubebuilder:validation:Pattern=`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`
+	OperationID string `json:"operationId"`
+	// +kubebuilder:validation:Enum=intent-recorded;applied;failed;cleanup-verified
+	ReceiptState string `json:"receiptState"`
+	// +optional
+	// +kubebuilder:validation:MaxLength=128
+	ReceiptDigest string `json:"receiptDigest,omitempty"`
+	// +optional
+	// +kubebuilder:validation:MaxLength=64
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_]*$`
+	OperationType string `json:"operationType,omitempty"`
+	// +optional
+	// +kubebuilder:validation:MaxLength=255
+	TargetUID string `json:"targetUid,omitempty"`
+	// +optional
+	// +kubebuilder:validation:MaxLength=255
+	Result string `json:"result,omitempty"`
+	// +optional
+	// +kubebuilder:validation:MaxLength=106
+	OutputObjectKey string `json:"outputObjectKey,omitempty"`
+	// +kubebuilder:validation:Enum=object-identity-reconstructed;not-applicable-nil-object;unreconstructable-plan-step;unreconstructable-operation-type;unreconstructable-parameters;unreconstructable-prepare;unreconstructable-unbound-receipt;unreconstructable-recipe
+	Reconstruction RecoveryReconstruction `json:"reconstruction"`
+}
 
 // RecoveryRunRef identifies the deletion-pending ValidationRun exactly.
 type RecoveryRunRef struct {
@@ -84,14 +141,19 @@ type RecoveryResidual struct {
 // RunRecoveryRecordStatus is controller-written completion evidence. Empty residuals are
 // representable: the written field distinguishes evidence-of-absence from absence-of-evidence.
 //
-// +kubebuilder:validation:XValidation:rule="!has(self.refusalReason) || self.state == 'Refused'",message="refusalReason is present only when state is Refused"
 // +kubebuilder:validation:XValidation:rule="self.state != 'Refused' || has(self.refusalReason)",message="Refused requires refusalReason"
-// +kubebuilder:validation:XValidation:rule="!has(self.persistedAt) || self.state == 'Recorded' || self.state == 'FinalizerRemoved'",message="persistedAt is present only after residual persistence"
+// +kubebuilder:validation:XValidation:rule="!has(self.refusalReason) || self.state == 'Refused'",message="refusalReason is present only when state is Refused"
+// +kubebuilder:validation:XValidation:rule="self.state != 'Superseded' || has(self.supersedeReason)",message="Superseded requires supersedeReason"
+// +kubebuilder:validation:XValidation:rule="!has(self.supersedeReason) || self.state == 'Superseded'",message="supersedeReason is present only when state is Superseded"
+// +kubebuilder:validation:XValidation:rule="!has(self.persistedAt) || (self.state in ['Recorded', 'FinalizerRemoved', 'Superseded'])",message="persistedAt is present only after residual persistence"
 // +kubebuilder:validation:XValidation:rule="(self.state != 'Recorded' && self.state != 'FinalizerRemoved') || has(self.persistedAt)",message="Recorded and FinalizerRemoved require persistedAt"
+// +kubebuilder:validation:XValidation:rule="self.state != 'Superseded' || has(self.persistedAt) || (has(self.supersedeReason) && self.supersedeReason == 'legacy-evidence-unmapped')",message="Superseded requires persistedAt except for pre-cutover legacy evidence"
+// +kubebuilder:validation:XValidation:rule="!has(self.finalizerRemovalStartedAt) || (self.state in ['Recorded', 'FinalizerRemoved', 'Superseded'])",message="finalizerRemovalStartedAt is present only after evidence persistence"
+// +kubebuilder:validation:XValidation:rule="!has(self.finalizerRemovalStartedAt) || has(self.persistedAt)",message="finalizerRemovalStartedAt requires persistedAt"
 // +kubebuilder:validation:XValidation:rule="!has(self.finalizerRemovedAt) || self.state == 'FinalizerRemoved'",message="finalizerRemovedAt is present only when state is FinalizerRemoved"
 // +kubebuilder:validation:XValidation:rule="self.state != 'FinalizerRemoved' || has(self.finalizerRemovedAt)",message="FinalizerRemoved requires finalizerRemovedAt"
 type RunRecoveryRecordStatus struct {
-	// +kubebuilder:validation:Enum=Pending;Refused;Recorded;FinalizerRemoved
+	// +kubebuilder:validation:Enum=Pending;Refused;Recorded;FinalizerRemoved;Superseded
 	State RecoveryRecordState `json:"state"`
 	// +listType=map
 	// +listMapKey=objectKey
@@ -105,6 +167,16 @@ type RunRecoveryRecordStatus struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=512
 	RefusalReason string `json:"refusalReason,omitempty"`
+	// +optional
+	// +kubebuilder:validation:Enum=run-left-manual-recovery;run-not-deletion-pending;run-absent-before-removal;legacy-evidence-unmapped
+	SupersedeReason RecoverySupersedeReason `json:"supersedeReason,omitempty"`
+	// +optional
+	FinalizerRemovalStartedAt *apicommon.Timestamp `json:"finalizerRemovalStartedAt,omitempty"`
+	// +optional
+	// +listType=map
+	// +listMapKey=operationId
+	// +kubebuilder:validation:MaxItems=64
+	OperationEvidence []RecoveryOperationEvidence `json:"operationEvidence,omitempty"`
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=72

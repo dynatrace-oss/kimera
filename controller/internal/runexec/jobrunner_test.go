@@ -179,15 +179,9 @@ func TestJobBuilderRejectsUnsafeInputs(t *testing.T) {
 	}
 }
 
-func TestRegistryIsClosedAndProductionRegistryIsEmpty(t *testing.T) {
-	production := ProductionRegistry()
-	if production.Registered("assess_namespace") {
-		t.Fatal("production registry unexpectedly registers an operation")
-	}
-	if _, err := production.Resolve("assess_namespace"); !errors.Is(err, ErrUnknownOperationType) {
-		t.Fatalf("got %v, want unknown operation", err)
-	}
-
+func TestRegistryIsClosedOverConstruction(t *testing.T) {
+	// There is no empty production-registry shortcut: production composition constructs the
+	// closed adapted registry through NewClosedRegistry, proven in registry_composition_test.go.
 	executor := &fakeExecutor{}
 	entries := map[string]Executor{"test_operation": executor}
 	registry, err := NewRegistry(entries)

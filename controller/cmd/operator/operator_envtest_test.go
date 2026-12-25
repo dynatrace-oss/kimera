@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +24,7 @@ import (
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/approval/approvaltest"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
-	"github.com/dynatrace-oss/kimera/controller/internal/runreconcile"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 	"github.com/dynatrace-oss/kimera/controller/internal/testenv"
 )
 
@@ -71,13 +72,13 @@ func TestEnvtestOperatorManagerClosedProductionRegistry(t *testing.T) {
 					Risk:                 "read_only",
 					ExpectedSignals:      []string{"namespace_assessed"},
 					EvidenceRequirements: []string{"observation_reference"},
-					Cleanup:              "delete",
+					Cleanup:              "none",
 					RequiredCapabilities: []string{},
 					Operations:           []validationv1alpha1.RecipeOperation{{Type: "production_smoke", Parameters: []apicommon.Parameter{}}},
 					Budgets:              &validationv1alpha1.RecipeBudgets{Operations: 1, Mutations: 1, WallClockSeconds: 900, Concurrency: 1},
 				},
 			}
-			digest, err := runreconcile.RecipeDocumentDigest(recipe.Spec)
+			digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -158,8 +159,30 @@ func TestEnvtestOperatorManagerClosedProductionRegistry(t *testing.T) {
 					t.Fatal(err)
 				}
 				if stored.Status.Phase == validationv1alpha1.PhaseCompleted || stored.Status.Phase == validationv1alpha1.PhaseManualRecoveryRequired {
-					if stored.Status.Phase != validationv1alpha1.PhaseCompleted || stored.Status.Outcome != validationv1alpha1.OutcomeFailed {
-						t.Fatalf("operator terminal state %+v", stored.Status)
+					// Closed-registry evidence: the unregistered operation never executes, the
+					// terminal cause is validation-failure, and the run funnels to held manual
+					// recovery because a recipe the registry cannot validate makes the owned-kind
+					// set unknowable, so post-cleanup cleanliness is unprovable and must never
+					// complete vacuously. Operator disposal is the deletion path.
+					if stored.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
+						dump, _ := json.MarshalIndent(stored.Status, "", "  ")
+						t.Fatalf("closed-registry terminal phase %s", dump)
+					}
+					if stored.Status.TerminalCause != validationv1alpha1.TerminalCauseValidationFailure {
+						t.Fatalf("closed-registry terminal cause %q, want validation-failure", stored.Status.TerminalCause)
+					}
+					if stored.Status.FixedCompletionOutcome != validationv1alpha1.OutcomeCleanupFailed {
+						t.Fatalf("closed-registry fixed outcome %q, want CleanupFailed", stored.Status.FixedCompletionOutcome)
+					}
+					if stored.Status.CleanupFailure == nil || stored.Status.CleanupFailure.Reason != validationv1alpha1.CleanupFailurePostCleanupProofUnproven {
+						t.Fatalf("closed-registry cleanup failure %+v, want post-cleanup-proof-unproven", stored.Status.CleanupFailure)
+					}
+					execution, ok := operatorCondition(&stored.Status, "ExecutionComplete")
+					if !ok || execution.Reason != "OperationTypeUnregistered" {
+						t.Fatalf("closed-registry execution condition %+v", stored.Status.Conditions)
+					}
+					if len(stored.Status.Receipts) != 0 {
+						t.Fatalf("closed-registry denial recorded %d receipts", len(stored.Status.Receipts))
 					}
 					break
 				}
@@ -206,6 +229,15 @@ func TestEnvtestOperatorManagerClosedProductionRegistry(t *testing.T) {
 	}
 }
 
+func operatorCondition(status *validationv1alpha1.ValidationRunStatus, condType string) (apicommon.Condition, bool) {
+	for _, condition := range status.Conditions {
+		if condition.Type == condType {
+			return condition, true
+		}
+	}
+	return apicommon.Condition{}, false
+}
+
 func TestEnvtestEmergencyControlWatchRetriggerSuspendedRun(t *testing.T) {
 	for _, version := range testenv.Versions {
 		t.Run(version, func(t *testing.T) {
@@ -238,12 +270,12 @@ func TestEnvtestEmergencyControlWatchRetriggerSuspendedRun(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{Name: "operator-suspend-recipe"},
 				Spec: validationv1alpha1.ValidationRecipeSpec{
 					Version: "validation-recipe/v2", Preconditions: []string{"namespace_exists"}, TargetSelector: validationv1alpha1.RecipeTargetSelector{Namespaces: []string{"unguard"}},
-					Risk: "mutation", ExpectedSignals: []string{"namespace_assessed"}, EvidenceRequirements: []string{"observation_reference"}, Cleanup: "delete",
+					Risk: "ephemeral_workload", ExpectedSignals: []string{"namespace_assessed"}, EvidenceRequirements: []string{"observation_reference"}, Cleanup: "delete_owned",
 					RequiredCapabilities: []string{}, Operations: []validationv1alpha1.RecipeOperation{{Type: "production_smoke", Parameters: []apicommon.Parameter{}}},
 					Budgets: &validationv1alpha1.RecipeBudgets{Operations: 1, Mutations: 1, WallClockSeconds: 900, Concurrency: 1},
 				},
 			}
-			digest, err := runreconcile.RecipeDocumentDigest(recipe.Spec)
+			digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 			if err != nil {
 				t.Fatal(err)
 			}

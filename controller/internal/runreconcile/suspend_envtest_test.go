@@ -87,7 +87,7 @@ func TestEnvtestEmergencyControlSuspend(t *testing.T) {
 					t.Fatalf("T1 fired under global suspend: %s", phase)
 				}
 
-				awaiting := newEnvHarnessConfigured(t, c, "run-e2-awaiting", string(validationv1alpha1.PhaseAwaitingApproval), "approval-e2", 1, namespaceRunTarget(), "mutation")
+				awaiting := newEnvHarnessConfigured(t, c, "run-e2-awaiting", string(validationv1alpha1.PhaseAwaitingApproval), "approval-e2", 1, namespaceRunTarget(), "ephemeral_workload")
 				suspendedCtx := withEmergencySuspendFact(context.Background(), true)
 				if err := awaiting.reconciler.writeDecision(suspendedCtx, awaiting.key, TransitionFacts{ApprovalSatisfied: true}, nil); err != nil {
 					t.Fatal(err)
@@ -109,15 +109,11 @@ func TestEnvtestEmergencyControlSuspend(t *testing.T) {
 
 				setEmergencyControl(t, c, false)
 				executing := newEnvMutationHarness(t, c, "run-e2-executing", string(validationv1alpha1.PhaseExecuting), namespaceRunTarget())
-				executing.executor.complete = false
-				for range 2 {
-					if err := envReconcile(t, executing); err != nil {
-						t.Fatal(err)
-					}
-				}
 				setEmergencyControl(t, c, true)
-				executing.executor.complete = true
-				if err := envReconcile(t, executing); err != nil {
+				// Track-end execution completes synchronously, so no natural mid-flight hold
+				// exists; the edge suppression proof uses the direct decision seam exactly as
+				// the T4 row above.
+				if err := executing.reconciler.writeDecision(suspendedCtx, executing.key, TransitionFacts{ExecutionFinished: true, ObservationFinished: true}, nil); err != nil {
 					t.Fatal(err)
 				}
 				if phase := envStoredRun(t, executing).Status.Phase; phase != validationv1alpha1.PhaseExecuting {

@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -20,7 +19,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -36,11 +34,16 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/approval/approvaltest"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 	"github.com/dynatrace-oss/kimera/controller/internal/testenv"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
 
-const envOperationType = "env_job_operation"
+const envOperationType = "env_measurement"
+
+// envWorkloadOperationType is the workload-target fixture type for lock and pinning tests.
+const envWorkloadOperationType = "env_workload_measurement"
 
 func envtestScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
@@ -54,108 +57,133 @@ func envtestScheme(t *testing.T) *runtime.Scheme {
 	return scheme
 }
 
-type envJobExecutor struct {
-	machine      *runexec.JobMachine
-	reader       client.Reader
-	executeCalls int
+// envMeasurementHandler is the nil-object controller-direct fixture handler of the envtest
+// lifecycle suite. It performs no cluster effect: the real OperationAdapter owns output
+// validation, output-object writing and adoption, so every output-channel behavior these
+// tests assert is production behavior against the real API server.
+type envMeasurementHandler struct {
 	mu           sync.Mutex
-	complete     bool
+	executeCalls int
+	executeErr   error
 }
 
-func (e *envJobExecutor) Prepare(ctx context.Context, input runexec.OperationInput) (runexec.PreparedOperation, error) {
-	if len(input.Namespaces) == 0 {
-		return runexec.PreparedOperation{}, runexec.Definite("operation-input-invalid", fmt.Errorf("operation input lacks target namespace identity"))
+func (h *envMeasurementHandler) Prepare(_ context.Context, _ operations.Invocation) (operations.Preparation, error) {
+	return operations.Preparation{}, nil
+}
+
+func (h *envMeasurementHandler) Observe(_ context.Context, _ operations.PreparedOperation, _ operations.ReceiptFacts) (operations.Observation, error) {
+	return operations.Observation{Disposition: operations.ObservationAbsent}, nil
+}
+
+func (h *envMeasurementHandler) Execute(_ context.Context, _ operations.PreparedOperation) (operations.Execution, error) {
+	h.mu.Lock()
+	h.executeCalls++
+	injected := h.executeErr
+	h.mu.Unlock()
+	if injected != nil {
+		return operations.Execution{}, injected
 	}
-	spec := runexec.JobSpec{
-		Namespace:               input.Namespaces[0].Name,
-		RunUID:                  input.RunUID,
-		OperationID:             input.OperationID,
-		ServiceAccountClass:     "measurement",
-		Image:                   "example.com/probe@sha256:" + strings.Repeat("a", 64),
-		Command:                 []string{"/probe"},
-		ActiveDeadlineSeconds:   300,
-		TTLSecondsAfterFinished: 60,
-		Resources:               testRunnerResources(),
+	return operations.Execution{Facts: []operations.FactInput{{Key: "observed", State: "observed", Value: true, Source: "derived", EvidenceRefs: []string{"probe:envtest"}}}}, nil
+}
+
+func (h *envMeasurementHandler) Cleanup(_ context.Context, _ operations.PreparedOperation, _ operations.ReceiptFacts) (operations.CleanupResult, error) {
+	return operations.CleanupResult{Absent: true}, nil
+}
+
+func (h *envMeasurementHandler) executions() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.executeCalls
+}
+
+// envFixtureEntry is the coherent nil-object fixture entry. Job and Pod owned kinds are
+// scanner-fixture declarations only: no track-end operation creates target objects, and the
+// post-cleanup scanner lists exactly these kinds for foreign run-labeled residue.
+func envFixtureEntry(operationType string) operations.Entry {
+	return operations.Entry{
+		OperationType:  operationType,
+		OperationClass: operations.OperationClassExperiment,
+		RecipeVisible:  true,
+		Description:    "Envtest measurement fixture entry.",
+		Target:         operations.TargetSpec{Kind: operations.TargetNamespace, WorkloadKinds: []string{}},
+		Execution:      operations.ExecutionSpec{Mode: operations.ExecutionControllerDirect, RunnerClass: "none", KubernetesAPI: false},
+		Input:          operations.InputSpec{Parameters: []operations.ParameterSpec{}},
+		Verbs:          []operations.VerbRow{},
+		Risk:           "read_only",
+		SideEffects:    []string{},
+		Idempotency:    operations.IdempotencySpec{KeyFormat: "operation-invocation/v1", AmbiguousAttempt: "no_effect"},
+		Observation: operations.ObservationSpec{ObjectAdoption: "none", OwnedObjectKinds: []operations.OwnedObjectKind{
+			{APIGroup: "batch", Version: "v1", Kind: "Job", Resource: "jobs", Scope: "namespace"},
+			{APIGroup: "core", Version: "v1", Kind: "Pod", Resource: "pods", Scope: "namespace"},
+		}},
+		TimeoutSeconds: 30,
+		OutputLimit:    operations.OutputLimit{MaxBytes: 8192, MaxAssertions: 8, MaxEvidenceRefs: 32},
+		Cleanup:        operations.CleanupSpec{Strategy: "none", Implementation: "none", Verifier: "not_required"},
+		MutationMapping: operations.MutationMapping{
+			Families:      []string{},
+			EffectActions: []string{},
+		},
+		Network: operations.NetworkSpec{Egress: "none"},
+		Output: operations.OutputSpec{
+			Facts:      []operations.FactSpec{{Key: "observed", Type: "boolean", Provenance: "derived"}},
+			Assertions: []operations.AssertionSpec{},
+		},
 	}
-	job, err := e.machine.BuildJob(spec)
+}
+
+// envCatalogEntry builds the coherent fixture entry of one invented measurement type. The
+// workload type pins exactly one Deployment inside its single namespace; the namespace type
+// pins the namespace alone. Both are nil-object read-only measurements.
+func envCatalogEntry(operationType string) operations.Entry {
+	entry := envFixtureEntry(operationType)
+	if operationType == envWorkloadOperationType {
+		entry.Target = operations.TargetSpec{Kind: operations.TargetWorkload, WorkloadKinds: []string{"Deployment"}}
+	}
+	return entry
+}
+
+// envFixtureCatalog clones the embedded catalog and appends coherent fixture entries for the
+// invented measurement types the envtest suite drives.
+func envFixtureCatalog(t *testing.T, operationTypes ...string) *operations.Document {
+	t.Helper()
+	document, err := operations.ParseDocument(operations.EmbeddedDocumentBytes())
 	if err != nil {
-		return runexec.PreparedOperation{}, runexec.Definite("operation-shape-invalid", err)
+		t.Fatal(err)
 	}
-	canonical, err := e.machine.PrepareJob(ctx, job)
-	if err != nil {
-		return runexec.PreparedOperation{}, err
+	existing := map[string]bool{}
+	for _, entry := range document.Entries {
+		existing[entry.OperationType] = true
 	}
-	return runexec.PreparedOperation{Input: input, Object: canonical}, nil
-}
-
-func testRunnerResources() corev1.ResourceRequirements {
-	return corev1.ResourceRequirements{
-		Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("10m"), corev1.ResourceMemory: resource.MustParse("16Mi")},
-		Limits:   corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m"), corev1.ResourceMemory: resource.MustParse("64Mi")},
-	}
-}
-
-func (e *envJobExecutor) revalidate(input runexec.OperationInput) error {
-	for _, pinned := range input.Namespaces {
-		namespace := &corev1.Namespace{}
-		if err := e.reader.Get(context.Background(), client.ObjectKey{Name: pinned.Name}, namespace); err != nil {
-			return err
+	for _, operationType := range operationTypes {
+		if existing[operationType] {
+			continue
 		}
-		if string(namespace.UID) != pinned.UID {
-			return runexec.Definite("target-drift", fmt.Errorf("pinned namespace UID changed"))
+		document.Entries = append(document.Entries, envCatalogEntry(operationType))
+		existing[operationType] = true
+	}
+	if err := operations.ValidateRegistry(document); err != nil {
+		t.Fatalf("envtest fixture catalog invalid: %v", err)
+	}
+	return document
+}
+
+// envOperationTypeForTarget picks the fixture operation type matching the run target shape.
+func envOperationTypeForTarget(target validationv1alpha1.RunTarget) string {
+	for _, namespace := range target.Namespaces {
+		if len(namespace.Workloads) != 0 {
+			return envWorkloadOperationType
 		}
 	}
-	return nil
-}
-
-func (e *envJobExecutor) Observe(ctx context.Context, operation runexec.PreparedOperation, _ runexec.ReceiptFacts) (runexec.Observation, error) {
-	observation, err := e.machine.ObserveJob(ctx, operation.Object.(*batchv1.Job))
-	if err != nil {
-		return runexec.Observation{}, err
-	}
-	return runexec.Observation{Disposition: observation.Disposition, TargetUID: observation.UID, Complete: e.complete && observation.Disposition == runexec.ObservationOwned, Result: "job-observed", ForeignObject: observation.ForeignObject}, nil
-}
-
-func (e *envJobExecutor) Execute(ctx context.Context, operation runexec.PreparedOperation) (runexec.ExecutionResult, error) {
-	if err := e.revalidate(operation.Input); err != nil {
-		return runexec.ExecutionResult{}, err
-	}
-	e.mu.Lock()
-	e.executeCalls++
-	e.mu.Unlock()
-	result, err := e.machine.CreateJob(ctx, operation.Object.(*batchv1.Job))
-	if err != nil {
-		return runexec.ExecutionResult{}, err
-	}
-	return runexec.ExecutionResult{TargetUID: string(result.Created.UID), Result: "job-created"}, nil
-}
-
-func (e *envJobExecutor) Cleanup(ctx context.Context, operation runexec.PreparedOperation, receipt runexec.ReceiptFacts) (runexec.CleanupResult, error) {
-	result, err := e.machine.DeleteJob(ctx, operation.Object.(*batchv1.Job), receipt.TargetUID)
-	if err != nil || result.Absent {
-		return result, err
-	}
-	observation, observeErr := e.machine.ObserveJob(ctx, operation.Object.(*batchv1.Job))
-	if observeErr != nil {
-		return runexec.CleanupResult{}, observeErr
-	}
-	if observation.Disposition == runexec.ObservationAbsent {
-		return runexec.CleanupResult{Absent: true}, nil
-	}
-	return runexec.CleanupResult{}, nil
-}
-
-func (e *envJobExecutor) executions() int {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.executeCalls
+	return envOperationType
 }
 
 type envReconcileHarness struct {
 	client     client.WithWatch
 	keypair    ed25519.PrivateKey
 	reconciler *Reconciler
-	executor   *envJobExecutor
+	executor   runexec.Executor
+	handler    *envMeasurementHandler
+	catalog    *operations.Document
 	run        *validationv1alpha1.ValidationRun
 	recipe     *validationv1alpha1.ValidationRecipe
 	key        client.ObjectKey
@@ -180,10 +208,15 @@ func newEnvReconcileHarnessWithOperationCount(t *testing.T, c client.WithWatch, 
 
 func newEnvMutationHarness(t *testing.T, c client.WithWatch, name, phase string, target validationv1alpha1.RunTarget) *envReconcileHarness {
 	t.Helper()
-	return newEnvHarnessConfigured(t, c, name, phase, "", 1, target, "mutation")
+	return newEnvHarnessConfigured(t, c, name, phase, "", 1, target, "ephemeral_workload")
 }
 
 func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, approvalRef string, operationCount int, target validationv1alpha1.RunTarget, risk string) *envReconcileHarness {
+	t.Helper()
+	return newEnvHarnessConfiguredEvidence(t, c, name, phase, approvalRef, operationCount, target, risk, []string{"observation_reference"})
+}
+
+func newEnvHarnessConfiguredEvidence(t *testing.T, c client.WithWatch, name, phase, approvalRef string, operationCount int, target validationv1alpha1.RunTarget, risk string, evidenceRequirements []string) *envReconcileHarness {
 	t.Helper()
 	ctx := context.Background()
 	namespaceNames := []string{"kimera-system"}
@@ -216,13 +249,11 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 		}
 		managedNamespaces = append(managedNamespaces, operatorconfig.NamespaceIdentity{Name: namespace.Name, UID: string(obj.UID)})
 	}
-	operations := make([]validationv1alpha1.RecipeOperation, operationCount)
-	for i := range operations {
-		operations[i].Type = envOperationType
-		operations[i].Parameters = []apicommon.Parameter{}
-		if i != 0 {
-			operations[i].Parameters = []apicommon.Parameter{{Name: "index", Value: strconv.Itoa(i)}}
-		}
+	operationType := envOperationTypeForTarget(target)
+	recipeOperations := make([]validationv1alpha1.RecipeOperation, operationCount)
+	for i := range recipeOperations {
+		recipeOperations[i].Type = operationType
+		recipeOperations[i].Parameters = []apicommon.Parameter{}
 	}
 	budgetOperations := int32(4)
 	if int32(operationCount) > budgetOperations {
@@ -232,6 +263,10 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 	for _, namespace := range target.Namespaces {
 		targetNamespaces = append(targetNamespaces, namespace.Name)
 	}
+	cleanupToken := "none"
+	if risk != "read_only" {
+		cleanupToken = "delete_owned"
+	}
 	recipe := &validationv1alpha1.ValidationRecipe{
 		ObjectMeta: metav1.ObjectMeta{Name: "recipe-" + name},
 		Spec: validationv1alpha1.ValidationRecipeSpec{
@@ -240,14 +275,14 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 			TargetSelector:       validationv1alpha1.RecipeTargetSelector{Namespaces: targetNamespaces},
 			Risk:                 risk,
 			ExpectedSignals:      []string{"namespace_assessed"},
-			EvidenceRequirements: []string{"observation_reference"},
-			Cleanup:              "delete",
+			EvidenceRequirements: evidenceRequirements,
+			Cleanup:              cleanupToken,
 			RequiredCapabilities: []string{},
-			Operations:           operations,
+			Operations:           recipeOperations,
 			Budgets:              &validationv1alpha1.RecipeBudgets{Operations: budgetOperations, Mutations: 4, WallClockSeconds: 3600, Concurrency: 1},
 		},
 	}
-	digest, err := RecipeDocumentDigest(recipe.Spec)
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,6 +307,18 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 	if phase != "" {
 		run.Status.Phase = validationv1alpha1.RunPhase(phase)
 		run.Status.ObservedGeneration = run.Generation
+		if run.Status.Phase == validationv1alpha1.PhaseManualRecoveryRequired {
+			// CRD transition invariants: MRR seeds carry the terminal-capable facts.
+			run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeCleanupFailed
+			run.Status.TerminalCause = validationv1alpha1.TerminalCauseExecutionFailure
+			run.Status.CleanupFailure = &validationv1alpha1.CleanupFailureFact{
+				Class:  validationv1alpha1.QuarantineFailureForeignReplacement,
+				Reason: validationv1alpha1.CleanupFailureForeignObjectResidual,
+			}
+		}
+		if run.Status.Phase == validationv1alpha1.PhaseCleanupVerified && run.Status.FixedCompletionOutcome == "" {
+			run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeSucceeded
+		}
 		if err := c.Status().Update(ctx, run); err != nil {
 			t.Fatal(err)
 		}
@@ -294,9 +341,19 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 			"api-observer": "kimera-runner-api-observer", "boundary-probe": "kimera-runner-boundary-probe", "connectivity-probe": "kimera-runner-connectivity-probe", "measurement": "kimera-runner-measurement",
 		},
 	}
-	machine := runexec.NewJobMachine(c, c, cfg.RunnerServiceAccounts)
-	executor := &envJobExecutor{machine: machine, reader: c, complete: true}
-	registry, err := runexec.NewRegistry(map[string]runexec.Executor{envOperationType: executor})
+	catalog := envFixtureCatalog(t, envOperationType, envWorkloadOperationType)
+	var fixtureEntry operations.Entry
+	for _, entry := range catalog.Entries {
+		if entry.OperationType == operationType {
+			fixtureEntry = entry
+		}
+	}
+	handler := &envMeasurementHandler{}
+	executor, err := runexec.NewOperationAdapter(fixtureEntry, handler, c, cfg.OperatorNamespace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := runexec.NewRegistry(map[string]runexec.Executor{operationType: executor})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +371,7 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 		return now
 	}
 	reconciler := NewReconciler(ReconcilerDependencies{
-		Reader: c, Writer: c, Config: cfg, Registry: registry, Preflight: NewSSARPreflight(c), Verifier: verifier,
+		Reader: c, Writer: c, Config: cfg, Registry: registry, Catalog: catalog, Preflight: NewSSARPreflight(c), Verifier: verifier,
 		Clock: clock,
 		NewOperationID: sequenceUUIDs(
 			"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -322,7 +379,7 @@ func newEnvHarnessConfigured(t *testing.T, c client.WithWatch, name, phase, appr
 			"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
 		),
 	})
-	h := &envReconcileHarness{client: c, keypair: keypair, reconciler: reconciler, executor: executor, run: run, recipe: recipe, key: client.ObjectKeyFromObject(run), now: now, clockMu: clockMu}
+	h := &envReconcileHarness{client: c, keypair: keypair, reconciler: reconciler, executor: executor, handler: handler, catalog: catalog, run: run, recipe: recipe, key: client.ObjectKeyFromObject(run), now: now, clockMu: clockMu}
 	return h
 }
 
@@ -352,8 +409,54 @@ func envReconcile(t *testing.T, h *envReconcileHarness) error {
 	return err
 }
 
-func envOperationDigest(h *envReconcileHarness) string {
-	return operationContentDigest(envOperationType, nil, h.run.Spec.Target)
+func envOperationDigest(t *testing.T, h *envReconcileHarness) string {
+	t.Helper()
+	sequence, err := operations.ValidateRecipeOperations(h.recipe.Spec, h.catalog)
+	if err != nil {
+		t.Fatalf("validate envtest recipe: %v", err)
+	}
+	identities := make([]operations.NamespaceIdentity, 0, len(h.reconciler.config.ManagedNamespaces))
+	for _, namespace := range h.reconciler.config.ManagedNamespaces {
+		identities = append(identities, operations.NamespaceIdentity{Name: namespace.Name, UID: namespace.UID})
+	}
+	bound, err := runplan.Bind(runplan.BindingInput{Sequence: sequence, Target: h.run.Spec.Target, Namespaces: identities})
+	if err != nil {
+		t.Fatalf("bind envtest plan: %v", err)
+	}
+	for _, invocation := range bound {
+		return invocation.PlanStepDigest
+	}
+	t.Fatal("bound plan carries no invocation")
+	return ""
+}
+
+// countOperationOutputs lists the OperationOutput evidence objects of the operator
+// namespace: the output-channel execution evidence of the track-end model.
+func countOperationOutputs(t *testing.T, c client.Client) int {
+	t.Helper()
+	outputs := &validationv1alpha1.OperationOutputList{}
+	if err := c.List(context.Background(), outputs, client.InNamespace("kimera-system")); err != nil {
+		t.Fatal(err)
+	}
+	return len(outputs.Items)
+}
+
+// cleanOperationOutputs removes every operation output in the operator namespace. Subtests
+// in one suite share the apiserver and the deterministic output-object namespace, and the
+// machine names output objects by operation id, so an earlier subtest's object would be
+// foreign-but-name-identical evidence for the next: correct machine behavior, poisoned
+// fixture state. Each subtest starts from the empty output set its assertions assume.
+func cleanOperationOutputs(t *testing.T, c client.Client) {
+	t.Helper()
+	outputs := &validationv1alpha1.OperationOutputList{}
+	if err := c.List(context.Background(), outputs, client.InNamespace("kimera-system")); err != nil {
+		t.Fatal(err)
+	}
+	for i := range outputs.Items {
+		if err := c.Delete(context.Background(), &outputs.Items[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func countRunJobs(t *testing.T, c client.Client, runUID string) int {
@@ -385,6 +488,37 @@ func foreignResidualJob(name, namespace, runUID, operationID string) *batchv1.Jo
 	}
 }
 
+// rewireEnvAdapter reconstructs the harness executor chain over a wrapped client so tests
+// can inject API failures into the real output-channel write path.
+func rewireEnvAdapter(t *testing.T, h *envReconcileHarness, writer client.Client) {
+	t.Helper()
+	var fixtureEntry operations.Entry
+	for _, entry := range h.catalog.Entries {
+		if entry.OperationType == envOperationTypeForTarget(h.run.Spec.Target) {
+			fixtureEntry = entry
+		}
+	}
+	executor, err := runexec.NewOperationAdapter(fixtureEntry, h.handler, writer, h.reconciler.config.OperatorNamespace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := runexec.NewRegistry(map[string]runexec.Executor{envOperationTypeForTarget(h.run.Spec.Target): executor})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.reconciler = NewReconciler(ReconcilerDependencies{
+		Reader: h.client, Writer: h.client, Config: h.reconciler.config, Registry: registry, Catalog: h.catalog,
+		Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
+		NewOperationID: h.reconciler.newOperationID,
+	})
+	h.executor = executor
+}
+
+// outputObjectTargetsOperation selects the deterministic output object of one operation.
+func outputObjectTargetsOperation(obj client.Object, operationID string) bool {
+	return obj.GetName() == "opout-"+operationID
+}
+
 func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 	for _, version := range testenv.Versions {
 		t.Run(version, func(t *testing.T) {
@@ -394,7 +528,8 @@ func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			t.Run("duplicate reconcile creates one job", func(t *testing.T) {
+			t.Run("duplicate reconcile executes once and writes one output object", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-dup", string(validationv1alpha1.PhaseExecuting))
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -402,63 +537,83 @@ func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if h.executor.executions() != 1 || countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatalf("duplicate reconcile effects executions=%d jobs=%d", h.executor.executions(), countRunJobs(t, c, string(h.run.UID)))
+				if h.handler.executions() != 1 || countOperationOutputs(t, c) != 1 {
+					t.Fatalf("duplicate reconcile effects executions=%d outputs=%d", h.handler.executions(), countOperationOutputs(t, c))
 				}
 				run := envStoredRun(t, h)
 				if len(run.Status.Receipts) != 1 {
 					t.Fatalf("receipt count %d", len(run.Status.Receipts))
 				}
+				if !strings.HasPrefix(run.Status.Receipts[0].Result, "opout-sha256:") {
+					t.Fatalf("receipt result %q is not the output handle", run.Status.Receipts[0].Result)
+				}
 			})
 
-			t.Run("crash after intent retries absent create once", func(t *testing.T) {
+			t.Run("persisted intent with absent output never re-executes", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-intent", string(validationv1alpha1.PhaseExecuting))
 				run := envStoredRun(t, h)
-				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(h)}}
+				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(t, h)}}
 				if err := c.Status().Update(context.Background(), run); err != nil {
 					t.Fatal(err)
 				}
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if h.executor.executions() != 1 || countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatalf("intent retry effects executions=%d jobs=%d", h.executor.executions(), countRunJobs(t, c, string(h.run.UID)))
+				if h.handler.executions() != 0 {
+					t.Fatalf("persisted intent re-executed %d times under absence; re-execution is forbidden", h.handler.executions())
+				}
+				stored := envStoredRun(t, h)
+				receipt, found := receiptByOperationID(&stored.Status, reconcilerOpUID1)
+				if !found || receipt.Result != "operation-output-unjournaled" {
+					t.Fatalf("unjournaled receipt evidence %+v", stored.Status.Receipts)
+				}
+				condition, ok := getCondition(&stored.Status, ConditionExecutionComplete)
+				if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "OperationOutputUnjournaled" {
+					t.Fatalf("forward unjournaled evidence missing: %+v", stored.Status.Conditions)
 				}
 			})
 
-			t.Run("crash after create adopts matching object", func(t *testing.T) {
+			t.Run("exact output object adopts without re-execution", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-adopt", string(validationv1alpha1.PhaseExecuting))
 				run := envStoredRun(t, h)
-				input := runexec.OperationInput{RunUID: string(run.UID), OperationID: reconcilerOpUID1, Type: envOperationType, Namespaces: []runexec.NamespacePrecondition{{Name: "unguard"}}}
+				// Persist the exact output object through the real write path, as a crashed
+				// first admission would have left it.
+				input := runexec.OperationInput{
+					RunUID: string(run.UID), RunName: run.Name, OperationID: reconcilerOpUID1, Type: envOperationTypeForTarget(run.Spec.Target),
+					Namespaces: []runexec.NamespacePrecondition{{Name: "unguard", UID: h.reconciler.config.ManagedNamespaces[0].UID}},
+				}
 				operation, err := h.executor.Prepare(context.Background(), input)
 				if err != nil {
 					t.Fatal(err)
 				}
-				created, err := h.executor.machine.CreateJob(context.Background(), operation.Object.(*batchv1.Job))
-				if err != nil {
+				if _, err := h.executor.Execute(context.Background(), operation); err != nil {
 					t.Fatal(err)
 				}
-				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(h)}}
+				executionsBefore := h.handler.executions()
+				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(t, h)}}
 				if err := c.Status().Update(context.Background(), run); err != nil {
 					t.Fatal(err)
 				}
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if h.executor.executions() != 0 {
-					t.Fatal("matching object was re-created")
+				if h.handler.executions() != executionsBefore {
+					t.Fatal("exact output object was re-executed")
 				}
 				stored := envStoredRun(t, h)
 				receipt, found := receiptByOperationID(&stored.Status, reconcilerOpUID1)
-				if !found || receipt.State != validationv1alpha1.ReceiptStateApplied || receipt.TargetUID != string(created.Created.UID) {
+				if !found || receipt.State != validationv1alpha1.ReceiptStateApplied || !strings.HasPrefix(receipt.Result, "opout-sha256:") {
 					t.Fatalf("adoption receipt %+v", receipt)
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatal("adoption duplicated the job")
+				if countOperationOutputs(t, c) != 1 {
+					t.Fatal("adoption duplicated the output object")
 				}
 			})
 
-			t.Run("persisted create ambiguity adopts by operation id", func(t *testing.T) {
+			t.Run("persisted output ambiguity adopts by operation id", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-timeout-persist", string(validationv1alpha1.PhaseExecuting))
 				persisted := false
 				wrapped := interceptor.NewClient(c, interceptor.Funcs{Create: func(ctx context.Context, underlying client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
@@ -466,7 +621,7 @@ func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 					for _, opt := range opts {
 						opt.ApplyToCreate(options)
 					}
-					if len(options.DryRun) == 0 && !persisted {
+					if len(options.DryRun) == 0 && !persisted && outputObjectTargetsOperation(obj, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa") {
 						err := underlying.Create(ctx, obj, opts...)
 						if err == nil {
 							persisted = true
@@ -476,22 +631,27 @@ func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 					}
 					return underlying.Create(ctx, obj, opts...)
 				}})
-				h.executor.machine = runexec.NewJobMachine(c, wrapped, h.reconciler.config.RunnerServiceAccounts)
+				rewireEnvAdapter(t, h, wrapped)
 				if err := envReconcile(t, h); err == nil {
 					t.Fatal("injected ambiguity did not surface")
 				}
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatalf("persisted ambiguity jobs=%d", countRunJobs(t, c, string(h.run.UID)))
+				if countOperationOutputs(t, c) != 1 {
+					t.Fatalf("persisted ambiguity outputs=%d", countOperationOutputs(t, c))
 				}
-				if h.executor.executions() != 1 {
-					t.Fatalf("persisted ambiguity re-executed %d times", h.executor.executions())
+				if h.handler.executions() != 1 {
+					t.Fatalf("persisted ambiguity re-executed %d times", h.handler.executions())
+				}
+				stored := envStoredRun(t, h)
+				if len(stored.Status.Receipts) != 1 || stored.Status.Receipts[0].State != validationv1alpha1.ReceiptStateApplied {
+					t.Fatalf("persisted ambiguity did not adopt into an applied receipt: %+v", stored.Status.Receipts)
 				}
 			})
 
-			t.Run("unpersisted create ambiguity retries safely", func(t *testing.T) {
+			t.Run("unpersisted output ambiguity never re-executes and fails closed", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-timeout-absent", string(validationv1alpha1.PhaseExecuting))
 				failed := false
 				wrapped := interceptor.NewClient(c, interceptor.Funcs{Create: func(ctx context.Context, underlying client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
@@ -499,31 +659,76 @@ func TestEnvtestReconcilerExecutionAdoption(t *testing.T) {
 					for _, opt := range opts {
 						opt.ApplyToCreate(options)
 					}
-					if len(options.DryRun) == 0 && !failed {
+					if len(options.DryRun) == 0 && !failed && outputObjectTargetsOperation(obj, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa") {
 						failed = true
 						return errors.New("injected create timeout without persist")
 					}
 					return underlying.Create(ctx, obj, opts...)
 				}})
-				h.executor.machine = runexec.NewJobMachine(c, wrapped, h.reconciler.config.RunnerServiceAccounts)
+				rewireEnvAdapter(t, h, wrapped)
 				if err := envReconcile(t, h); err == nil {
 					t.Fatal("injected ambiguity did not surface")
 				}
-				if err := envReconcile(t, h); err != nil {
-					t.Fatal(err)
+				// The intent receipt is durable but nothing landed. Proven absence under a
+				// persisted intent is unjournaled ambiguity, never a safe retry.
+				for range 4 {
+					if err := envReconcile(t, h); err != nil {
+						t.Fatal(err)
+					}
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 1 || h.executor.executions() != 2 {
-					t.Fatalf("unpersisted ambiguity executions=%d jobs=%d", h.executor.executions(), countRunJobs(t, c, string(h.run.UID)))
+				if h.handler.executions() != 1 {
+					t.Fatalf("unpersisted ambiguity re-executed to %d executions", h.handler.executions())
+				}
+				if countOperationOutputs(t, c) != 0 {
+					t.Fatal("unpersisted ambiguity created an output object")
+				}
+				stored := envStoredRun(t, h)
+				receipt, found := receiptByOperationID(&stored.Status, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+				if !found || receipt.Result != "operation-output-unjournaled" {
+					t.Fatalf("unpersisted ambiguity evidence %+v", stored.Status.Receipts)
 				}
 			})
 		})
 	}
 }
 
-// TestEnvtestAppliedReplacementUIDIsNotOwned deletes the applied object and recreates a
-// bit-for-bit compliant replacement through the real seam: the apiserver assigns a fresh UID,
-// so the replacement must never be observed as the original object at either pinned minor.
-func TestEnvtestAppliedReplacementUIDIsNotOwned(t *testing.T) {
+// driveToPhase reconciles until the run reaches the wanted phase or the step budget ends.
+func driveToPhase(t *testing.T, h *envReconcileHarness, want validationv1alpha1.RunPhase, steps int) *validationv1alpha1.ValidationRun {
+	t.Helper()
+	for range steps {
+		run := envStoredRun(t, h)
+		if run.Status.Phase == want {
+			return run
+		}
+		if run.Status.Phase == validationv1alpha1.PhaseObserving {
+			h.advance(100 * time.Millisecond)
+		}
+		if err := envReconcile(t, h); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := envStoredRun(t, h)
+	if run.Status.Phase == want {
+		return run
+	}
+	t.Fatalf("run %s phase %s, want %s", h.key.Name, run.Status.Phase, want)
+	return nil
+}
+
+func storedOutputObject(t *testing.T, c client.Client, operationID string) *validationv1alpha1.OperationOutput {
+	t.Helper()
+	output := &validationv1alpha1.OperationOutput{}
+	if err := c.Get(context.Background(), client.ObjectKey{Namespace: "kimera-system", Name: "opout-" + operationID}, output); err != nil {
+		t.Fatal(err)
+	}
+	return output
+}
+
+// TestEnvtestSubstitutedOutputIsEvidenceDenial replaces the journaled output object with a
+// tampered same-name object. Once the applied leg is journaled, substitution is evidence
+// denial: the evaluator returns incomplete, the bounded window writes EvidenceComplete=False
+// and the run never records a successful evidence interpretation.
+func TestEnvtestSubstitutedOutputIsEvidenceDenial(t *testing.T) {
 	for _, version := range testenv.Versions {
 		t.Run(version, func(t *testing.T) {
 			env, _ := testenv.StartAPI(t, version, []string{testenv.CRDBases(t)})
@@ -531,80 +736,45 @@ func TestEnvtestAppliedReplacementUIDIsNotOwned(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			h := newEnvReconcileHarness(t, c, "run-replacement-uid", string(validationv1alpha1.PhaseExecuting))
-			if err := envReconcile(t, h); err != nil {
-				t.Fatal(err)
-			}
-			run := envStoredRun(t, h)
+			h := newEnvReconcileHarness(t, c, "run-substituted-output", string(validationv1alpha1.PhaseExecuting))
+			run := driveToPhase(t, h, validationv1alpha1.PhaseObserving, 8)
 			if len(run.Status.Receipts) != 1 || run.Status.Receipts[0].State != validationv1alpha1.ReceiptStateApplied {
 				t.Fatalf("execution did not produce one applied receipt: %+v", run.Status.Receipts)
 			}
 			receipt := run.Status.Receipts[0]
-			jobs := &batchv1.JobList{}
-			if err := c.List(context.Background(), jobs, client.InNamespace("unguard"), client.MatchingLabels{runexec.LabelRunID: string(run.UID)}); err != nil {
+			stored := storedOutputObject(t, c, receipt.OperationID)
+			tampered := stored.DeepCopy()
+			tampered.Spec.Output = strings.Repeat("z", len(stored.Spec.Output)+1)
+			if err := c.Delete(context.Background(), stored); err != nil {
 				t.Fatal(err)
 			}
-			if len(jobs.Items) != 1 {
-				t.Fatalf("created jobs %d, want one", len(jobs.Items))
-			}
-			original := jobs.Items[0]
-			if string(original.UID) != receipt.TargetUID {
-				t.Fatalf("test setup receipt UID %q does not match created job UID %q", receipt.TargetUID, original.UID)
-			}
-			// Background propagation removes the object immediately; the default policy leaves
-			// an orphan finalizer no envtest garbage collector ever resolves.
-			if err := c.Delete(context.Background(), &original, client.PropagationPolicy(metav1.DeletePropagationBackground)); err != nil {
+			tampered.ResourceVersion = ""
+			tampered.UID = ""
+			if err := c.Create(context.Background(), tampered); err != nil {
 				t.Fatal(err)
 			}
-			deleted := false
-			for range 100 {
-				current := &batchv1.Job{}
-				err := c.Get(context.Background(), client.ObjectKeyFromObject(&original), current)
-				if apierrors.IsNotFound(err) {
-					deleted = true
-					break
-				}
-				if err != nil {
-					t.Fatal(err)
-				}
-				time.Sleep(50 * time.Millisecond)
-			}
-			if !deleted {
-				t.Fatal("original job was not deleted within the probe deadline")
-			}
-			input := runexec.OperationInput{RunUID: string(run.UID), OperationID: receipt.OperationID, Type: envOperationType, Namespaces: []runexec.NamespacePrecondition{{Name: "unguard", UID: h.reconciler.config.ManagedNamespaces[0].UID}}}
-			operation, err := h.executor.Prepare(context.Background(), input)
-			if err != nil {
-				t.Fatal(err)
-			}
-			replacement, err := h.executor.machine.CreateJob(context.Background(), operation.Object.(*batchv1.Job))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if string(replacement.Created.UID) == receipt.TargetUID {
-				t.Fatalf("replacement retained the original UID %s: the probe did not construct a replacement", receipt.TargetUID)
-			}
+			h.advance(500 * time.Millisecond)
 			for range 6 {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
 			}
 			run = envStoredRun(t, h)
-			if run.Status.Phase == validationv1alpha1.PhaseObserving {
-				t.Fatal("same-shape replacement with a different UID advanced the run to Observing")
-			}
 			if run.Status.Outcome == validationv1alpha1.OutcomeSucceeded {
-				t.Fatal("replacement object completed the run as Succeeded")
+				t.Fatal("substituted output object completed the run as Succeeded")
 			}
-			receiptAfter, found := receiptByOperationID(&run.Status, receipt.OperationID)
-			if !found || receiptAfter.State != validationv1alpha1.ReceiptStateFailed {
-				t.Fatalf("replacement was not recorded as foreign terminal evidence: %+v", run.Status.Receipts)
+			condition, ok := getCondition(&run.Status, ConditionEvidenceComplete)
+			if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "EvidenceIncomplete" {
+				t.Fatalf("evidence denial condition missing: %+v", run.Status.Conditions)
 			}
 		})
 	}
 }
 
-func TestEnvtestCleanupAppliedReplacementPersistsForeignEvidence(t *testing.T) {
+// TestEnvtestDeletedOutputIsEvidenceDenial deletes the journaled output object after the
+// applied leg completed. Deletion after journaling is evidence denial, never terminal
+// execution failure and never a re-execution trigger.
+func TestEnvtestDeletedOutputIsEvidenceDenial(t *testing.T) {
 	for _, version := range testenv.Versions {
 		t.Run(version, func(t *testing.T) {
 			env, _ := testenv.StartAPI(t, version, []string{testenv.CRDBases(t)})
@@ -612,64 +782,66 @@ func TestEnvtestCleanupAppliedReplacementPersistsForeignEvidence(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			h := newEnvReconcileHarness(t, c, "run-cleanup-replacement", string(validationv1alpha1.PhaseExecuting))
-			if err := envReconcile(t, h); err != nil {
+			h := newEnvReconcileHarness(t, c, "run-deleted-output", string(validationv1alpha1.PhaseExecuting))
+			run := driveToPhase(t, h, validationv1alpha1.PhaseObserving, 8)
+			if len(run.Status.Receipts) != 1 {
+				t.Fatalf("execution did not produce one receipt: %+v", run.Status.Receipts)
+			}
+			receipt := run.Status.Receipts[0]
+			stored := storedOutputObject(t, c, receipt.OperationID)
+			if err := c.Delete(context.Background(), stored); err != nil {
 				t.Fatal(err)
 			}
-			run := envStoredRun(t, h)
+			executionsBefore := h.handler.executions()
+			h.advance(500 * time.Millisecond)
+			for range 6 {
+				if err := envReconcile(t, h); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if h.handler.executions() != executionsBefore {
+				t.Fatal("output object deletion triggered re-execution")
+			}
+			run = envStoredRun(t, h)
+			if run.Status.Outcome == validationv1alpha1.OutcomeSucceeded {
+				t.Fatal("deleted output object completed the run as Succeeded")
+			}
+			condition, ok := getCondition(&run.Status, ConditionEvidenceComplete)
+			if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "EvidenceIncomplete" {
+				t.Fatalf("evidence denial condition missing after deletion: %+v", run.Status.Conditions)
+			}
+		})
+	}
+}
+
+// TestEnvtestCleanupForeignResidualPersistsEvidence is the v1 migration of the replacement
+// foreign-evidence oracle: track-end operations create no target objects, so foreign residue
+// is a run-labeled object no operation ever created. Cleanup never deletes it, the receipt
+// journal stays byte-immutable and the run funnels to manual recovery with typed evidence.
+func TestEnvtestCleanupForeignResidualPersistsEvidence(t *testing.T) {
+	for _, version := range testenv.Versions {
+		t.Run(version, func(t *testing.T) {
+			env, _ := testenv.StartAPI(t, version, []string{testenv.CRDBases(t)})
+			c, err := client.NewWithWatch(env.Config, client.Options{Scheme: envtestScheme(t)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := newEnvReconcileHarness(t, c, "run-cleanup-foreign", string(validationv1alpha1.PhaseExecuting))
+			run := driveToPhase(t, h, validationv1alpha1.PhaseObserving, 8)
 			if len(run.Status.Receipts) != 1 || run.Status.Receipts[0].State != validationv1alpha1.ReceiptStateApplied {
 				t.Fatalf("execution did not produce one applied receipt: %+v", run.Status.Receipts)
 			}
 			receipt := run.Status.Receipts[0]
-			jobs := &batchv1.JobList{}
-			if err := c.List(context.Background(), jobs, client.InNamespace("unguard"), client.MatchingLabels{runexec.LabelRunID: string(run.UID)}); err != nil {
+			foreign := foreignResidualJob("foreign-residual-cleanup", "unguard", string(run.UID), "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4")
+			if err := c.Create(context.Background(), foreign); err != nil {
 				t.Fatal(err)
 			}
-			if len(jobs.Items) != 1 {
-				t.Fatalf("created jobs %d, want one", len(jobs.Items))
-			}
-			original := jobs.Items[0]
-			if err := c.Delete(context.Background(), &original, client.PropagationPolicy(metav1.DeletePropagationBackground)); err != nil {
-				t.Fatal(err)
-			}
-			deleted := false
-			for range 100 {
-				current := &batchv1.Job{}
-				err := c.Get(context.Background(), client.ObjectKeyFromObject(&original), current)
-				if apierrors.IsNotFound(err) {
-					deleted = true
-					break
-				}
-				if err != nil {
-					t.Fatal(err)
-				}
-				time.Sleep(50 * time.Millisecond)
-			}
-			if !deleted {
-				t.Fatal("original job was not deleted within the probe deadline")
-			}
-			input := runexec.OperationInput{RunUID: string(run.UID), OperationID: receipt.OperationID, Type: envOperationType, Namespaces: []runexec.NamespacePrecondition{{Name: "unguard", UID: h.reconciler.config.ManagedNamespaces[0].UID}}}
-			operation, err := h.executor.Prepare(context.Background(), input)
-			if err != nil {
-				t.Fatal(err)
-			}
-			replacement, err := h.executor.machine.CreateJob(context.Background(), operation.Object.(*batchv1.Job))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if string(replacement.Created.UID) == receipt.TargetUID {
-				t.Fatal("replacement retained the original UID: the probe did not construct a replacement")
-			}
-			// Cancel drives the run into cleanup, where the replacement is foreign evidence.
-			current := &validationv1alpha1.ValidationRun{}
-			if err := c.Get(context.Background(), h.key, current); err != nil {
-				t.Fatal(err)
-			}
+			current := envStoredRun(t, h)
 			current.Spec.Cancel = true
 			if err := c.Update(context.Background(), current); err != nil {
 				t.Fatal(err)
 			}
-			for range 8 {
+			for range 10 {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
@@ -679,38 +851,27 @@ func TestEnvtestCleanupAppliedReplacementPersistsForeignEvidence(t *testing.T) {
 			}
 			run = envStoredRun(t, h)
 			if run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
-				t.Fatalf("cleanup foreign replacement phase %s, want manual recovery", run.Status.Phase)
+				t.Fatalf("foreign residual phase %s, want manual recovery", run.Status.Phase)
 			}
 			receiptAfter, found := receiptByOperationID(&run.Status, receipt.OperationID)
-			if !found || receiptAfter.State != validationv1alpha1.ReceiptStateFailed {
-				t.Fatalf("original receipt not marked failed: %+v", run.Status.Receipts)
+			if !found {
+				t.Fatalf("original receipt missing: %+v", run.Status.Receipts)
 			}
-			// The upsert discipline never rewrites a recorded result: the execution-time handle
-			// is immutable fact, and the foreign-object outcome evidence lives in the residual
-			// receipt and the blocking condition.
 			if receiptAfter.Result != receipt.Result {
 				t.Fatalf("original receipt result rewritten: have %q want %q", receiptAfter.Result, receipt.Result)
 			}
-			if receiptAfter.TargetUID != receipt.TargetUID {
-				t.Fatalf("original receipt target UID rewritten: have %q want %q", receiptAfter.TargetUID, receipt.TargetUID)
-			}
 			residual := false
 			for _, candidate := range run.Status.Receipts {
-				if candidate.Digest == "" && candidate.TargetUID == string(replacement.Created.UID) && candidate.State == validationv1alpha1.ReceiptStateFailed {
+				if candidate.Digest == "" && candidate.TargetUID == string(foreign.UID) && candidate.State == validationv1alpha1.ReceiptStateFailed {
 					residual = true
 				}
 			}
 			if !residual {
-				t.Fatalf("replacement UID %s missing from durable residual evidence at manual recovery: %+v", replacement.Created.UID, run.Status.Receipts)
+				t.Fatalf("foreign residual UID %s missing from durable evidence: %+v", foreign.UID, run.Status.Receipts)
 			}
-			condition, ok := getCondition(&run.Status, ConditionCleanupVerified)
-			if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "CleanupForeignObjectResidual" {
-				t.Fatalf("foreign residual blocking condition missing: %+v", run.Status.Conditions)
-			}
-			// The foreign object is evidence and is never deleted by cleanup.
 			foreignJob := &batchv1.Job{}
-			if err := c.Get(context.Background(), client.ObjectKeyFromObject(replacement.Created), foreignJob); err != nil {
-				t.Fatalf("foreign replacement object was deleted: %v", err)
+			if err := c.Get(context.Background(), client.ObjectKeyFromObject(foreign), foreignJob); err != nil {
+				t.Fatalf("foreign residual object was deleted by cleanup: %v", err)
 			}
 		})
 	}
@@ -745,7 +906,7 @@ func TestEnvtestCleanupPrepareInAbsentNamespaceVerifies(t *testing.T) {
 				t.Fatal(err)
 			}
 			reconciler := NewReconciler(ReconcilerDependencies{
-				Reader: c, Writer: c, Config: cfg, Registry: registry, Preflight: NewSSARPreflight(c), Verifier: verifier,
+				Reader: c, Writer: c, Config: cfg, Registry: registry, Catalog: h.catalog, Preflight: NewSSARPreflight(c), Verifier: verifier,
 				Clock:          func() time.Time { return now },
 				NewOperationID: sequenceUUIDs("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
 			})
@@ -763,17 +924,32 @@ func TestEnvtestCleanupPrepareInAbsentNamespaceVerifies(t *testing.T) {
 			if err := c.Create(context.Background(), run); err != nil {
 				t.Fatal(err)
 			}
-			plans, err := operationPlans(run, h.recipe)
+			sequence, err := operations.ValidateRecipeOperations(h.recipe.Spec, h.catalog)
+			if err != nil {
+				t.Fatal(err)
+			}
+			identities := make([]operations.NamespaceIdentity, 0, len(cfg.ManagedNamespaces))
+			for _, namespace := range cfg.ManagedNamespaces {
+				identities = append(identities, operations.NamespaceIdentity{Name: namespace.Name, UID: namespace.UID})
+			}
+			plans, err := runplan.Bind(runplan.BindingInput{Sequence: sequence, Target: run.Spec.Target, Namespaces: identities})
 			if err != nil {
 				t.Fatal(err)
 			}
 			run.Status.Phase = validationv1alpha1.PhaseCleaning
 			run.Status.ObservedGeneration = run.Generation
+			// The production-coherent fixture is an applied output-channel receipt: a dangling
+			// intent would classify operation-output-unjournaled regardless of namespace state,
+			// because the output object lives in the operator namespace and target-namespace
+			// absence is never execution evidence for the output channel. The proof this test
+			// pins is the applied leg: prepare against the absent namespace is positive proof
+			// of object absence, never an error and never a hot retry.
 			run.Status.Receipts = []validationv1alpha1.OperationReceipt{{
 				OperationID: reconcilerOpUID1,
 				RunID:       string(run.UID),
-				State:       validationv1alpha1.ReceiptStateIntentRecorded,
-				Digest:      plans[0].Digest,
+				State:       validationv1alpha1.ReceiptStateApplied,
+				Result:      "opout-sha256:" + strings.Repeat("a", 64),
+				Digest:      plans[0].PlanStepDigest,
 			}}
 			if err := c.Status().Update(context.Background(), run); err != nil {
 				t.Fatal(err)
@@ -789,9 +965,6 @@ func TestEnvtestCleanupPrepareInAbsentNamespaceVerifies(t *testing.T) {
 			if !found || receipt.State != validationv1alpha1.ReceiptStateCleanupVerified {
 				t.Fatalf("absent-namespace cleanup receipt: %+v", stored.Status.Receipts)
 			}
-			if receipt.Result != "target-namespace-absent" {
-				t.Fatalf("absence proof evidence not recorded: %+v", receipt)
-			}
 		})
 	}
 }
@@ -805,13 +978,14 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			t.Run("successful run cleans job before completion", func(t *testing.T) {
+			t.Run("successful run completes with journaled output evidence", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-success", string(validationv1alpha1.PhaseExecuting))
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 1 {
-					t.Fatal("execution did not create the job")
+				if countOperationOutputs(t, c) != 1 {
+					t.Fatal("execution did not write the output object")
 				}
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -827,7 +1001,10 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 					t.Fatalf("success terminal state %+v", run.Status)
 				}
 				if countRunJobs(t, c, string(h.run.UID)) != 0 {
-					t.Fatal("run-owned job remains after verified cleanup")
+					t.Fatal("run-labeled target residue exists in the nil-object model")
+				}
+				if countOperationOutputs(t, c) != 1 {
+					t.Fatal("output evidence object removed during cleanup; evidence is infrastructure, not residue")
 				}
 				if len(run.Status.Receipts) != 1 || run.Status.Receipts[0].State != validationv1alpha1.ReceiptStateCleanupVerified {
 					t.Fatalf("cleanup evidence missing: %+v", run.Status.Receipts)
@@ -835,12 +1012,13 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
 				}
-				if h.executor.executions() != 1 || countRunJobs(t, c, string(h.run.UID)) != 0 {
+				if h.handler.executions() != 1 {
 					t.Fatal("terminal replay created new effects")
 				}
 			})
 
 			t.Run("cancel in executing cleans job and completes cancelled", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-cancel", string(validationv1alpha1.PhaseExecuting))
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -860,22 +1038,26 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 					t.Fatalf("cancel terminal state %+v", run.Status)
 				}
 				if countRunJobs(t, c, string(h.run.UID)) != 0 {
-					t.Fatal("cancelled run left a job")
+					t.Fatal("cancelled run left target residue")
 				}
 			})
 
-			t.Run("cancel mid-intent with owned object adopts then cleans", func(t *testing.T) {
+			t.Run("cancel mid-intent with exact output evidence adopts then cleans", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-cancel-owned-intent", string(validationv1alpha1.PhaseExecuting))
 				run := envStoredRun(t, h)
-				input := runexec.OperationInput{RunUID: string(run.UID), OperationID: reconcilerOpUID1, Type: envOperationType, Namespaces: []runexec.NamespacePrecondition{{Name: "unguard"}}}
+				input := runexec.OperationInput{
+					RunUID: string(run.UID), RunName: run.Name, OperationID: reconcilerOpUID1, Type: envOperationTypeForTarget(run.Spec.Target),
+					Namespaces: []runexec.NamespacePrecondition{{Name: "unguard", UID: h.reconciler.config.ManagedNamespaces[0].UID}},
+				}
 				operation, err := h.executor.Prepare(context.Background(), input)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := h.executor.machine.CreateJob(context.Background(), operation.Object.(*batchv1.Job)); err != nil {
+				if _, err := h.executor.Execute(context.Background(), operation); err != nil {
 					t.Fatal(err)
 				}
-				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(h)}}
+				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(t, h)}}
 				if err := c.Status().Update(context.Background(), run); err != nil {
 					t.Fatal(err)
 				}
@@ -892,19 +1074,20 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				if stored.Status.Phase != validationv1alpha1.PhaseCompleted || stored.Status.Outcome != validationv1alpha1.OutcomeCancelled {
 					t.Fatalf("cancel mid-intent terminal state %+v", stored.Status)
 				}
-				if countRunJobs(t, c, string(h.run.UID)) != 0 {
-					t.Fatal("adopted dangling-intent job remains after cleanup")
-				}
 				receipt, found := receiptByOperationID(&stored.Status, reconcilerOpUID1)
 				if !found || receipt.State != validationv1alpha1.ReceiptStateCleanupVerified {
 					t.Fatalf("dangling intent evidence %+v", stored.Status.Receipts)
 				}
+				if !strings.HasPrefix(receipt.Result, "opout-sha256:") {
+					t.Fatalf("adopted intent result %q is not the output handle", receipt.Result)
+				}
 			})
 
-			t.Run("cancel mid-intent proven absent completes without mutation", func(t *testing.T) {
+			t.Run("cancel mid-intent proven absent is unjournaled manual recovery", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-cancel-absent-intent", string(validationv1alpha1.PhaseExecuting))
 				run := envStoredRun(t, h)
-				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(h)}}
+				run.Status.Receipts = []validationv1alpha1.OperationReceipt{{OperationID: reconcilerOpUID1, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: envOperationDigest(t, h)}}
 				if err := c.Status().Update(context.Background(), run); err != nil {
 					t.Fatal(err)
 				}
@@ -912,26 +1095,30 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				if err := c.Update(context.Background(), run); err != nil {
 					t.Fatal(err)
 				}
-				executionsBefore := h.executor.executions()
+				executionsBefore := h.handler.executions()
 				for range 8 {
 					if err := envReconcile(t, h); err != nil {
 						t.Fatal(err)
 					}
 				}
 				stored := envStoredRun(t, h)
-				if stored.Status.Phase != validationv1alpha1.PhaseCompleted || stored.Status.Outcome != validationv1alpha1.OutcomeCancelled {
-					t.Fatalf("cancel mid-intent absent terminal state %+v", stored.Status)
+				if stored.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
+					t.Fatalf("proven absence under persisted intent phase %s, want manual recovery", stored.Status.Phase)
 				}
 				receipt, found := receiptByOperationID(&stored.Status, reconcilerOpUID1)
-				if !found || receipt.State != validationv1alpha1.ReceiptStateCleanupVerified {
-					t.Fatalf("proven-absent intent evidence %+v", stored.Status.Receipts)
+				if !found || receipt.State != validationv1alpha1.ReceiptStateIntentRecorded {
+					t.Fatalf("unjournaled intent receipt moved: %+v", stored.Status.Receipts)
 				}
-				if h.executor.executions() != executionsBefore || countRunJobs(t, c, string(h.run.UID)) != 0 {
-					t.Fatal("never-created operation mutated the cluster during cancellation")
+				if receipt.Result != "operation-output-unjournaled" {
+					t.Fatalf("unjournaled receipt result %q", receipt.Result)
+				}
+				if h.handler.executions() != executionsBefore || countRunJobs(t, c, string(h.run.UID)) != 0 {
+					t.Fatal("unjournaled ambiguity mutated the cluster during cancellation")
 				}
 			})
 
 			t.Run("approval wait expiry cancels with zero executor objects", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-approval-expiry", string(validationv1alpha1.PhaseAwaitingApproval))
 				h.advance(6 * time.Minute)
 				for range 6 {
@@ -943,12 +1130,13 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				if run.Status.Phase != validationv1alpha1.PhaseCompleted || run.Status.Outcome != validationv1alpha1.OutcomeCancelled {
 					t.Fatalf("approval expiry terminal state %+v", run.Status)
 				}
-				if h.executor.executions() != 0 || countRunJobs(t, c, string(h.run.UID)) != 0 {
+				if h.handler.executions() != 0 || countRunJobs(t, c, string(h.run.UID)) != 0 {
 					t.Fatal("expired unapproved run produced executor objects")
 				}
 			})
 
 			t.Run("late cancel does not change outcome fixed at cleanup verification", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-late-cancel", string(validationv1alpha1.PhaseCleaning))
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -975,6 +1163,7 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 			})
 
 			t.Run("late deadline does not change outcome fixed at cleanup verification", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-late-deadline", string(validationv1alpha1.PhaseCleaning))
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -990,6 +1179,7 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 			})
 
 			t.Run("57 planned operations are denied before executor effects", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarnessWithOperationCount(t, c, "run-receipt-reserve", string(validationv1alpha1.PhasePreparing), "", 57)
 				if err := envReconcile(t, h); err != nil {
 					t.Fatal(err)
@@ -999,12 +1189,13 @@ func TestEnvtestExecutionCleanupAndTerminalOutcomes(t *testing.T) {
 				if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "ReceiptsExceedResidualReserve" {
 					t.Fatalf("receipt reserve denial missing: %+v", run.Status.Conditions)
 				}
-				if h.executor.executions() != 0 || countRunJobs(t, c, string(h.run.UID)) != 0 {
+				if h.handler.executions() != 0 || countRunJobs(t, c, string(h.run.UID)) != 0 {
 					t.Fatal("receipt-reserve denial produced executor effects")
 				}
 			})
 
 			t.Run("foreign residual overflow records representatives and total", func(t *testing.T) {
+				cleanOperationOutputs(t, c)
 				h := newEnvReconcileHarness(t, c, "run-residual-overflow", string(validationv1alpha1.PhaseCleanupVerified))
 				for i := range 9 {
 					operationID := fmt.Sprintf("eeeeeeee-eeee-4eee-8eee-%012x", i)
@@ -1322,6 +1513,7 @@ func TestEnvtestOutcomeCELInvariant(t *testing.T) {
 			run = envStoredRun(t, h)
 			run.Status.Phase = validationv1alpha1.PhaseCompleted
 			run.Status.Outcome = validationv1alpha1.OutcomeFailed
+			run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeFailed
 			if err := c.Status().Update(context.Background(), run); err != nil {
 				t.Fatalf("apiserver rejected outcome in Completed: %v", err)
 			}
@@ -1365,8 +1557,8 @@ func TestEnvtestValidApprovalDrivesPreparingToExecution(t *testing.T) {
 			if run.Status.Phase != validationv1alpha1.PhaseObserving {
 				t.Fatalf("approved run phase %s status %+v", run.Status.Phase, run.Status)
 			}
-			if h.executor.executions() != 1 || countRunJobs(t, c, string(h.run.UID)) != 1 {
-				t.Fatalf("approved run effects executions=%d jobs=%d", h.executor.executions(), countRunJobs(t, c, string(h.run.UID)))
+			if h.handler.executions() != 1 || countOperationOutputs(t, c) != 1 {
+				t.Fatalf("approved run effects executions=%d outputs=%d", h.handler.executions(), countOperationOutputs(t, c))
 			}
 			storedApproval := &validationv1alpha1.ValidationApproval{}
 			if err := c.Get(context.Background(), client.ObjectKeyFromObject(approvalObject), storedApproval); err != nil {
@@ -1394,7 +1586,7 @@ func TestEnvtestRBACDeniedPreflight(t *testing.T) {
 					{APIGroups: []string{""}, Resources: []string{"namespaces"}, Verbs: []string{"get"}},
 					{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationrecipes"}, Verbs: []string{"get"}},
 					{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns"}, Verbs: []string{"get"}},
-					{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns/status"}, Verbs: []string{"update"}},
+					{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns/status"}, Verbs: []string{"update", "patch"}},
 				},
 			}
 			if err := c.Create(context.Background(), role); err != nil {
@@ -1417,7 +1609,7 @@ func TestEnvtestRBACDeniedPreflight(t *testing.T) {
 				t.Fatal(err)
 			}
 			restricted := NewReconciler(ReconcilerDependencies{
-				Reader: restrictedClient, Writer: restrictedClient, Config: h.reconciler.config, Registry: h.reconciler.registry,
+				Reader: restrictedClient, Writer: restrictedClient, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 				Preflight: NewSSARPreflight(restrictedClient), Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 				NewOperationID: h.reconciler.newOperationID,
 			})
@@ -1433,7 +1625,7 @@ func TestEnvtestRBACDeniedPreflight(t *testing.T) {
 			if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != permdeny.Reason {
 				t.Fatalf("permission condition %+v", run.Status.Conditions)
 			}
-			if h.executor.executions() != 0 {
+			if h.handler.executions() != 0 {
 				t.Fatal("permission-denied run executed an operation")
 			}
 		})
@@ -1453,21 +1645,27 @@ func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
 	}{
 		{name: "validationrun-main-update", missing: missingGrant{scope: "validationrun", verb: "update", resource: "validationruns"}},
 	}
+	// The rows cover exactly the grant surface the typed machine exercises: leases are
+	// create/get/list/delete only — the matrix documents that no lease path updates a Lease —
+	// targetquarantines are get/list (no informer consumer exists, so no watch), and
+	// emergencycontrols reconcile-read is get only (list/watch are requeue triggers, never a
+	// correctness input, and a missing trigger must never produce blocked evidence).
 	for _, scope := range []string{"unguard", "kimera-system"} {
-		for _, verb := range leaseVerbs {
+		for _, verb := range []string{"create", "get", "list", "delete"} {
 			cases = append(cases, struct {
 				name    string
 				missing missingGrant
 			}{name: scope + "-lease-" + verb, missing: missingGrant{scope: scope, verb: verb, resource: "leases"}})
 		}
 	}
-	for _, resource := range []string{"targetquarantines", "emergencycontrols"} {
-		for _, verb := range []string{"get", "list", "watch"} {
-			cases = append(cases, struct {
-				name    string
-				missing missingGrant
-			}{name: resource + "-" + verb, missing: missingGrant{scope: "cluster", verb: verb, resource: resource}})
-		}
+	for _, row := range []struct {
+		resource string
+		verb     string
+	}{{"targetquarantines", "get"}, {"targetquarantines", "list"}, {"emergencycontrols", "get"}} {
+		cases = append(cases, struct {
+			name    string
+			missing missingGrant
+		}{name: row.resource + "-" + row.verb, missing: missingGrant{scope: "cluster", verb: row.verb, resource: row.resource}})
 	}
 
 	for _, version := range testenv.Versions {
@@ -1509,7 +1707,7 @@ func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
 							{APIGroups: []string{""}, Resources: []string{"namespaces"}, Verbs: []string{"get"}},
 							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationrecipes"}, Verbs: []string{"get"}},
 							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns"}, Verbs: append(runVerbs, "list")},
-							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns/status"}, Verbs: []string{"update"}},
+							{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"validationruns/status"}, Verbs: []string{"update", "patch"}},
 							{APIGroups: []string{"batch"}, Resources: []string{"jobs"}, Verbs: []string{"get", "list", "watch", "create", "delete"}},
 							{APIGroups: []string{""}, Resources: []string{"pods"}, Verbs: []string{"get", "list", "watch", "create", "delete"}},
 							{APIGroups: []string{""}, Resources: []string{"pods/log"}, Verbs: []string{"get"}},
@@ -1540,9 +1738,13 @@ func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
 							}
 							verbs = append(verbs, verb)
 						}
+						roleRules := []rbacv1.PolicyRule{{APIGroups: []string{"coordination.k8s.io"}, Resources: []string{"leases"}, Verbs: verbs}}
+						if namespace == "kimera-system" {
+							roleRules = append(roleRules, rbacv1.PolicyRule{APIGroups: []string{"validation.kimera.dev"}, Resources: []string{"operationoutputs"}, Verbs: []string{"create", "get"}})
+						}
 						leaseRole := &rbacv1.Role{
 							ObjectMeta: metav1.ObjectMeta{Name: role.Name, Namespace: namespace},
-							Rules:      []rbacv1.PolicyRule{{APIGroups: []string{"coordination.k8s.io"}, Resources: []string{"leases"}, Verbs: verbs}},
+							Rules:      roleRules,
 						}
 						if err := c.Create(context.Background(), leaseRole); err != nil {
 							t.Fatal(err)
@@ -1558,7 +1760,7 @@ func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
 					}
 
 					restricted := NewReconciler(ReconcilerDependencies{
-						Reader: restrictedClient, Writer: restrictedClient, Config: h.reconciler.config, Registry: h.reconciler.registry,
+						Reader: restrictedClient, Writer: restrictedClient, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 						Preflight: NewSSARPreflight(restrictedClient), Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 						NewOperationID: h.reconciler.newOperationID,
 					})
@@ -1577,7 +1779,7 @@ func TestEnvtestRestrictedIdentityGrantMatrix(t *testing.T) {
 					if !strings.Contains(condition.Message, tc.missing.verb) || !strings.Contains(condition.Message, tc.missing.resource) {
 						t.Fatalf("blocked message %q does not identify missing %s on %s", condition.Message, tc.missing.verb, tc.missing.resource)
 					}
-					if h.executor.executions() != 0 {
+					if h.handler.executions() != 0 {
 						t.Fatal("permission-denied run executed an operation")
 					}
 				})
@@ -1614,7 +1816,7 @@ func TestEnvtestForeignNamespaceRunIsIgnoredBeforeApprovalReads(t *testing.T) {
 				return underlying.Get(ctx, key, obj, opts...)
 			}})
 			reconciler := NewReconciler(ReconcilerDependencies{
-				Reader: wrapped, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry,
+				Reader: wrapped, Writer: c, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 				Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 				NewOperationID: h.reconciler.newOperationID,
 			})
@@ -1657,16 +1859,16 @@ func TestEnvtestStatusConflictConvergesWithoutDuplicateEffects(t *testing.T) {
 			h := newEnvReconcileHarness(t, c, "run-status-conflict", string(validationv1alpha1.PhaseExecuting))
 			conflicts := 1
 			updates := 0
-			wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+			wrapped := interceptor.NewClient(c, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 				updates++
 				if subResourceName == "status" && conflicts > 0 {
 					conflicts--
 					return apierrors.NewConflict(schema.GroupResource{Group: validationv1alpha1.Group, Resource: "validationruns"}, obj.GetName(), errors.New("injected conflict"))
 				}
-				return underlying.Status().Update(ctx, obj, opts...)
+				return underlying.Status().Patch(ctx, obj, patch, opts...)
 			}})
 			reconciler := NewReconciler(ReconcilerDependencies{
-				Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+				Reader: wrapped, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 				Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 				NewOperationID: h.reconciler.newOperationID,
 			})
@@ -1677,8 +1879,8 @@ func TestEnvtestStatusConflictConvergesWithoutDuplicateEffects(t *testing.T) {
 				t.Fatalf("injected conflict was not retried: %d updates", updates)
 			}
 			run := envStoredRun(t, h)
-			if len(run.Status.Receipts) != 1 || h.executor.executions() != 1 || countRunJobs(t, c, string(h.run.UID)) != 1 {
-				t.Fatalf("conflict produced duplicate or missing effects receipts=%d executions=%d jobs=%d", len(run.Status.Receipts), h.executor.executions(), countRunJobs(t, c, string(h.run.UID)))
+			if len(run.Status.Receipts) != 1 || h.handler.executions() != 1 || countOperationOutputs(t, c) != 1 {
+				t.Fatalf("conflict produced duplicate or missing effects receipts=%d executions=%d outputs=%d", len(run.Status.Receipts), h.handler.executions(), countOperationOutputs(t, c))
 			}
 		})
 	}

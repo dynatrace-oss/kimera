@@ -1,0 +1,2155 @@
+{
+  "description": "Registry coverage contract audited against the merged TICKET migration matrix. This track never authors, extends or repairs the migration record.",
+  "dispositions": [
+    "typed-initial",
+    "typed-future",
+    "compat-only",
+    "removal-target",
+    "denied-v1",
+    "out-of-scope-fixed-local"
+  ],
+  "future_operation_families": [
+    "admission-inventory-observation",
+    "boundary-probes",
+    "configmap-observation",
+    "detect_tool_version",
+    "guard-infrastructure",
+    "namespace-observation",
+    "network-policy-validation-composition",
+    "owned-rbac-objects",
+    "patch_deployment_templates",
+    "patch_namespace_psa",
+    "probe_dns",
+    "probe_http",
+    "probe_tcp",
+    "rbac-observation",
+    "rbac-validation-composition",
+    "rollback-deployment",
+    "run-owned-probe-workload",
+    "runtime-inventory-observation",
+    "service-observation"
+  ],
+  "initial_operations": [
+    "admission_dry_run",
+    "assess_namespace",
+    "permission_probe"
+  ],
+  "rows": [
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The legacy Python MCP server deployment and job templates retire with the legacy path; no typed long-running server exists.",
+      "replacement": null,
+      "surface": "config:deploy/helm/kimera/templates/deployment.yaml#/spec.template.spec.containers[0].command:deployment-template-argv-0",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The legacy Python MCP server deployment and job templates retire with the legacy path; no typed long-running server exists.",
+      "replacement": null,
+      "surface": "config:deploy/helm/kimera/templates/job.yaml#/spec.template.spec.containers[0].command:deployment-template-argv-0",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[0].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[0].probes[1]:type=writable",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[0].probes[2]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[0].probes[3]:type=capability_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[1].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[1].probes[1]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[2].probes[0]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[2].probes[1]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[2].probes[2]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[2].probes[3]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[3].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[3].probes[1]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/dangerous-capabilities.yaml#/tests[3].probes[2]:type=socket_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[0].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[0].probes[1]:type=count_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[0].probes[2]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[1].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[2].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[3].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/host-namespace-sharing.yaml#/tests[4].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-network-policies.yaml#/tests[0].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "config:src/kimera/config/exploits/missing-network-policies.yaml#/tests[0].probes[1]:type=port_open",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-network-policies.yaml#/tests[0].probes[2]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-network-policies.yaml#/tests[1].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "config:src/kimera/config/exploits/missing-network-policies.yaml#/tests[1].probes[1]:type=port_open",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[0].probes[0]:type=file_content",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[0].probes[1]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[0].probes[2]:type=file_content",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[0].probes[3]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[1].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[2].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/missing-resource-limits.yaml#/tests[3].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[0].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[0].probes[1]:type=writable",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[0].probes[2]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[0].probes[3]:type=capability_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[1].probes[0]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[1].probes[1]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[1].probes[2]:type=path_exists",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[2].probes[0]:type=socket_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "config:src/kimera/config/exploits/privileged-containers.yaml#/tests[2].probes[1]:type=count_check",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/rbac-abuse.yaml#/tests[0].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/rbac-abuse.yaml#/tests[1].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/rbac-abuse.yaml#/tests[2].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/exploits/rbac-abuse.yaml#/tests[3].probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/C1-sa-token-theft.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "The frozen negative set forbids Secret list and watch; no typed secret-enumeration replacement exists.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/C2-secret-enumeration.yaml#/execution.api_calls[0]:list-secrets",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific ConfigMap observation after TICKET defines the validation need and redaction contract.",
+      "replacement": "configmap-observation",
+      "surface": "config:src/kimera/config/techniques/C3-configmap-extraction.yaml#/execution.api_calls[0]:list-configmaps",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/C5-metadata-ssrf.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/C6-env-var-secrets.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "The frozen negative set forbids Secret list and watch; no typed secret-enumeration replacement exists.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/C7-list-secrets-stealth.yaml#/execution.api_calls[0]:list-secrets",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "denied-v1",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "delete_collection is representable only to reject in registry v1; it is never executable.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/DE1-delete-events.yaml#/execution.api_calls[0]:delete-events",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific PSA label patch with scalar inputs after the rollback baseline contract and a mutation runner class exist.",
+      "replacement": "patch_namespace_psa",
+      "surface": "config:src/kimera/config/techniques/DE2-disable-psa.yaml#/execution.api_calls[0]:patch-namespaces",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Generic object creation, pod patch and ephemeral-container injection have no typed replacement; a future proposal needs a separate security decision.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/DE3-policy-exception-bypass.yaml#/execution.api_calls[0]:create-policyexceptions",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Generic object creation, pod patch and ephemeral-container injection have no typed replacement; a future proposal needs a separate security decision.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/DE4-label-mutation-bypass.yaml#/execution.api_calls[0]:patch-pods",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/E1-privileged-escape.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/E2-capability-abuse.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/E3-host-namespace-escape.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/E8-rbac-escalation.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/EX1-exec-into-pod.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Generic object creation, pod patch and ephemeral-container injection have no typed replacement; a future proposal needs a separate security decision.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/EX2-ephemeral-container.yaml#/execution.api_calls[0]:patch-pods-ephemeralcontainers",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "config:src/kimera/config/techniques/L1-network-probe.yaml#/execution.probes[0]:type=port_open",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "api-observation",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/L2-pod-exec-lateral.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/L5-dns-enumeration.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/L6-data-store-access.yaml#/execution.probes[0]:type=command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_http fixed-entrypoint connectivity workload with decomposed host, port and http_path.",
+      "replacement": "probe_http",
+      "surface": "config:src/kimera/config/techniques/L7-app-mediated-request.yaml#/execution.probes[0]:type=app_request",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Never generic manifests; the cronjob persistence surface requires exact scalar inputs and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/P1-cronjob-persistence.yaml#/execution.api_calls[0].body.spec.jobTemplate.spec.template.spec.containers[0].command:command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "server-side-dry-run",
+      "owner": "legacy-path-retirement",
+      "rationale": "Never generic manifests; each persistence surface requires exact scalar inputs, mutation mappings and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/P1-cronjob-persistence.yaml#/execution.api_calls[0]:create-cronjobs",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "server-side-dry-run",
+      "owner": "legacy-path-retirement",
+      "rationale": "Never generic manifests; each persistence surface requires exact scalar inputs, mutation mappings and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/P2-sa-persistence.yaml#/execution.api_calls[0]:create-serviceaccounts",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "server-side-dry-run",
+      "owner": "legacy-path-retirement",
+      "rationale": "Never generic manifests; each persistence surface requires exact scalar inputs, mutation mappings and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/P2-sa-persistence.yaml#/execution.api_calls[1]:create-rolebindings",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "server-side-dry-run",
+      "owner": "legacy-path-retirement",
+      "rationale": "Never generic manifests; each persistence surface requires exact scalar inputs, mutation mappings and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/P3-deploy-backdoor.yaml#/execution.api_calls[0]:create-pods",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Generic resource listing is not a public operation; TICKET validation semantics determine the exact purpose-specific operation.",
+      "replacement": "namespace-observation",
+      "surface": "config:src/kimera/config/techniques/R1-enumerate-namespaces.yaml#/execution.api_calls[0]:list-namespaces",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific CNI and runtime inventory observation.",
+      "replacement": "runtime-inventory-observation",
+      "surface": "config:src/kimera/config/techniques/R10-detect-cni-runtime.yaml#/execution.api_calls[0]:list-daemonsets",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific CNI and runtime inventory observation.",
+      "replacement": "runtime-inventory-observation",
+      "surface": "config:src/kimera/config/techniques/R10-detect-cni-runtime.yaml#/execution.api_calls[1]:list-customresourcedefinitions",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "api-observation",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "assess_namespace observes bounded controller workload counts; it is not a generic list operation.",
+      "replacement": "assess_namespace",
+      "surface": "config:src/kimera/config/techniques/R2-enumerate-workloads.yaml#/execution.api_calls[0]:list-deployments",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific service observation when a validation family needs it.",
+      "replacement": "service-observation",
+      "surface": "config:src/kimera/config/techniques/R3-enumerate-services.yaml#/execution.api_calls[0]:list-services",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific service observation when a validation family needs it.",
+      "replacement": "service-observation",
+      "surface": "config:src/kimera/config/techniques/R3-enumerate-services.yaml#/execution.api_calls[1]:list-endpoints",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific RBAC observation when a validation family needs it.",
+      "replacement": "rbac-observation",
+      "surface": "config:src/kimera/config/techniques/R4-enumerate-service-accounts.yaml#/execution.api_calls[0]:list-serviceaccounts",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific RBAC observation when a validation family needs it.",
+      "replacement": "rbac-observation",
+      "surface": "config:src/kimera/config/techniques/R5-enumerate-rbac.yaml#/execution.api_calls[0]:list-rolebindings",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific RBAC observation when a validation family needs it.",
+      "replacement": "rbac-observation",
+      "surface": "config:src/kimera/config/techniques/R5-enumerate-rbac.yaml#/execution.api_calls[1]:list-clusterrolebindings",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "api-observation",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "assess_namespace emits the bounded NetworkPolicy count needed by the v1 assessment.",
+      "replacement": "assess_namespace",
+      "surface": "config:src/kimera/config/techniques/R6-enumerate-network-policies.yaml#/execution.api_calls[0]:list-networkpolicies",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "The frozen negative set forbids Secret list and watch; no typed secret-enumeration replacement exists.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/R7-enumerate-secrets-metadata.yaml#/execution.api_calls[0]:list-secrets",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "api-observation",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "permission_probe measures the canonical permission check set; SSAR output is evidence, never authorization.",
+      "replacement": "permission_probe",
+      "surface": "config:src/kimera/config/techniques/R8-permission-probe.yaml#/execution.api_calls[0]:create-selfsubjectaccessreviews",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "The legacy self-subject rules review surface retires with the legacy path; TICKET may design a purpose-specific replacement.",
+      "replacement": null,
+      "surface": "config:src/kimera/config/techniques/R8-permission-probe.yaml#/execution.api_calls[1]:create-selfsubjectrulesreviews",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific admission-control inventory observation.",
+      "replacement": "admission-inventory-observation",
+      "surface": "config:src/kimera/config/techniques/R9-detect-admission.yaml#/execution.api_calls[0]:list-validatingwebhookconfigurations",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific admission-control inventory observation.",
+      "replacement": "admission-inventory-observation",
+      "surface": "config:src/kimera/config/techniques/R9-detect-admission.yaml#/execution.api_calls[1]:list-mutatingwebhookconfigurations",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific admission-control inventory observation.",
+      "replacement": "admission-inventory-observation",
+      "surface": "config:src/kimera/config/techniques/R9-detect-admission.yaml#/execution.api_calls[2]:list-customresourcedefinitions",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum, workload kind, namespace and strict semver fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "config:src/kimera/config/techniques/S5-cilium-startup-window.yaml#/execution.api_calls[0]:detect_tool_version-cilium",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum, workload kind, namespace and strict semver fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "config:src/kimera/config/techniques/S6-gatekeeper-sync-race.yaml#/execution.api_calls[0]:detect_tool_version-gatekeeper",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum, workload kind, namespace and strict semver fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "config:src/kimera/config/techniques/S7-kyverno-ssrf.yaml#/execution.api_calls[0]:detect_tool_version-kyverno",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "admission_dry_run with closed case_id; no validate pseudo-verb operation exists.",
+      "replacement": "admission_dry_run",
+      "surface": "config:src/kimera/config/techniques/V1-admission-validation.yaml#/execution.api_calls[0]:validate-validate_controls",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of static network-policy observation and fixed-entrypoint connectivity probes; no generic validate operation.",
+      "replacement": "network-policy-validation-composition",
+      "surface": "config:src/kimera/config/techniques/V2-network-policy-validation.yaml#/execution.api_calls[0]:validate-validate_controls",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of RBAC observation and permission_probe; no generic validate operation.",
+      "replacement": "rbac-validation-composition",
+      "surface": "config:src/kimera/config/techniques/V3-rbac-validation.yaml#/execution.api_calls[0]:validate-validate_controls",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.assessment.scanner::SecurityScanner._assess_runtime_state#call/remote-pod-exec/cat-proc-1-status-grep-cap",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "approved-container-context-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.assessment.scanner::SecurityScanner._assess_runtime_state#call/remote-pod-exec/id",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Unstructurable command text has no typed replacement; the surface retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.command::run_command#call-vector/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Unstructurable command text has no typed replacement; the surface retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.command::run_command#call-vector/command/occurrence-2",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Unstructurable command text has no typed replacement; the surface retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.command::run_command#call-vector/command/occurrence-3",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "No generic local argv operation exists; specific behavior gets a typed operation or is removed.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.command::run_command#call/local-subprocess/subprocess-run",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.k8s_client::K8sClient.exec_in_pod#call/remote-pod-exec/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Legacy raw patch_deployment is replaced by purpose-specific patch operations; it never becomes a typed raw-manifest slot.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.k8s_client::K8sClient.patch_deployment#call/dynamic-executable-path/json-patch-application",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Recovery-class typed rollback using baseline material replaces kubectl rollout undo; never subprocess kubectl.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.k8s_client::K8sClient.rollback_deployment#call/kubectl-call/kubectl",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Unstructurable command text has no typed replacement; the surface retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.k8s_exec::exec_in_pod#dict/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.core.k8s_exec::exec_in_pod#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.environment.measurement_execution::MeasurementMatrixExecutor._execute_in_probe.attempt#call/remote-pod-exec/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.environment.measurement_execution::MeasurementMatrixExecutor._execute_probe_measurements#call/probe-pod-create/guard-object",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_http fixed-entrypoint connectivity workload.",
+      "replacement": "probe_http",
+      "surface": "python:kimera.container.environment.measurement_probe::build_http_probe_command#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_http fixed-entrypoint connectivity workload.",
+      "replacement": "probe_http",
+      "surface": "python:kimera.container.environment.measurement_probe::build_http_probe_command#prelude-composition",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint protocol inside a run-owned probe workload replaces embedded workload commands.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.environment.measurement_probe::build_measurement_probe_manifest#dict/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.environment.measurement_probe::build_measurement_probe_manifest#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.environment.measurement_probe::build_tcp_probe_command#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.environment.measurement_probe::build_tcp_probe_command#prelude-composition",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the command escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_data_store_probes#dict/command-probe",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Dynamically built data-store connectivity probes migrate to fixed-entrypoint connectivity workloads.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_data_store_probes#dict/typed-probe",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint connectivity probes replace dynamically constructed probe commands.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_data_store_probes#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint connectivity probes replace dynamically constructed probe commands.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_dynamic_tests#call/dynamic-executable-path/build_data_store_probe_list",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_dns fixed-entrypoint connectivity workload.",
+      "replacement": "probe_dns",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_dynamic_tests#call/dynamic-executable-path/dns_resolve",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint connectivity probes replace dynamically constructed probe commands.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_dynamic_tests#call/dynamic-executable-path/listcomp",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Dynamically built data-store connectivity probes migrate to fixed-entrypoint connectivity workloads.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_dynamic_tests#dict/typed-probe",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Dynamically built data-store connectivity probes migrate to fixed-entrypoint connectivity workloads.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.network_policy_probes::build_dynamic_tests#dict/typed-probe/occurrence-2",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.probe_execution::run_security_tests#call/remote-pod-exec/composed-script",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The legacy technique and probe execution machinery retires with the legacy path; typed replacements are purpose-specific operations.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.probe_execution::run_security_tests#prelude-composition",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The shared shell prelude is escape-hatch machinery and retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.probe_prelude::<module>#constant/PROBE_PRELUDE",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_http fixed-entrypoint connectivity workload.",
+      "replacement": "probe_http",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_app_request#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_capability_check#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The shell escape hatch and whole-script builder retire with the legacy probe path rather than being typed.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_command#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_count_check#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_dns fixed-entrypoint connectivity workload.",
+      "replacement": "probe_dns",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_dns_resolve#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_file_content#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_path_exists#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_port_open#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_socket_check#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "approved-container-context-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe operations with scalar input types and no shell.",
+      "replacement": "boundary-probes",
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner._build_writable#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The shell escape hatch and whole-script builder retire with the legacy probe path rather than being typed.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.probe_runner::ProbeRunner.build_script#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The legacy technique and probe execution machinery retires with the legacy path; typed replacements are purpose-specific operations.",
+      "replacement": null,
+      "surface": "python:kimera.container.make_vulnerable.test_loader::_parse_tests#call/dynamic-executable-path/probes",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Dynamic executable construction has no typed replacement; exploit application machinery retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.remediations.generator::LLMRemediationGenerator.generate_exploit#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Dynamic executable construction has no typed replacement; exploit application machinery retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.resource_applier::ResourceApplier.apply_exploit_patches#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Dynamic executable construction has no typed replacement; exploit application machinery retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.container.resource_apply_exploits::apply_exploit_patch_file#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Admission measurement migrates to the closed-case server-side dry-run operation of registry v1.",
+      "replacement": "admission_dry_run",
+      "surface": "python:kimera.container.validation.admission::validate_admission#call/server-side-dry-run/dry-run",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Admission measurement migrates to the closed-case server-side dry-run operation of registry v1.",
+      "replacement": "admission_dry_run",
+      "surface": "python:kimera.container.validation.admission::validate_admission#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Admission measurement migrates to the closed-case server-side dry-run operation of registry v1.",
+      "replacement": "admission_dry_run",
+      "surface": "python:kimera.container.validation.admission_cases::_build_test_pod#dict/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": "server-side-dry-run",
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Admission measurement migrates to the closed-case server-side dry-run operation of registry v1.",
+      "replacement": "admission_dry_run",
+      "surface": "python:kimera.container.validation.admission_cases::_build_test_pod#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.validation.netpol_probe::_deploy_probe_pod#call/probe-pod-create/probe-pod",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.validation.netpol_probe::_deploy_probe_pod#call/probe-pod-create/probe-pod/occurrence-2",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "purpose-built-probe",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.container.validation.netpol_probe::_test_connectivity#call/remote-pod-exec/cmd",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint connectivity probes replace dynamically constructed probe commands.",
+      "replacement": "probe_tcp",
+      "surface": "python:kimera.container.validation.netpol_probe::_test_connectivity#prelude-composition",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.validation.netpol_probe_lifecycle::_create_written_probe_pod#call/probe-pod-create/owned-probe",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint protocol inside a run-owned probe workload replaces embedded workload commands.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.validation.netpol_probe_manifest::build_probe_pod_manifest#dict/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Run-owned labeled probe workload with deterministic name, fixed entrypoint and bounded structured output.",
+      "replacement": "run-owned-probe-workload",
+      "surface": "python:kimera.container.validation.netpol_probe_manifest::build_probe_pod_manifest#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "purpose-built-probe",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of static network-policy observation and fixed-entrypoint connectivity probes.",
+      "replacement": "network-policy-validation-composition",
+      "surface": "python:kimera.container.validation.network_policy::validate_network_policies#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": "api-observation",
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of RBAC observation and permission_probe; no generic validate operation.",
+      "replacement": "rbac-validation-composition",
+      "surface": "python:kimera.container.validation.rbac::validate_rbac#function",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "out-of-scope-fixed-local",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The fixed local Claude CLI argv is not cluster mutation or recipe execution; it remains subject to local-process inventory and credential isolation.",
+      "replacement": null,
+      "surface": "python:kimera.core.llm::_complete_claude_cli#call/local-subprocess/subprocess-run",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "The legacy technique and probe execution machinery retires with the legacy path; typed replacements are purpose-specific operations.",
+      "replacement": null,
+      "surface": "python:kimera.core.technique_engine::_execute_exec_technique#call/dynamic-executable-path/resolved_probes",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Run-owned probe workload output replaces target-pod script execution; pod exec is never a typed operation.",
+      "replacement": null,
+      "surface": "python:kimera.core.technique_engine::_execute_exec_technique#call/remote-pod-exec/script",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": "removal",
+      "owner": "legacy-path-retirement",
+      "rationale": "Unstructurable command text has no typed replacement; the surface retires with the legacy path.",
+      "replacement": null,
+      "surface": "python:kimera.domain.models::CommandResult#field/command",
+      "surface_kind": "matrix-surface"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "SA token theft probes run inside target pods; no typed credential-reading operation exists.",
+      "replacement": null,
+      "surface": "technique:C1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Secret enumeration is hard-denied; the technique has no typed replacement.",
+      "replacement": null,
+      "surface": "technique:C2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific ConfigMap observation after TICKET defines the validation need.",
+      "replacement": "configmap-observation",
+      "surface": "technique:C3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Metadata SSRF probing requires a fixed-entrypoint probe design not yet contracted.",
+      "replacement": null,
+      "surface": "technique:C5",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Environment secret extraction is never a typed operation.",
+      "replacement": null,
+      "surface": "technique:C6",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Stealth secret listing is hard-denied; the technique has no typed replacement.",
+      "replacement": null,
+      "surface": "technique:C7",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "denied-v1",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "delete_collection is representable only to reject in registry v1.",
+      "replacement": null,
+      "surface": "technique:DE1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific PSA label patch after the rollback baseline contract exists.",
+      "replacement": "patch_namespace_psa",
+      "surface": "technique:DE2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Generic object creation is forbidden; a future exception operation requires a separate security decision.",
+      "replacement": null,
+      "surface": "technique:DE3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed pod patch operation is registered; any future proposal needs a versioned high-risk approval design.",
+      "replacement": null,
+      "surface": "technique:DE4",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Container escape verification probes retire with the legacy probe path.",
+      "replacement": null,
+      "surface": "technique:E1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Capability abuse probes retire with the legacy probe path.",
+      "replacement": null,
+      "surface": "technique:E2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Host namespace escape probes retire with the legacy probe path.",
+      "replacement": null,
+      "surface": "technique:E3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "RBAC escalation probes retire with the legacy probe path.",
+      "replacement": null,
+      "surface": "technique:E8",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "exec_in_pod is never a typed operation; run-owned probe workloads replace it.",
+      "replacement": null,
+      "surface": "technique:EX1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Ephemeral-container injection has no typed replacement.",
+      "replacement": null,
+      "surface": "technique:EX2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Network probing migrates to fixed-entrypoint connectivity workloads.",
+      "replacement": "probe_tcp",
+      "surface": "technique:L1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Pod-exec lateral movement is never a typed operation.",
+      "replacement": null,
+      "surface": "technique:L2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "DNS enumeration migrates to the fixed-entrypoint probe_dns workload.",
+      "replacement": "probe_dns",
+      "surface": "technique:L5",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Data-store connectivity migrates to fixed-entrypoint connectivity probes.",
+      "replacement": "probe_tcp",
+      "surface": "technique:L6",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Application-mediated requests migrate to the fixed-entrypoint probe_http workload with decomposed parameters.",
+      "replacement": "probe_http",
+      "surface": "technique:L7",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "CronJob persistence requires exact scalar inputs and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "technique:P1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "ServiceAccount persistence requires exact scalar inputs and owned-object cleanup before any typing.",
+      "replacement": null,
+      "surface": "technique:P2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Pod deployment persistence requires exact scalar inputs and a purpose-specific runner class before any typing.",
+      "replacement": null,
+      "surface": "technique:P3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific namespace observation decided by TICKET validation semantics.",
+      "replacement": "namespace-observation",
+      "surface": "technique:R1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific CNI and runtime inventory observation.",
+      "replacement": "runtime-inventory-observation",
+      "surface": "technique:R10",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "assess_namespace observes bounded workload counts in v1.",
+      "replacement": "assess_namespace",
+      "surface": "technique:R2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific service observation when a validation family needs it.",
+      "replacement": "service-observation",
+      "surface": "technique:R3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific RBAC observation.",
+      "replacement": "rbac-observation",
+      "surface": "technique:R4",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific RBAC observation.",
+      "replacement": "rbac-observation",
+      "surface": "technique:R5",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "assess_namespace emits the bounded NetworkPolicy count in v1.",
+      "replacement": "assess_namespace",
+      "surface": "technique:R6",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Secret metadata enumeration remains secret list; hard-denied.",
+      "replacement": null,
+      "surface": "technique:R7",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "permission_probe measures the canonical permission check set in v1.",
+      "replacement": "permission_probe",
+      "surface": "technique:R8",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Purpose-specific admission-control inventory observation.",
+      "replacement": "admission-inventory-observation",
+      "surface": "technique:R9",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum and fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "technique:S5",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum and fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "technique:S6",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "detect_tool_version with exact tool enum and fixed version.",
+      "replacement": "detect_tool_version",
+      "surface": "technique:S7",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-initial",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "admission_dry_run with closed case_id replaces the validate pseudo-verb.",
+      "replacement": "admission_dry_run",
+      "surface": "technique:V1",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of network-policy observation and connectivity probes.",
+      "replacement": "network-policy-validation-composition",
+      "surface": "technique:V2",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Composition of RBAC observation and permission_probe.",
+      "replacement": "rbac-validation-composition",
+      "surface": "technique:V3",
+      "surface_kind": "technique"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_http with decomposed host, port and http_path; scheme is never a parameter.",
+      "replacement": "probe_http",
+      "surface": "probe-type:app_request",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:capability_check",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "No typed free-form shell operation exists; the escape hatch retires with the legacy probe path.",
+      "replacement": null,
+      "surface": "probe-type:command",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:count_check",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_dns fixed-entrypoint connectivity workload.",
+      "replacement": "probe_dns",
+      "surface": "probe-type:dns_resolve",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:file_content",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:path_exists",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "probe_tcp fixed-entrypoint connectivity workload.",
+      "replacement": "probe_tcp",
+      "surface": "probe-type:port_open",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:socket_check",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006f-boundary-probes",
+      "rationale": "Fixed-entrypoint boundary probe with scalar input types.",
+      "replacement": "boundary-probes",
+      "surface": "probe-type:writable",
+      "surface_kind": "probe-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Separate purpose-specific patch operation with fixed template and scalar inputs after the rollback baseline contract.",
+      "replacement": "patch_deployment_templates",
+      "surface": "exploit-type:dangerous-capabilities",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Separate purpose-specific patch operation with fixed template and scalar inputs after the rollback baseline contract.",
+      "replacement": "patch_deployment_templates",
+      "surface": "exploit-type:host-namespace-sharing",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "removal-target",
+      "migration_target": null,
+      "owner": "legacy-path-retirement",
+      "rationale": "Deletion of preexisting toolkit-labeled policies is not current-run-owned; TICKET owns the run-owned semantic replacement.",
+      "replacement": null,
+      "surface": "exploit-type:missing-network-policies",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Separate purpose-specific patch operation with fixed template and scalar inputs after the rollback baseline contract.",
+      "replacement": "patch_deployment_templates",
+      "surface": "exploit-type:missing-resource-limits",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Separate purpose-specific patch operation with fixed template and scalar inputs after the rollback baseline contract.",
+      "replacement": "patch_deployment_templates",
+      "surface": "exploit-type:privileged-containers",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Explicit step decomposition into typed owned-object creation and deployment patch steps.",
+      "replacement": "owned-rbac-objects",
+      "surface": "exploit-type:rbac-abuse",
+      "surface_kind": "exploit-type"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Mutation family of the authoritative CR-driven vocabulary; no v1 operation maps it because every mutation operation awaits its runner class and rollback contract.",
+      "replacement": null,
+      "surface": "mutation-family:mutate_deployment",
+      "surface_kind": "mutation-family"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Mutation family of the authoritative CR-driven vocabulary; no v1 operation maps it because every mutation operation awaits its runner class and rollback contract.",
+      "replacement": null,
+      "surface": "mutation-family:mutate_network_policy",
+      "surface_kind": "mutation-family"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Mutation family of the authoritative CR-driven vocabulary; no v1 operation maps it because every mutation operation awaits its runner class and rollback contract.",
+      "replacement": null,
+      "surface": "mutation-family:mutate_rbac",
+      "surface_kind": "mutation-family"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Mutation family of the authoritative CR-driven vocabulary; no v1 operation maps it because every mutation operation awaits its runner class and rollback contract.",
+      "replacement": null,
+      "surface": "mutation-family:mutate_namespace",
+      "surface_kind": "mutation-family"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Mutation family of the authoritative CR-driven vocabulary; no v1 operation maps it because every mutation operation awaits its runner class and rollback contract.",
+      "replacement": null,
+      "surface": "mutation-family:run_probe_pod",
+      "surface_kind": "mutation-family"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Effect action of the authoritative CR-driven vocabulary; no v1 operation maps it.",
+      "replacement": null,
+      "surface": "effect-action:create_owned_object",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Effect action of the authoritative CR-driven vocabulary; no v1 operation maps it.",
+      "replacement": null,
+      "surface": "effect-action:patch_deployment",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Effect action of the authoritative CR-driven vocabulary; no v1 operation maps it.",
+      "replacement": null,
+      "surface": "effect-action:rollback_deployment",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Effect action of the authoritative CR-driven vocabulary; no v1 operation maps it.",
+      "replacement": null,
+      "surface": "effect-action:patch_namespace_labels",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "typed-future",
+      "migration_target": null,
+      "owner": "kimera-006g-validation-families",
+      "rationale": "Effect action of the authoritative CR-driven vocabulary; no v1 operation maps it.",
+      "replacement": null,
+      "surface": "effect-action:delete_owned_object",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "denied-v1",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "delete_collection is representable only to reject in registry v1; the registry rejects every mapping or verb plan that would use it.",
+      "replacement": null,
+      "surface": "effect-action:delete_collection",
+      "surface_kind": "effect-action"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Legacy verdict tokens map through fact states as specified in the assertion-migration contract; skipped never becomes PASS.",
+      "replacement": null,
+      "surface": "verdict:pass",
+      "surface_kind": "verdict-vocabulary"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Legacy verdict tokens map through fact states as specified in the assertion-migration contract; skipped never becomes PASS.",
+      "replacement": null,
+      "surface": "verdict:fail",
+      "surface_kind": "verdict-vocabulary"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Legacy verdict tokens map through fact states as specified in the assertion-migration contract; skipped never becomes PASS.",
+      "replacement": null,
+      "surface": "verdict:error",
+      "surface_kind": "verdict-vocabulary"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Legacy verdict tokens map through fact states as specified in the assertion-migration contract; skipped never becomes PASS.",
+      "replacement": null,
+      "surface": "verdict:skipped",
+      "surface_kind": "verdict-vocabulary"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider observation tokens are observation inputs mapped into fact states, never closed verdicts.",
+      "replacement": null,
+      "surface": "provider-observation:PRESENT",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider observation tokens are observation inputs mapped into fact states, never closed verdicts.",
+      "replacement": null,
+      "surface": "provider-observation:ABSENT",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider observation tokens are observation inputs mapped into fact states, never closed verdicts.",
+      "replacement": null,
+      "surface": "provider-observation:NOT_OBSERVED",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider observation tokens are observation inputs mapped into fact states, never closed verdicts.",
+      "replacement": null,
+      "surface": "provider-observation:UNKNOWN",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider coverage tokens are observation inputs mapped into fact states; partial coverage never closes a measurement.",
+      "replacement": null,
+      "surface": "provider-coverage:COMPLETE",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider coverage tokens are observation inputs mapped into fact states; partial coverage never closes a measurement.",
+      "replacement": null,
+      "surface": "provider-coverage:PARTIAL",
+      "surface_kind": "provider-observation"
+    },
+    {
+      "disposition": "compat-only",
+      "migration_target": null,
+      "owner": "kimera-006e-executable-registry",
+      "rationale": "Provider coverage tokens are observation inputs mapped into fact states; partial coverage never closes a measurement.",
+      "replacement": null,
+      "surface": "provider-coverage:UNAVAILABLE",
+      "surface_kind": "provider-observation"
+    }
+  ],
+  "version": "operation-registry-coverage/v1"
+}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -13,6 +15,7 @@ import (
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/approval"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
 
@@ -20,28 +23,29 @@ type operationTypeSet interface {
 	Registered(operationType string) bool
 }
 
-func validateRunPreparation(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, env EnvironmentFacts, config operatorconfig.Config, registry operationTypeSet) (approval.RunFacts, error) {
+func validateRunPreparation(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, env EnvironmentFacts, config operatorconfig.Config, registry operationTypeSet, catalog *operations.Document) (approval.RunFacts, error) {
 	if err := validateRunStatic(run, recipe, env); err != nil {
 		return approval.RunFacts{}, err
 	}
-
-	operationTypes := recipeOperationTypes(recipe)
-	if len(operationTypes) == 0 {
-		return approval.RunFacts{}, invalidValidation("RecipeOperationMissing", "The recipe declares no executable operation.")
+	if catalog == nil {
+		return approval.RunFacts{}, invalidValidation("OperationTypeUnregistered", "The immutable operation catalog is unavailable.")
 	}
-	ceilings, err := effectiveRunCeilings(run, recipe, config)
+	// Pure validation is consumed separately from live target binding: it decides every
+	// static shape, budget and registry-membership fact before any live fact is consumed.
+	sequence, err := validateRecipePure(recipe.Spec, catalog)
 	if err != nil {
 		return approval.RunFacts{}, err
 	}
-	if len(operationTypes) > maxPlannedOperations {
-		return approval.RunFacts{}, invalidValidation("ReceiptsExceedResidualReserve", "The planned operation set exceeds the receipt capacity reserved for residual evidence.")
+	if err := validateRunAndRecipePure(run, recipe, sequence, config); err != nil {
+		return approval.RunFacts{}, err
 	}
-	for _, operationType := range operationTypes {
-		if registry == nil || !registry.Registered(operationType) {
+	for _, operation := range sequence.Operations {
+		if registry == nil || !registry.Registered(operation.Entry.OperationType) {
 			return approval.RunFacts{}, invalidValidation("OperationTypeUnregistered", "A recipe operation is not present in the closed executor registry.")
 		}
 	}
-	if _, err := operationPlans(run, recipe); err != nil {
+	ceilings, err := effectiveRunCeilings(run, recipe, config)
+	if err != nil {
 		return approval.RunFacts{}, err
 	}
 	return approval.RunFacts{
@@ -75,7 +79,7 @@ func validateApprovalFacts(run *validationv1alpha1.ValidationRun, recipe *valida
 }
 
 func validateRunStatic(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, env EnvironmentFacts) error {
-	digest, err := RecipeDocumentDigest(recipe.Spec)
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		return err
 	}
@@ -104,20 +108,6 @@ func validateTargetScope(run *validationv1alpha1.ValidationRun, recipe *validati
 		}
 	}
 	return nil
-}
-
-func recipeOperationTypes(recipe *validationv1alpha1.ValidationRecipe) []string {
-	if recipe.Spec.Version == "validation-recipe/v1" {
-		if recipe.Spec.TrustedOperation == "" {
-			return nil
-		}
-		return []string{recipe.Spec.TrustedOperation}
-	}
-	out := make([]string, 0, len(recipe.Spec.Operations))
-	for _, operation := range recipe.Spec.Operations {
-		out = append(out, operation.Type)
-	}
-	return out
 }
 
 func effectiveRunCeilings(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, config operatorconfig.Config) (approval.Ceilings, error) {
@@ -190,37 +180,29 @@ type targetKindMapping struct {
 	resource string
 }
 
-var targetKinds = map[string]targetKindMapping{
-	"Deployment": {
-		gvk:      schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"},
-		group:    "apps",
-		resource: "deployments",
-	},
-	"StatefulSet": {
-		gvk:      schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "StatefulSet"},
-		group:    "apps",
-		resource: "statefulsets",
-	},
-	"DaemonSet": {
-		gvk:      schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "DaemonSet"},
-		group:    "apps",
-		resource: "daemonsets",
-	},
-	"Service": {
-		gvk:      schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Service"},
-		resource: "services",
-	},
-	"NetworkPolicy": {
-		gvk:      schema.GroupVersionKind{Group: "networking.k8s.io", Version: "v1", Kind: "NetworkPolicy"},
-		group:    "networking.k8s.io",
-		resource: "networkpolicies",
-	},
+// targetKindMappingOf is the closed kind table of the operator permission matrix. It is a
+// switch rather than a package-level map so no mutation surface exists.
+func targetKindMappingOf(kind string) (targetKindMapping, bool) {
+	switch kind {
+	case "Deployment":
+		return targetKindMapping{gvk: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"}, group: "apps", resource: "deployments"}, true
+	case "StatefulSet":
+		return targetKindMapping{gvk: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "StatefulSet"}, group: "apps", resource: "statefulsets"}, true
+	case "DaemonSet":
+		return targetKindMapping{gvk: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "DaemonSet"}, group: "apps", resource: "daemonsets"}, true
+	case "Service":
+		return targetKindMapping{gvk: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Service"}, resource: "services"}, true
+	case "NetworkPolicy":
+		return targetKindMapping{gvk: schema.GroupVersionKind{Group: "networking.k8s.io", Version: "v1", Kind: "NetworkPolicy"}, group: "networking.k8s.io", resource: "networkpolicies"}, true
+	default:
+		return targetKindMapping{}, false
+	}
 }
 
 func VerifyPinnedTargets(ctx context.Context, reader client.Reader, target validationv1alpha1.RunTarget) error {
 	for _, namespace := range target.Namespaces {
 		for _, workload := range namespace.Workloads {
-			mapping, ok := targetKinds[workload.Kind]
+			mapping, ok := targetKindMappingOf(workload.Kind)
 			if !ok {
 				return invalidValidation("TargetKindUnsupported", "A pinned target kind is outside the operator permission matrix.")
 			}

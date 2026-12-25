@@ -10,6 +10,7 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -20,12 +21,12 @@ func (r *Reconciler) reconcileExecuting(ctx context.Context, key client.ObjectKe
 	if err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
-	plans, err := operationPlans(run, recipe)
+	plans, err := r.livePlans(run, recipe, env)
 	if err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionExecutionComplete)
 	}
 	for _, planned := range plans {
-		receipt, found := receiptByDigest(&run.Status, planned.Digest)
+		receipt, found := receiptByDigest(&run.Status, planned.PlanStepDigest)
 		if !found {
 			if run.Spec.Suspend || emergencySuspendActive(ctx) {
 				// Suspend suppresses the forward effect of starting an operation. The
@@ -68,6 +69,25 @@ func (r *Reconciler) reconcileExecuting(ctx context.Context, key client.ObjectKe
 	return reconcileResult{Requeue: true}, err
 }
 
+// livePlans constructs ordered bound invocations from validated live environment facts.
+func (r *Reconciler) livePlans(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, env EnvironmentFacts) ([]runplan.BoundInvocation, error) {
+	if r.catalog == nil {
+		return nil, invalidValidation("OperationTypeUnregistered", "The immutable operation catalog is unavailable.")
+	}
+	sequence, err := validateRecipePure(recipe.Spec, r.catalog)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateRunAndRecipePure(run, recipe, sequence, r.config); err != nil {
+		return nil, err
+	}
+	bound, err := bindValidatedOperations(run, sequence, environmentIdentities(env))
+	if err != nil {
+		return nil, invalidValidation("ScopeTargetMismatch", "The validated operation set does not bind to the target shape.")
+	}
+	return bound, nil
+}
+
 func receiptByDigest(status *validationv1alpha1.ValidationRunStatus, digest string) (validationv1alpha1.OperationReceipt, bool) {
 	for _, receipt := range status.Receipts {
 		if receipt.Digest == digest {
@@ -77,7 +97,7 @@ func receiptByDigest(status *validationv1alpha1.ValidationRunStatus, digest stri
 	return validationv1alpha1.OperationReceipt{}, false
 }
 
-func (r *Reconciler) operationInput(run *validationv1alpha1.ValidationRun, planned operationPlan, operationID string, env EnvironmentFacts) runexec.OperationInput {
+func (r *Reconciler) operationInput(run *validationv1alpha1.ValidationRun, planned runplan.BoundInvocation, operationID string, env EnvironmentFacts) runexec.OperationInput {
 	targets := []runexec.TargetPrecondition{}
 	for _, namespace := range run.Spec.Target.Namespaces {
 		for _, workload := range namespace.Workloads {
@@ -90,23 +110,27 @@ func (r *Reconciler) operationInput(run *validationv1alpha1.ValidationRun, plann
 	}
 	return runexec.OperationInput{
 		RunUID:      string(run.UID),
+		RunName:     run.Name,
 		OperationID: operationID,
-		Type:        planned.Type,
-		Parameters:  append([]apicommon.Parameter(nil), planned.Parameters...),
+		Type:        planned.OperationType,
+		Parameters:  append([]apicommon.Parameter(nil), planned.WireParameters...),
 		Namespaces:  namespaces,
 		Targets:     targets,
 	}
 }
 
-func (r *Reconciler) startOperation(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, env EnvironmentFacts, planned operationPlan) (reconcileResult, error) {
-	executor, err := r.registry.Resolve(planned.Type)
+func (r *Reconciler) startOperation(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, env EnvironmentFacts, planned runplan.BoundInvocation) (reconcileResult, error) {
+	executor, err := r.registry.Resolve(planned.OperationType)
 	if err != nil {
 		return r.validationFailureResult(ctx, key, invalidValidation("OperationTypeUnregistered", "A recipe operation is not present in the closed executor registry."), ConditionExecutionComplete)
 	}
 	if err := VerifyPinnedTargets(ctx, r.reader, run.Spec.Target); err != nil {
 		return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
 	}
-	operationID := r.newOperationID()
+	operationID, err := r.newOperationID()
+	if err != nil {
+		return reconcileResult{}, fmt.Errorf("generate operation identifier: %w", err)
+	}
 	input := r.operationInput(run, planned, operationID, env)
 	operation, err := executor.Prepare(ctx, input)
 	if err != nil {
@@ -124,7 +148,7 @@ func (r *Reconciler) startOperation(ctx context.Context, key client.ObjectKey, r
 			return reconcileResult{}, fmt.Errorf("prepare planned operation: %w", err)
 		}
 	}
-	intent := validationv1alpha1.OperationReceipt{OperationID: operationID, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: planned.Digest}
+	intent := validationv1alpha1.OperationReceipt{OperationID: operationID, RunID: string(run.UID), State: validationv1alpha1.ReceiptStateIntentRecorded, Digest: planned.PlanStepDigest}
 	if err := r.writeReceipt(ctx, key, intent); err != nil {
 		return reconcileResult{}, err
 	}
@@ -167,13 +191,19 @@ func (r *Reconciler) executePlannedOperation(ctx context.Context, key client.Obj
 	return reconcileResult{Requeue: true}, nil
 }
 
-func (r *Reconciler) reconcileOperationIntent(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, planned operationPlan, receipt validationv1alpha1.OperationReceipt) (reconcileResult, error) {
+func (r *Reconciler) reconcileOperationIntent(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, planned runplan.BoundInvocation, receipt validationv1alpha1.OperationReceipt) (reconcileResult, error) {
 	env, err := r.environment.Resolve(ctx, targetNamespaceNames(run.Spec.Target))
 	if err != nil {
 		return reconcileResult{}, fmt.Errorf("resolve operation environment: %w", err)
 	}
 	step, err := r.prepareAndObserveOperation(ctx, run, planned, receipt, env)
 	if err != nil {
+		if unjournaledOutcome(err) {
+			// The adapter-carried unjournaled evidence routes to the one atomic classification
+			// write before generic definite-prepare classification and before the uncertainty
+			// window: proven absence does not wait.
+			return reconcileResult{}, r.writeUnjournaledClassification(ctx, key, receipt, true)
+		}
 		var prepareErr *operationPrepareError
 		if errors.As(err, &prepareErr) {
 			if resultHandle, reason, message, terminal := forwardTerminalPrepareClass(prepareErr.err); terminal {
@@ -184,15 +214,11 @@ func (r *Reconciler) reconcileOperationIntent(ctx context.Context, key client.Ob
 	}
 	switch step.Observation.Disposition {
 	case runexec.ObservationAbsent:
-		if run.Spec.Suspend || emergencySuspendActive(ctx) {
-			// Proven absence is assembled as fact, but the create is a forward effect
-			// and stays suppressed while suspended.
-			return reconcileResult{}, nil
-		}
-		if err := VerifyPinnedTargets(ctx, r.reader, run.Spec.Target); err != nil {
-			return r.validationFailureResult(ctx, key, err, ConditionTargetsVerified)
-		}
-		return r.executePlannedOperation(ctx, key, step.Executor, step.Operation, receipt)
+		// The output-channel adapter never returns absence under a persisted intent: execution
+		// authority belongs to the initial no-receipt path alone, and re-execution of a
+		// persisted intent is forbidden in every case. An executor reporting it violates the
+		// seam contract and fails closed without any further effect.
+		return reconcileResult{}, r.writeExecutionFailure(ctx, key, "ExecutorContractViolation", "An executor reported object absence under a persisted operation intent, which the output-channel contract forbids.")
 	case runexec.ObservationForeign:
 		return reconcileResult{}, r.writeReceiptFailure(ctx, key, receipt, "foreign-object", "ForeignObject", "A foreign object occupies the planned execution identity.")
 	case runexec.ObservationOwned:
@@ -202,8 +228,8 @@ func (r *Reconciler) reconcileOperationIntent(ctx context.Context, key client.Ob
 	}
 }
 
-func (r *Reconciler) planPersistedOperationWithEnvironment(ctx context.Context, run *validationv1alpha1.ValidationRun, planned operationPlan, receipt validationv1alpha1.OperationReceipt, env EnvironmentFacts) (runexec.Executor, runexec.PreparedOperation, error) {
-	executor, err := r.registry.Resolve(planned.Type)
+func (r *Reconciler) planPersistedOperationWithEnvironment(ctx context.Context, run *validationv1alpha1.ValidationRun, planned runplan.BoundInvocation, receipt validationv1alpha1.OperationReceipt, env EnvironmentFacts) (runexec.Executor, runexec.PreparedOperation, error) {
+	executor, err := r.registry.Resolve(planned.OperationType)
 	if err != nil {
 		return nil, runexec.PreparedOperation{}, fmt.Errorf("resolve persisted operation executor: %w", err)
 	}
@@ -234,13 +260,20 @@ func (r *Reconciler) adoptObservedOperation(ctx context.Context, key client.Obje
 // evidence window the intent leg uses. The failed receipt takes the object out of automatic
 // cleanup: a foreign object is never deleted by the machine, so post-cleanup verification finds
 // the run-labeled residue and escalates to manual recovery.
-func (r *Reconciler) observeAppliedOperation(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, planned operationPlan, receipt validationv1alpha1.OperationReceipt) (bool, bool, reconcileResult, error) {
+func (r *Reconciler) observeAppliedOperation(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, planned runplan.BoundInvocation, receipt validationv1alpha1.OperationReceipt) (bool, bool, reconcileResult, error) {
 	env, err := r.environment.Resolve(ctx, targetNamespaceNames(run.Spec.Target))
 	if err != nil {
 		return false, false, reconcileResult{}, fmt.Errorf("resolve operation environment: %w", err)
 	}
 	step, err := r.prepareAndObserveOperation(ctx, run, planned, receipt, env)
 	if err != nil {
+		if unjournaledOutcome(err) {
+			// Output evidence deleted or never landed before the applied leg completed stays
+			// terminal unjournaled evidence under the executor seam. The receipt is already
+			// applied, so the intent classification helper cannot own the write; the terminal
+			// failure evidence carries the same closed reason.
+			return false, false, reconcileResult{}, r.writeExecutionFailure(ctx, key, "OperationOutputUnjournaled", "The journaled output evidence of an applied operation is absent before its leg completed.")
+		}
 		var prepareErr *operationPrepareError
 		if errors.As(err, &prepareErr) {
 			if _, reason, message, terminal := forwardTerminalPrepareClass(prepareErr.err); terminal {
@@ -255,7 +288,7 @@ func (r *Reconciler) observeAppliedOperation(ctx context.Context, key client.Obj
 	case runexec.ObservationForeign:
 		return false, false, reconcileResult{}, r.writeReceiptFailure(ctx, key, receipt, "foreign-object", "ForeignObject", "A foreign object occupies the applied operation identity.")
 	case runexec.ObservationAbsent:
-		return false, false, reconcileResult{}, r.writeReceiptFailure(ctx, key, receipt, "applied-object-absent", "AppliedObjectAbsent", "The applied operation object is absent, so its outcome can never be proven.")
+		return false, false, reconcileResult{}, r.writeExecutionFailure(ctx, key, "ExecutorContractViolation", "An executor reported object absence for an applied operation, which the output-channel contract forbids.")
 	}
 	if observation.TargetUID != receipt.TargetUID {
 		return false, false, reconcileResult{}, r.writeReceiptFailure(ctx, key, receipt, "foreign-object", "ForeignObject", "A replacement object with a differing UID occupies the applied operation identity.")
@@ -330,6 +363,8 @@ func (r *Reconciler) writeExecutionFailure(ctx context.Context, key client.Objec
 	now := r.clock()
 	return r.writeDecision(ctx, key, TransitionFacts{TerminalFailure: true}, func(run *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {
 		appendPatchCondition(patch, run.Generation, ConditionExecutionComplete, apicommon.ConditionFalse, reason, message, now)
+		cause := validationv1alpha1.TerminalCauseExecutionFailure
+		patch.TerminalCause = &cause
 	})
 }
 

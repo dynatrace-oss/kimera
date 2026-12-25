@@ -12,12 +12,12 @@ Identity: `kimera-controller` (ServiceAccount in `kimera-system`).
 |---|---|---|---|---|---|
 | `kimera-controller-cluster` | ValidationRecipe read | cluster | `validation.kimera.dev` | `validationrecipes` | get,list,watch |
 | `kimera-controller-cluster` | ApprovalNonce consume and read | cluster | `validation.kimera.dev` | `approvalnonces` | create,get,list,watch |
-| `kimera-controller-cluster` | Preflight reporting | cluster | `authorization.k8s.io` | `selfsubjectaccessreviews`,`selfsubjectrulesreviews` | create |
+| `kimera-controller-cluster` | Preflight reporting | cluster | `authorization.k8s.io` | `selfsubjectaccessreviews` | create |
 | `kimera-controller-cluster` | Environment identity verification | cluster | (core) | `namespaces` | get |
-| `kimera-controller-cluster` | TargetQuarantine lifecycle | cluster | `validation.kimera.dev` | `targetquarantines` | get,list,watch,create,delete |
-| `kimera-controller-cluster` | TargetQuarantine status write | cluster | `validation.kimera.dev` | `targetquarantines/status` | update,patch |
+| `kimera-controller-cluster` | TargetQuarantine lifecycle | cluster | `validation.kimera.dev` | `targetquarantines` | get,list,create,delete |
+| `kimera-controller-cluster` | TargetQuarantine status write | cluster | `validation.kimera.dev` | `targetquarantines/status` | update |
 | `kimera-controller-cluster` | EmergencyControl read | cluster | `validation.kimera.dev` | `emergencycontrols` | get,list,watch |
-| `kimera-controller-cluster` | EmergencyControl status write | cluster | `validation.kimera.dev` | `emergencycontrols/status` | update,patch |
+| `kimera-controller-cluster` | EmergencyControl status write | cluster | `validation.kimera.dev` | `emergencycontrols/status` | update |
 | `kimera-controller-cluster` | RunRecoveryRecord read | cluster | `validation.kimera.dev` | `runrecoveryrecords` | get,list,watch |
 | `kimera-controller-cluster` | RunRecoveryRecord status write | cluster | `validation.kimera.dev` | `runrecoveryrecords/status` | update,patch |
 | `kimera-controller-nonce-retention` | ApprovalNonce retention delete | cluster | `validation.kimera.dev` | `approvalnonces` | delete |
@@ -28,17 +28,16 @@ Identity: `kimera-controller` (ServiceAccount in `kimera-system`).
 | `kimera-controller-operator` | ValidationApproval consume | operator-namespace | `validation.kimera.dev` | `validationapprovals` | get,list,watch |
 | `kimera-controller-operator` | ValidationApproval status write | operator-namespace | `validation.kimera.dev` | `validationapprovals/status` | update,patch |
 | `kimera-controller-operator` | Evidence read | operator-namespace | `evidence.kimera.dev` | `providerbindings`,`evidencebundles` | get,list,watch |
+| `kimera-controller-operator` | OperationOutput evidence channel | operator-namespace | `validation.kimera.dev` | `operationoutputs` | create,get |
 | `kimera-controller-operator` | Operational events | operator-namespace | (core) | `events` | create,patch |
 | `kimera-controller-operator` | Leader election leases | operator-namespace | `coordination.k8s.io` | `leases` | create,get,update |
-| `kimera-controller-operator` | Mutation semaphore slots | operator-namespace | `coordination.k8s.io` | `leases` | create,get,list,update,delete |
-| `kimera-controller-managed` | Run-owned Jobs | managed-namespaces | `batch` | `jobs` | create,get,list,watch,delete |
-| `kimera-controller-managed` | Run-owned Pods | managed-namespaces | (core) | `pods` | create,get,list,watch,delete |
-| `kimera-controller-managed` | Run-owned Pod logs | managed-namespaces | (core) | `pods/log` | get |
-| `kimera-controller-managed` | Target workload observation | managed-namespaces | `apps` | `deployments`,`statefulsets`,`daemonsets` | get,list,watch |
-| `kimera-controller-managed` | Service observation | managed-namespaces | (core) | `services` | get,list,watch |
-| `kimera-controller-managed` | NetworkPolicy observation | managed-namespaces | `networking.k8s.io` | `networkpolicies` | get,list,watch |
+| `kimera-controller-operator` | Mutation semaphore slots | operator-namespace | `coordination.k8s.io` | `leases` | create,get,list,delete |
+| `kimera-controller-managed` | Dry-run admission measurement | managed-namespaces | (core) | `pods` | create |
+| `kimera-controller-managed` | Target workload observation | managed-namespaces | `apps` | `deployments`,`statefulsets`,`daemonsets` | get,list |
+| `kimera-controller-managed` | Service observation | managed-namespaces | (core) | `services` | get,list |
+| `kimera-controller-managed` | NetworkPolicy observation | managed-namespaces | `networking.k8s.io` | `networkpolicies` | get,list |
 | `kimera-controller-managed` | Operational events | managed-namespaces | (core) | `events` | create,patch |
-| `kimera-controller-managed` | Target lock leases | managed-namespaces | `coordination.k8s.io` | `leases` | create,get,list,update,delete |
+| `kimera-controller-managed` | Target lock leases | managed-namespaces | `coordination.k8s.io` | `leases` | create,get,list,delete |
 
 ## Revoker permissions
 

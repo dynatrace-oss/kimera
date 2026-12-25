@@ -115,6 +115,14 @@ func TestCheckedInArtifactsCurrent(t *testing.T) {
 
 	exempt := func(rel string) bool {
 		base := filepath.Base(rel)
+		// The operation-registry policy and binding are opregistrygen output: the go gate
+		// renders rbacgen first and opregistrygen immediately after, so config/admission
+		// has one deterministic final state. opregistrygen carries their byte-freshness
+		// oracle; they are exempt only from this generator's orphan scan.
+		if base == "validatingadmissionpolicy-kimera-operation-registry.validation.kimera.dev.yaml" ||
+			base == "validatingadmissionpolicybinding-kimera-operation-registry.validation.kimera.dev.yaml" {
+			return true
+		}
 		return base == "permission-matrix.yaml" || strings.HasPrefix(base, "clusterrole-")
 	}
 	rendered := map[string]string{}
@@ -243,6 +251,53 @@ func TestGenerationDeterministic(t *testing.T) {
 	for file, content := range first {
 		if second[file] != content {
 			t.Errorf("artifact %s differs across runs", file)
+		}
+	}
+}
+
+func TestRunnerPolicyCarriesExactDryRunExemption(t *testing.T) {
+	matrix, err := ParseMatrix(matrixPath(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	artifacts := renderAdmissionArtifacts(matrix)
+	var runner obj
+	for _, artifact := range artifacts {
+		if artifact.File == "validatingadmissionpolicy-"+PolicyName+".yaml" {
+			runner = artifact.Object
+		}
+	}
+	if runner == nil {
+		t.Fatal("runner admission policy artifact absent")
+	}
+	spec, _ := runner["spec"].(obj)
+	conditions, _ := spec["matchConditions"].([]obj)
+	if len(conditions) != 1 {
+		t.Fatalf("runner policy carries %d match conditions, want exactly the one approved exemption", len(conditions))
+	}
+	condition := conditions[0]
+	if condition["name"] != "admission-probe-dry-run-exemption" {
+		t.Fatalf("match condition name %v, want admission-probe-dry-run-exemption", condition["name"])
+	}
+	wantExpression := "!(request.userInfo.username == '" + controllerUsername(matrix) + "'" +
+		" && request.operation == 'CREATE'" +
+		" && has(request.dryRun) && request.dryRun == true" +
+		" && object.kind == 'Pod'" +
+		" && has(object.metadata.labels)" +
+		" && 'kimera.dev/admission-probe' in object.metadata.labels" +
+		" && object.metadata.labels['kimera.dev/admission-probe'] == 'true')"
+	if condition["expression"] != wantExpression {
+		t.Fatalf("exemption expression:\n%v\nwant:\n%s", condition["expression"], wantExpression)
+	}
+	// No other generated policy carries the exemption: the CREATE-only clause and the
+	// probe marker bind exactly the runner admission measurement surface.
+	for _, artifact := range artifacts {
+		if artifact.File == "validatingadmissionpolicy-"+PolicyName+".yaml" {
+			continue
+		}
+		spec, _ := artifact.Object["spec"].(obj)
+		if others, _ := spec["matchConditions"].([]obj); len(others) != 0 {
+			t.Errorf("%s carries unexpected match conditions", artifact.File)
 		}
 	}
 }

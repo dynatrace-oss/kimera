@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -12,12 +11,12 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/dynatrace-oss/kimera/controller/api/apicommon"
 	validationv1alpha1 "github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1"
 	"github.com/dynatrace-oss/kimera/controller/internal/operatorconfig"
 	"github.com/dynatrace-oss/kimera/controller/internal/runcontrol"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
-	"github.com/dynatrace-oss/kimera/controller/internal/runreconcile"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 )
 
 type operationTypeSet interface {
@@ -29,6 +28,7 @@ type ReconcilerDependencies struct {
 	Writer   client.Client
 	Config   operatorconfig.Config
 	Registry operationTypeSet
+	Catalog  *operations.Document
 	Clock    func() time.Time
 }
 
@@ -37,6 +37,7 @@ type Reconciler struct {
 	writer   client.Client
 	config   operatorconfig.Config
 	registry operationTypeSet
+	catalog  *operations.Document
 	clock    func() time.Time
 }
 
@@ -45,8 +46,20 @@ func NewReconciler(deps ReconcilerDependencies) *Reconciler {
 	if clock == nil {
 		clock = time.Now
 	}
-	return &Reconciler{reader: deps.Reader, writer: deps.Writer, config: deps.Config, registry: deps.Registry, clock: clock}
+	return &Reconciler{reader: deps.Reader, writer: deps.Writer, config: deps.Config, registry: deps.Registry, catalog: deps.Catalog, clock: clock}
 }
+
+func (r *Reconciler) now() string {
+	return r.clock().UTC().Format(time.RFC3339)
+}
+
+// Reconcile is the matrix-driven break-glass processor. Record-shape and legacy-evidence
+// classification run first, then the exact state-by-event matrix decides every write.
+// Terminal states hold; malformed legacy shapes converge to Superseded with
+// legacy-evidence-unmapped while every readable array is preserved.
+// matrixProgressRequeue is the immediate matrix-continuation cadence, matching the
+// runreconcile phase-progress boundary idiom.
+const matrixProgressRequeue = 10 * time.Millisecond
 
 func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (reconcile.Result, error) {
 	record := &validationv1alpha1.RunRecoveryRecord{}
@@ -56,48 +69,149 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (recon
 		}
 		return reconcile.Result{}, fmt.Errorf("read runrecoveryrecord: %w", err)
 	}
-	state := record.Status.State
-	if state == "" {
-		if err := r.writePending(ctx, key); err != nil {
-			return reconcile.Result{}, err
-		}
-		return reconcile.Result{RequeueAfter: time.Millisecond}, nil
-	}
-	if state == validationv1alpha1.RecoveryRecordRefused || state == validationv1alpha1.RecoveryRecordFinalizerRemoved {
-		return reconcile.Result{}, nil
-	}
-
-	run, refusal, err := r.validateRun(ctx, record)
-	if err != nil {
-		return reconcile.Result{}, err
-	}
-	if refusal != "" {
-		if state == validationv1alpha1.RecoveryRecordPending {
-			return reconcile.Result{}, r.writeRefusal(ctx, key, refusal)
-		}
-		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-left-manual-recovery")
-	}
-
-	if state == validationv1alpha1.RecoveryRecordPending {
-		residuals, err := r.copyResiduals(ctx, run)
-		if err != nil {
-			return reconcile.Result{}, err
-		}
-		if err := r.writeRecorded(ctx, key, residuals); err != nil {
-			return reconcile.Result{}, err
-		}
-		state = validationv1alpha1.RecoveryRecordRecorded
-	}
-	if state != validationv1alpha1.RecoveryRecordRecorded {
+	state := classifyRecordState(record)
+	if state == recordStateInvalid {
 		return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unknown state %q", record.Status.State)
 	}
-
-	run, refusal, err = r.validateRun(ctx, record)
-	if err != nil {
-		return reconcile.Result{}, err
+	if state == recordT1 || state == recordT2 || state == recordT3 {
+		return reconcile.Result{}, nil
 	}
-	if refusal != "" {
-		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-left-manual-recovery")
+	if malformedLegacyEvidence(record) {
+		return reconcile.Result{}, r.writeLegacySuperseded(ctx, key, record)
+	}
+	if state == recordU {
+		return reconcile.Result{RequeueAfter: matrixProgressRequeue}, r.writeInitialPending(ctx, key)
+	}
+
+	run := &validationv1alpha1.ValidationRun{}
+	readErr := r.reader.Get(ctx, runKeyForRecord(record), run)
+	event := classifyRunObservation(run, readErr, record.Spec.RunRef.UID)
+	if event == eventE9 {
+		return reconcile.Result{}, fmt.Errorf("read validationrun for recovery record: %w", readErr)
+	}
+
+	switch state {
+	case recordN:
+		return r.dispatchPending(ctx, key, run, event)
+	case recordR0:
+		return r.dispatchRecordedPreMarker(ctx, key, record, run, event)
+	case recordR1:
+		return r.dispatchRecordedPostMarker(ctx, key, record, run, event)
+	}
+	return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unreachable matrix state")
+}
+
+// writeInitialPending is the INIT matrix action: state Pending with the schema-required
+// nonnil empty residuals array and every post-cutover field absent.
+func (r *Reconciler) writeInitialPending(ctx context.Context, key client.ObjectKey) error {
+	empty := []validationv1alpha1.RecoveryResidual{}
+	return r.writeRecordStatus(ctx, key, "", func(*validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		return RecoveryRecordStatusPatch{State: validationv1alpha1.RecoveryRecordPending, Residuals: &empty}, nil
+	})
+}
+
+// writeLegacySuperseded is the malformed-legacy terminal write: one preserving patch with the
+// exact legacy supersede reason. persistedAt is never fabricated; arrays are never reset.
+func (r *Reconciler) writeLegacySuperseded(ctx context.Context, key client.ObjectKey, record *validationv1alpha1.RunRecoveryRecord) error {
+	source := record.Status.State
+	return r.writeRecordStatus(ctx, key, source, func(fresh *validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		if !malformedLegacyEvidence(fresh) {
+			return RecoveryRecordStatusPatch{}, errRecordStaleTransition
+		}
+		patch := RecoveryRecordStatusPatch{State: validationv1alpha1.RecoveryRecordSuperseded, SupersedeReason: validationv1alpha1.SupersedeLegacyEvidenceUnmapped}
+		if fresh.Status.Residuals == nil {
+			empty := []validationv1alpha1.RecoveryResidual{}
+			patch.Residuals = &empty
+		}
+		return patch, nil
+	})
+}
+
+// dispatchPending is the N row: COPY on E1/E2, refusal with the exact reason otherwise.
+func (r *Reconciler) dispatchPending(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun, event runEvent) (reconcile.Result, error) {
+	switch event {
+	case eventE1, eventE2:
+		return reconcile.Result{RequeueAfter: matrixProgressRequeue}, r.writeEvidenceRecorded(ctx, key, run)
+	case eventE3, eventE4:
+		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-not-manual-recovery")
+	case eventE5, eventE6:
+		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-not-deletion-pending")
+	case eventE7:
+		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-not-found")
+	case eventE8:
+		return reconcile.Result{}, r.writeRefusal(ctx, key, "run-uid-mismatch")
+	}
+	return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unreachable pending event")
+}
+
+// writeRefusal is lawful only pre-cutover: the writer rejects it whenever the fresh state is
+// outside the initial pair or persistedAt exists.
+func (r *Reconciler) writeRefusal(ctx context.Context, key client.ObjectKey, reason string) error {
+	empty := []validationv1alpha1.RecoveryResidual{}
+	return r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordPending, func(fresh *validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		if fresh.Status.PersistedAt != nil {
+			return RecoveryRecordStatusPatch{}, errRecordStaleTransition
+		}
+		return RecoveryRecordStatusPatch{State: validationv1alpha1.RecoveryRecordRefused, RefusalReason: reason, Residuals: &empty}, nil
+	})
+}
+
+// writeEvidenceRecorded is the COPY matrix action: persistedAt, residuals and operation
+// evidence in one status write. Quarantine assurance never runs before this write succeeds.
+func (r *Reconciler) writeEvidenceRecorded(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) error {
+	evidence, err := r.copyOperationEvidence(ctx, run)
+	if err != nil {
+		return err
+	}
+	persisted := r.now()
+	return r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordPending, func(fresh *validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		return RecoveryRecordStatusPatch{
+			State:             validationv1alpha1.RecoveryRecordRecorded,
+			PersistedAt:       &persisted,
+			Residuals:         &evidence.residuals,
+			OperationEvidence: &evidence.rows,
+		}, nil
+	})
+}
+
+// writeSuperseded is the SUP matrix action: terminal evidence-preserving supersede with the
+// exact closed reason. Arrays, timestamps and references are never rewritten.
+func (r *Reconciler) writeSuperseded(ctx context.Context, key client.ObjectKey, reason validationv1alpha1.RecoverySupersedeReason) error {
+	return r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordRecorded, func(*validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		return RecoveryRecordStatusPatch{State: validationv1alpha1.RecoveryRecordSuperseded, SupersedeReason: reason}, nil
+	})
+}
+
+// dispatchRecordedPreMarker is the R0 row: PREPARE on E1/E2, supersede with the exact reason
+// on every invalid or absent observation.
+func (r *Reconciler) dispatchRecordedPreMarker(ctx context.Context, key client.ObjectKey, record *validationv1alpha1.RunRecoveryRecord, run *validationv1alpha1.ValidationRun, event runEvent) (reconcile.Result, error) {
+	switch event {
+	case eventE1, eventE2:
+		return r.prepareRemoval(ctx, key, record)
+	case eventE3, eventE4:
+		return reconcile.Result{}, r.writeSuperseded(ctx, key, validationv1alpha1.SupersedeRunLeftManualRecovery)
+	case eventE5, eventE6:
+		return reconcile.Result{}, r.writeSuperseded(ctx, key, validationv1alpha1.SupersedeRunNotDeletionPending)
+	case eventE7, eventE8:
+		return reconcile.Result{}, r.writeSuperseded(ctx, key, validationv1alpha1.SupersedeRunAbsentBeforeRemoval)
+	}
+	return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unreachable pre-marker event")
+}
+
+// prepareRemoval is the ordered PREPARE protocol: revalidate, assure quarantine, persist
+// references, sweep guards, reread and revalidate, then write the removal marker in one
+// preserving patch verified before any removal write. Either validation observing E3 through
+// E8 abandons assurance and lets the R0 matrix cell for that observation decide. A final E2
+// observation writes FinalizerRemoved without a marker because no removal write is needed.
+func (r *Reconciler) prepareRemoval(ctx context.Context, key client.ObjectKey, record *validationv1alpha1.RunRecoveryRecord) (reconcile.Result, error) {
+	run := &validationv1alpha1.ValidationRun{}
+	readErr := r.reader.Get(ctx, runKeyForRecord(record), run)
+	entryEvent := classifyRunObservation(run, readErr, record.Spec.RunRef.UID)
+	if entryEvent == eventE9 {
+		return reconcile.Result{}, fmt.Errorf("revalidate run before quarantine assurance: %w", readErr)
+	}
+	if entryEvent != eventE1 && entryEvent != eventE2 {
+		return r.dispatchRecordedPreMarker(ctx, key, record, run, entryEvent)
 	}
 	quarantineNames, err := r.assureQuarantine(ctx, run)
 	if err != nil {
@@ -109,228 +223,168 @@ func (r *Reconciler) Reconcile(ctx context.Context, key client.ObjectKey) (recon
 	if err := r.sweepGuards(ctx, run); err != nil {
 		return reconcile.Result{}, err
 	}
-	removed, err := r.removeRunFinalizer(ctx, record)
+	fresh := &validationv1alpha1.ValidationRun{}
+	readErr = r.reader.Get(ctx, runKeyForRecord(record), fresh)
+	finalEvent := classifyRunObservation(fresh, readErr, record.Spec.RunRef.UID)
+	if finalEvent == eventE9 {
+		return reconcile.Result{}, fmt.Errorf("revalidate run before removal marker: %w", readErr)
+	}
+	if finalEvent != eventE1 && finalEvent != eventE2 {
+		return r.dispatchRecordedPreMarker(ctx, key, record, fresh, finalEvent)
+	}
+	if finalEvent == eventE2 {
+		return reconcile.Result{}, r.writeFinalizerRemoved(ctx, key)
+	}
+	started := r.now()
+	if err := r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordRecorded, func(freshRecord *validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		if freshRecord.Status.FinalizerRemovalStartedAt != nil {
+			return RecoveryRecordStatusPatch{}, errRecordStaleTransition
+		}
+		return RecoveryRecordStatusPatch{FinalizerRemovalStartedAt: &started}, nil
+	}); err != nil {
+		return reconcile.Result{}, err
+	}
+	return reconcile.Result{RequeueAfter: matrixProgressRequeue}, nil
+}
+
+// dispatchRecordedPostMarker is the R1 row: REMOVE on E1, terminal FinalizerRemoved on every
+// observation proving no removal work remains, supersede on invalid-with-finalizer-present.
+func (r *Reconciler) dispatchRecordedPostMarker(ctx context.Context, key client.ObjectKey, record *validationv1alpha1.RunRecoveryRecord, run *validationv1alpha1.ValidationRun, event runEvent) (reconcile.Result, error) {
+	switch event {
+	case eventE1:
+		return r.removeFinalizer(ctx, key, record)
+	case eventE2, eventE4, eventE6, eventE7, eventE8:
+		return reconcile.Result{}, r.writeFinalizerRemoved(ctx, key)
+	case eventE3:
+		return reconcile.Result{}, r.writeSuperseded(ctx, key, validationv1alpha1.SupersedeRunLeftManualRecovery)
+	case eventE5:
+		return reconcile.Result{}, r.writeSuperseded(ctx, key, validationv1alpha1.SupersedeRunNotDeletionPending)
+	}
+	return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unreachable post-marker event")
+}
+
+// removalOutcome is the typed result of the break-glass removal helper.
+type removalOutcome int
+
+const (
+	removalError removalOutcome = iota
+	removalRemoved
+	removalAlreadyAbsent
+	removalValidationLost
+)
+
+// removeFinalizer runs the post-marker removal protocol: the helper revalidates before every
+// update attempt, and validation loss performs no update.
+func (r *Reconciler) removeFinalizer(ctx context.Context, key client.ObjectKey, record *validationv1alpha1.RunRecoveryRecord) (reconcile.Result, error) {
+	outcome, event, err := r.removeRunFinalizer(ctx, record)
 	if err != nil {
 		return reconcile.Result{}, err
 	}
-	if !removed {
-		return reconcile.Result{}, nil
-	}
-	return reconcile.Result{}, r.writeFinalizerRemoved(ctx, key)
-}
-
-func (r *Reconciler) validateRun(ctx context.Context, record *validationv1alpha1.RunRecoveryRecord) (*validationv1alpha1.ValidationRun, string, error) {
-	run := &validationv1alpha1.ValidationRun{}
-	key := client.ObjectKey{Namespace: record.Spec.RunRef.Namespace, Name: record.Spec.RunRef.Name}
-	if err := r.reader.Get(ctx, key, run); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, "run-not-found", nil
+	switch outcome {
+	case removalRemoved, removalAlreadyAbsent:
+		return reconcile.Result{}, r.writeFinalizerRemoved(ctx, key)
+	case removalValidationLost:
+		fresh := &validationv1alpha1.ValidationRun{}
+		readErr := r.reader.Get(ctx, runKeyForRecord(record), fresh)
+		freshEvent := event
+		if readErr == nil || apierrors.IsNotFound(readErr) {
+			freshEvent = classifyRunObservation(fresh, readErr, record.Spec.RunRef.UID)
 		}
-		return nil, "", fmt.Errorf("read validationrun for recovery record: %w", err)
+		if freshEvent == eventE9 {
+			return reconcile.Result{}, fmt.Errorf("classify validation-lost run observation: %w", readErr)
+		}
+		return r.dispatchRecordedPostMarker(ctx, key, record, fresh, freshEvent)
 	}
-	if string(run.UID) != record.Spec.RunRef.UID {
-		return nil, "run-uid-mismatch", nil
-	}
-	if run.DeletionTimestamp == nil {
-		return nil, "run-not-deletion-pending", nil
-	}
-	if run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
-		return nil, "run-not-manual-recovery", nil
-	}
-	return run, "", nil
+	return reconcile.Result{}, fmt.Errorf("process runrecoveryrecord: unreachable removal outcome")
 }
 
-func (r *Reconciler) updateStatus(ctx context.Context, key client.ObjectKey, mutate func(*validationv1alpha1.RunRecoveryRecord)) (*validationv1alpha1.RunRecoveryRecord, error) {
-	var written *validationv1alpha1.RunRecoveryRecord
+// removeRunFinalizer is the only finalizer-write path of the break-glass machine. It rereads
+// the run before every update attempt and requires exact UID, nonnil deletionTimestamp and
+// phase ManualRecoveryRequired before it writes. It removes only the controller finalizer
+// token and rebuilds the list from a fresh read after every conflict.
+func (r *Reconciler) removeRunFinalizer(ctx context.Context, record *validationv1alpha1.RunRecoveryRecord) (removalOutcome, runEvent, error) {
+	key := runKeyForRecord(record)
+	outcome := removalValidationLost
+	var event runEvent
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		current := &validationv1alpha1.RunRecoveryRecord{}
-		if err := r.reader.Get(ctx, key, current); err != nil {
-			return fmt.Errorf("read runrecoveryrecord before status write: %w", err)
+		run := &validationv1alpha1.ValidationRun{}
+		err := r.reader.Get(ctx, key, run)
+		event = classifyRunObservation(run, err, record.Spec.RunRef.UID)
+		switch event {
+		case eventE9:
+			outcome = removalError
+			return fmt.Errorf("read validationrun before finalizer removal: %w", err)
+		case eventE1:
+			// the only writing shape
+		case eventE2, eventE4, eventE6, eventE7, eventE8:
+			outcome = removalAlreadyAbsent
+			return nil
+		default:
+			outcome = removalValidationLost
+			return nil
 		}
-		mutate(current)
-		if current.Status.Residuals == nil {
-			current.Status.Residuals = []validationv1alpha1.RecoveryResidual{}
+		index := slices.Index(run.Finalizers, validationv1alpha1.RunCleanupFinalizer)
+		if index < 0 {
+			outcome = removalAlreadyAbsent
+			return nil
 		}
-		current.Status.ObservedGeneration = current.Generation
-		if err := r.writer.Status().Update(ctx, current); err != nil {
-			return fmt.Errorf("write runrecoveryrecord status: %w", err)
+		run.Finalizers = slices.Delete(run.Finalizers, index, index+1)
+		if err := r.writer.Update(ctx, run); err != nil {
+			return fmt.Errorf("remove validationrun cleanup finalizer: %w", err)
 		}
-		written = current
+		outcome = removalRemoved
 		return nil
 	}); err != nil {
-		return nil, err
+		return removalError, event, err
 	}
-	stored := &validationv1alpha1.RunRecoveryRecord{}
-	if err := r.reader.Get(ctx, key, stored); err != nil {
-		return nil, fmt.Errorf("read back runrecoveryrecord status: %w", err)
-	}
-	if written != nil && written.ResourceVersion != "" && stored.ResourceVersion != written.ResourceVersion {
-		return nil, fmt.Errorf("verify runrecoveryrecord status persistence: resource version %q, want %q", stored.ResourceVersion, written.ResourceVersion)
-	}
-	return stored, nil
-}
-
-func (r *Reconciler) writePending(ctx context.Context, key client.ObjectKey) error {
-	stored, err := r.updateStatus(ctx, key, func(record *validationv1alpha1.RunRecoveryRecord) {
-		record.Status.State = validationv1alpha1.RecoveryRecordPending
-		record.Status.Residuals = []validationv1alpha1.RecoveryResidual{}
-	})
-	if err != nil {
-		return err
-	}
-	if stored.Status.State != validationv1alpha1.RecoveryRecordPending || stored.Status.Residuals == nil {
-		return fmt.Errorf("verify pending recoveryrecord: state %q residuals %v", stored.Status.State, stored.Status.Residuals)
-	}
-	return nil
-}
-
-func (r *Reconciler) writeRefusal(ctx context.Context, key client.ObjectKey, reason string) error {
-	stored, err := r.updateStatus(ctx, key, func(record *validationv1alpha1.RunRecoveryRecord) {
-		record.Status.State = validationv1alpha1.RecoveryRecordRefused
-		record.Status.RefusalReason = reason
-		record.Status.Residuals = []validationv1alpha1.RecoveryResidual{}
-		record.Status.PersistedAt = nil
-		record.Status.FinalizerRemovedAt = nil
-		record.Status.QuarantineRefs = nil
-	})
-	if err != nil {
-		return err
-	}
-	if stored.Status.State != validationv1alpha1.RecoveryRecordRefused || stored.Status.RefusalReason != reason {
-		return fmt.Errorf("verify recovery refusal persistence: state %q reason %q", stored.Status.State, stored.Status.RefusalReason)
-	}
-	return nil
-}
-
-func (r *Reconciler) writeRecorded(ctx context.Context, key client.ObjectKey, residuals []validationv1alpha1.RecoveryResidual) error {
-	persisted := apicommon.Timestamp(r.clock().UTC().Format(time.RFC3339))
-	stored, err := r.updateStatus(ctx, key, func(record *validationv1alpha1.RunRecoveryRecord) {
-		record.Status.State = validationv1alpha1.RecoveryRecordRecorded
-		record.Status.RefusalReason = ""
-		record.Status.Residuals = residuals
-		record.Status.PersistedAt = &persisted
-	})
-	if err != nil {
-		return err
-	}
-	if stored.Status.State != validationv1alpha1.RecoveryRecordRecorded || stored.Status.PersistedAt == nil || len(stored.Status.Residuals) != len(residuals) {
-		return fmt.Errorf("verify recovery residual persistence: state %q residual count %d", stored.Status.State, len(stored.Status.Residuals))
-	}
-	return nil
-}
-
-func (r *Reconciler) writeQuarantineRefs(ctx context.Context, key client.ObjectKey, names []string) error {
-	stored, err := r.updateStatus(ctx, key, func(record *validationv1alpha1.RunRecoveryRecord) {
-		record.Status.QuarantineRefs = append([]string{}, names...)
-	})
-	if err != nil {
-		return err
-	}
-	if !slices.Equal(stored.Status.QuarantineRefs, names) {
-		return fmt.Errorf("verify recovery quarantine reference persistence: %+v", stored.Status.QuarantineRefs)
-	}
-	return nil
+	return outcome, event, nil
 }
 
 func (r *Reconciler) writeFinalizerRemoved(ctx context.Context, key client.ObjectKey) error {
-	removedAt := apicommon.Timestamp(r.clock().UTC().Format(time.RFC3339))
-	stored, err := r.updateStatus(ctx, key, func(record *validationv1alpha1.RunRecoveryRecord) {
-		record.Status.State = validationv1alpha1.RecoveryRecordFinalizerRemoved
-		record.Status.FinalizerRemovedAt = &removedAt
+	removed := r.now()
+	return r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordRecorded, func(*validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		return RecoveryRecordStatusPatch{State: validationv1alpha1.RecoveryRecordFinalizerRemoved, FinalizerRemovedAt: &removed}, nil
 	})
-	if apierrors.IsNotFound(err) {
-		return nil
+}
+
+func (r *Reconciler) writeQuarantineRefs(ctx context.Context, key client.ObjectKey, names []string) error {
+	refs := append([]string{}, names...)
+	return r.writeRecordStatus(ctx, key, validationv1alpha1.RecoveryRecordRecorded, func(*validationv1alpha1.RunRecoveryRecord) (RecoveryRecordStatusPatch, error) {
+		return RecoveryRecordStatusPatch{QuarantineRefs: &refs}, nil
+	})
+}
+
+// bindRecoveryPlan reconstructs the positional plan from operator-configured identity.
+// Recovery performs no live target or environment validation.
+func (r *Reconciler) bindRecoveryPlan(run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe) ([]runplan.BoundInvocation, error) {
+	catalog := r.catalog
+	if catalog == nil {
+		var err error
+		catalog, err = operations.LoadEmbedded()
+		if err != nil {
+			return nil, fmt.Errorf("load embedded operation registry: %w", err)
+		}
 	}
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
-		return err
+		return nil, fmt.Errorf("reconstruct recovery recipe digest: %w", err)
 	}
-	if stored.Status.State != validationv1alpha1.RecoveryRecordFinalizerRemoved || stored.Status.FinalizerRemovedAt == nil {
-		return fmt.Errorf("verify recovery finalizer removal persistence: state %q", stored.Status.State)
+	if digest != run.Spec.RecipeDigest {
+		return nil, fmt.Errorf("recovery recipe digest mismatch")
 	}
-	return nil
-}
-
-func (r *Reconciler) copyResiduals(ctx context.Context, run *validationv1alpha1.ValidationRun) ([]validationv1alpha1.RecoveryResidual, error) {
-	recipe := &validationv1alpha1.ValidationRecipe{}
-	if err := r.reader.Get(ctx, client.ObjectKey{Name: run.Spec.RecipeRef}, recipe); err != nil {
-		return nil, fmt.Errorf("read recovery recipe: %w", err)
+	sequence, err := operations.ValidateRecipeOperations(recipe.Spec, catalog)
+	if err != nil {
+		return nil, fmt.Errorf("validate recovery recipe: %w", err)
 	}
-	residuals := []validationv1alpha1.RecoveryResidual{}
-	seen := map[string]bool{}
-	for _, receipt := range run.Status.Receipts {
-		if receipt.State == validationv1alpha1.ReceiptStateCleanupVerified {
-			continue
-		}
-		residual, err := r.residualForReceipt(ctx, run, recipe, receipt)
-		if err != nil {
-			return nil, err
-		}
-		if seen[residual.ObjectKey] {
-			continue
-		}
-		seen[residual.ObjectKey] = true
-		residuals = append(residuals, residual)
+	identities := make([]operations.NamespaceIdentity, 0, len(r.config.ManagedNamespaces))
+	for _, namespace := range r.config.ManagedNamespaces {
+		identities = append(identities, operations.NamespaceIdentity{Name: namespace.Name, UID: namespace.UID})
 	}
-	slices.SortFunc(residuals, func(a, b validationv1alpha1.RecoveryResidual) int {
-		return strings.Compare(a.ObjectKey, b.ObjectKey)
-	})
-	return residuals, nil
-}
-
-func (r *Reconciler) residualForReceipt(ctx context.Context, run *validationv1alpha1.ValidationRun, recipe *validationv1alpha1.ValidationRecipe, receipt validationv1alpha1.OperationReceipt) (validationv1alpha1.RecoveryResidual, error) {
-	for _, planned := range recipe.Spec.Operations {
-		if runreconcile.OperationContentDigest(planned.Type, planned.Parameters, run.Spec.Target) != receipt.Digest {
-			continue
-		}
-		executor, err := r.registry.Resolve(planned.Type)
-		if err != nil {
-			return validationv1alpha1.RecoveryResidual{}, fmt.Errorf("resolve recovery operation executor: %w", err)
-		}
-		input, err := r.operationInput(run, planned, receipt)
-		if err != nil {
-			return validationv1alpha1.RecoveryResidual{}, err
-		}
-		prepared, err := executor.Prepare(ctx, input)
-		if err != nil {
-			return validationv1alpha1.RecoveryResidual{}, fmt.Errorf("reconstruct residual object identity: %w", err)
-		}
-		if prepared.Object == nil {
-			return validationv1alpha1.RecoveryResidual{}, fmt.Errorf("reconstruct residual object identity: executor returned no object")
-		}
-		gvk := prepared.Object.GetObjectKind().GroupVersionKind()
-		if gvk.Empty() {
-			return validationv1alpha1.RecoveryResidual{}, fmt.Errorf("reconstruct residual object identity: executor object type metadata is empty")
-		}
-		objectKey := fmt.Sprintf("%s/%s/%s/%s", gvk.GroupVersion().String(), gvk.Kind, prepared.Object.GetNamespace(), prepared.Object.GetName())
-		residual := validationv1alpha1.RecoveryResidual{
-			ObjectKey:  objectKey,
-			APIVersion: gvk.GroupVersion().String(),
-			Kind:       gvk.Kind,
-			Namespace:  prepared.Object.GetNamespace(),
-			Name:       prepared.Object.GetName(),
-			Note:       fmt.Sprintf("operation %s receipt state %s", receipt.OperationID, receipt.State),
-		}
-		if len(receipt.TargetUID) == 36 {
-			residual.UID = receipt.TargetUID
-		}
-		return residual, nil
+	bound, err := runplan.Bind(runplan.BindingInput{Sequence: sequence, Target: run.Spec.Target, Namespaces: identities})
+	if err != nil {
+		return nil, fmt.Errorf("bind recovery plan: %w", err)
 	}
-	return validationv1alpha1.RecoveryResidual{}, fmt.Errorf("reconstruct residual object identity: no recipe operation matches receipt digest")
-}
-
-func (r *Reconciler) operationInput(run *validationv1alpha1.ValidationRun, planned validationv1alpha1.RecipeOperation, receipt validationv1alpha1.OperationReceipt) (runexec.OperationInput, error) {
-	input := runexec.OperationInput{RunUID: string(run.UID), OperationID: receipt.OperationID, Type: planned.Type, Parameters: planned.Parameters}
-	for _, namespace := range run.Spec.Target.Namespaces {
-		identity, err := namespaceIdentity(r.config.ManagedNamespaces, namespace.Name)
-		if err != nil {
-			return runexec.OperationInput{}, err
-		}
-		input.Namespaces = append(input.Namespaces, runexec.NamespacePrecondition{Name: namespace.Name, UID: identity.UID})
-		for _, workload := range namespace.Workloads {
-			input.Targets = append(input.Targets, runexec.TargetPrecondition{Namespace: namespace.Name, Kind: workload.Kind, Name: workload.Name, UID: workload.UID})
-		}
-	}
-	return input, nil
+	return bound, nil
 }
 
 func namespaceIdentity(managed []operatorconfig.NamespaceIdentity, name string) (operatorconfig.NamespaceIdentity, error) {
@@ -342,32 +396,18 @@ func namespaceIdentity(managed []operatorconfig.NamespaceIdentity, name string) 
 	return operatorconfig.NamespaceIdentity{}, fmt.Errorf("managed namespace identity %q missing", name)
 }
 
-func recoveryFailureClass(status *validationv1alpha1.ValidationRunStatus) validationv1alpha1.QuarantineFailureClass {
-	reasonText := ""
-	for _, condition := range status.Conditions {
-		if condition.Type == "CleanupVerified" {
-			reasonText = condition.Reason
-			break
-		}
+// quarantineFailureEvidence reads the machine-owned cleanup failure fact, exactly as the
+// manual-recovery track does. Condition display text is never evidence.
+func quarantineFailureEvidence(status *validationv1alpha1.ValidationRunStatus) (validationv1alpha1.QuarantineFailureClass, string) {
+	if status.CleanupFailure == nil {
+		return validationv1alpha1.QuarantineFailureVerificationIncomplete, "verification-incomplete/legacy-evidence-unmapped"
 	}
-	if reasonText == "" {
-		return validationv1alpha1.QuarantineFailureVerificationIncomplete
-	}
-	reason := strings.ToLower(reasonText)
-	switch {
-	case strings.Contains(reason, "foreign"), strings.Contains(reason, "replacement"):
-		return validationv1alpha1.QuarantineFailureForeignReplacement
-	case strings.Contains(reason, "precondition"), strings.Contains(reason, "pinned"), strings.Contains(reason, "drift"):
-		return validationv1alpha1.QuarantineFailurePreconditionMismatch
-	case strings.Contains(reason, "undetermined"), strings.Contains(reason, "unproven"), strings.Contains(reason, "observation"):
-		return validationv1alpha1.QuarantineFailureObservationUndetermined
-	default:
-		return validationv1alpha1.QuarantineFailureVerificationIncomplete
-	}
+	return status.CleanupFailure.Class, string(status.CleanupFailure.Class) + "/" + string(status.CleanupFailure.Reason)
 }
 
 func (r *Reconciler) assureQuarantine(ctx context.Context, run *validationv1alpha1.ValidationRun) ([]string, error) {
-	objects, err := runcontrol.QuarantineObjects(run, r.config.ManagedNamespaces, recoveryFailureClass(&run.Status), "break-glass quarantine assurance")
+	class, reason := quarantineFailureEvidence(&run.Status)
+	objects, err := runcontrol.QuarantineObjects(run, r.config.ManagedNamespaces, class, reason)
 	if err != nil {
 		return nil, fmt.Errorf("build recovery quarantine set: %w", err)
 	}
@@ -393,36 +433,4 @@ func (r *Reconciler) sweepGuards(ctx context.Context, run *validationv1alpha1.Va
 		return err
 	}
 	return nil
-}
-
-func (r *Reconciler) removeRunFinalizer(ctx context.Context, record *validationv1alpha1.RunRecoveryRecord) (bool, error) {
-	key := client.ObjectKey{Namespace: record.Spec.RunRef.Namespace, Name: record.Spec.RunRef.Name}
-	removed := false
-	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		run := &validationv1alpha1.ValidationRun{}
-		if err := r.reader.Get(ctx, key, run); err != nil {
-			if apierrors.IsNotFound(err) {
-				removed = true
-				return nil
-			}
-			return fmt.Errorf("read validationrun before finalizer removal: %w", err)
-		}
-		if string(run.UID) != record.Spec.RunRef.UID || run.DeletionTimestamp == nil || run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
-			return nil
-		}
-		index := slices.Index(run.Finalizers, validationv1alpha1.RunCleanupFinalizer)
-		if index < 0 {
-			removed = true
-			return nil
-		}
-		run.Finalizers = slices.Delete(run.Finalizers, index, index+1)
-		if err := r.writer.Update(ctx, run); err != nil {
-			return fmt.Errorf("remove validationrun cleanup finalizer: %w", err)
-		}
-		removed = true
-		return nil
-	}); err != nil {
-		return false, err
-	}
-	return removed, nil
 }

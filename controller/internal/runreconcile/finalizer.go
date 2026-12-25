@@ -56,7 +56,7 @@ func (r *Reconciler) ensureCleanupFinalizer(ctx context.Context, key client.Obje
 		}
 		lastConflict = err
 	}
-	return fmt.Errorf("add validationrun cleanup finalizer: %w: %v", errFinalizerConflictExhausted, lastConflict)
+	return fmt.Errorf("add validationrun cleanup finalizer: %w: %w", errFinalizerConflictExhausted, lastConflict)
 }
 
 // removeCleanupFinalizer removes only the controller's own finalizer with fresh-read conflict retry.
@@ -83,11 +83,11 @@ func (r *Reconciler) removeCleanupFinalizer(ctx context.Context, key client.Obje
 		}
 		lastConflict = err
 	}
-	return fmt.Errorf("remove validationrun cleanup finalizer: %w: %v", errFinalizerConflictExhausted, lastConflict)
+	return fmt.Errorf("remove validationrun cleanup finalizer: %w: %w", errFinalizerConflictExhausted, lastConflict)
 }
 
 func (r *Reconciler) completeDeletion(ctx context.Context, key client.ObjectKey, run *validationv1alpha1.ValidationRun) (reconcileResult, error) {
-	if err := r.quarantine.LiftOwned(ctx, run, r.config.ManagedNamespaces); err != nil {
+	if err := r.liftOwnedQuarantine(ctx, run); err != nil {
 		return reconcileResult{}, err
 	}
 	if err := r.releaseGuardInfrastructure(ctx, run); err != nil {
@@ -97,6 +97,15 @@ func (r *Reconciler) completeDeletion(ctx context.Context, key client.ObjectKey,
 		return reconcileResult{}, err
 	}
 	return reconcileResult{}, nil
+}
+
+// liftOwnedQuarantine skips runs that never executed: they own no quarantine, and the lift
+// shape cannot be built for an unmanaged namespace.
+func (r *Reconciler) liftOwnedQuarantine(ctx context.Context, run *validationv1alpha1.ValidationRun) error {
+	if neverExecuted(&run.Status) {
+		return nil
+	}
+	return r.quarantine.LiftOwned(ctx, run, r.config.ManagedNamespaces)
 }
 
 // releaseGuardInfrastructure is the cleanup-proven lock and semaphore release point.

@@ -22,16 +22,16 @@ const (
 	runnerBound   = "kimera-runner-boundary-probe"
 	runnerMeasure = "kimera-runner-measurement"
 
-	runLabel       = "kimera.dev/run-id"
-	opLabel        = "kimera.dev/operation-id"
-	runLabelV      = "run-fixture-1"
-	opLabelV       = "op-fixture-1"
-	policyVAP      = "kimera-runner-admission.validation.kimera.dev"
-	policyDelete   = "kimera-run-deletion.validation.kimera.dev"
-	digestA        = "sha256:" + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	imageGood      = "registry.example.com/kimera/probe@" + digestA
-	jsonStrict     = "application/json"
-	controllerUser = "system:serviceaccount:" + operatorNamespace + ":" + controllerSA
+	runLabel        = "kimera.dev/run-id"
+	opLabel         = "kimera.dev/operation-id"
+	runLabelV       = "run-fixture-1"
+	opLabelV        = "op-fixture-1"
+	policyVAP       = "kimera-runner-admission.validation.kimera.dev"
+	deletePolicyVAP = "kimera-run-deletion.validation.kimera.dev"
+	digestA         = "sha256:" + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	imageGood       = "registry.example.com/kimera/probe@" + digestA
+	jsonStrict      = "application/json"
+	controllerUser  = "system:serviceaccount:" + operatorNamespace + ":" + controllerSA
 	// tenantWriterUser is the non-controller oracle of the B12 authorship evidence: an
 	// identity holding Pod/Job write permission in the managed namespace, exactly the
 	// adoption-forgery actor of review finding F-B. The cert user needs no ServiceAccount
@@ -129,10 +129,13 @@ func validNonceBody(name string) obj {
 }
 
 func validSSARBody() obj {
+	// The granted operation under the reduced matrix: pods create in the managed
+	// namespace is the single workload write the controller retains for dry-run
+	// admission measurement.
 	return obj{
 		"apiVersion": "authorization.k8s.io/v1", "kind": "SelfSubjectAccessReview",
 		"metadata": obj{"name": ""},
-		"spec":     obj{"resourceAttributes": obj{"verb": "get", "group": "", "resource": "pods", "namespace": managedNamespace}},
+		"spec":     obj{"resourceAttributes": obj{"verb": "create", "group": "", "resource": "pods", "namespace": managedNamespace}},
 	}
 }
 

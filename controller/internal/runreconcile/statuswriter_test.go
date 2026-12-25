@@ -84,12 +84,16 @@ func TestStatusWriterConflictRetryUsesFreshReads(t *testing.T) {
 	conflicts := 1
 	updates := 0
 	intercepted := interceptor.NewClient(base, interceptor.Funcs{
-		SubResourceUpdate: func(ctx context.Context, c client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+		SubResourcePatch: func(ctx context.Context, c client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 			updates++
 			if conflicts > 0 {
 				conflicts--
 				return apierrors.NewConflict(schema.GroupResource{Group: "validation.kimera.dev", Resource: "validationruns"}, obj.GetName(), errors.New("injected conflict"))
 			}
+			return c.Status().Patch(ctx, obj, patch, opts...)
+		},
+		SubResourceUpdate: func(ctx context.Context, c client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+			t.Error("full-object status update is forbidden in the presence-aware writer")
 			return c.Status().Update(ctx, obj, opts...)
 		},
 	})
@@ -107,7 +111,7 @@ func TestStatusWriterConflictRetryUsesFreshReads(t *testing.T) {
 		t.Fatalf("conflict update did not converge: %v", err)
 	}
 	if updates != 2 {
-		t.Fatalf("got %d update calls, want 2", updates)
+		t.Fatalf("got %d patch calls, want 2", updates)
 	}
 	stored := &validationv1alpha1.ValidationRun{}
 	if err := base.Get(context.Background(), key, stored); err != nil {
@@ -197,7 +201,7 @@ func TestStatusWriterForbiddenUpdateCarriesOperationContext(t *testing.T) {
 	scheme := testScheme(t)
 	run := testRun("run-status-forbidden")
 	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(run).WithStatusSubresource(&validationv1alpha1.ValidationRun{}).Build()
-	forbidden := interceptor.NewClient(base, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+	forbidden := interceptor.NewClient(base, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 		return apierrors.NewForbidden(schema.GroupResource{Group: validationv1alpha1.Group, Resource: "validationruns/status"}, obj.GetName(), errors.New("denied"))
 	}})
 	writer := NewStatusWriter(base, forbidden, StatusWriterOptions{MaxBytes: 4096, MaxConflicts: 1})
@@ -211,7 +215,7 @@ func TestStatusWriterForbiddenUpdateCarriesOperationContext(t *testing.T) {
 	if !ok {
 		t.Fatalf("status update error lacks caller operation context: %v", err)
 	}
-	if operation.Verb != "update" || operation.Group != validationv1alpha1.Group || operation.Resource != "validationruns/status" || operation.Namespace != run.Namespace || operation.Name != run.Name {
+	if operation.Verb != "patch" || operation.Group != validationv1alpha1.Group || operation.Resource != "validationruns/status" || operation.Namespace != run.Namespace || operation.Name != run.Name {
 		t.Fatalf("wrong status operation context: %+v", operation)
 	}
 	decision, blocked := permissionDecision(err)
@@ -272,6 +276,34 @@ func TestStatusPatchAcceptsVocabularyOutcomeOnCompleted(t *testing.T) {
 	}
 }
 
+func TestStatusPatchManualRecoveryEntryReplacesFixedOutcome(t *testing.T) {
+	// The append-once exception: entering ManualRecoveryRequired corrects an already-fixed
+	// outcome to CleanupFailed because the fixed outcome asserted a cleanliness proof that
+	// the manual-recovery evidence contradicts.
+	run := testRun("run")
+	run.Status.Phase = validationv1alpha1.PhaseCleanupVerified
+	run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeFailed
+	run.Status.TerminalCause = validationv1alpha1.TerminalCauseValidationFailure
+	cleanupFailed := validationv1alpha1.OutcomeCleanupFailed
+	patch := RunStatusPatch{
+		Phase:                  validationv1alpha1.PhaseManualRecoveryRequired,
+		FixedCompletionOutcome: &cleanupFailed,
+		CleanupFailure:         cleanupFailureFactFor(validationv1alpha1.CleanupFailurePostCleanupProofUnproven),
+	}
+	if err := applyStatusPatch(run, patch); err != nil {
+		t.Fatalf("manual recovery entry rejected: %v", err)
+	}
+	if run.Status.FixedCompletionOutcome != validationv1alpha1.OutcomeCleanupFailed {
+		t.Fatalf("fixed outcome after manual recovery entry %q, want CleanupFailed", run.Status.FixedCompletionOutcome)
+	}
+	if run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
+		t.Fatalf("phase after manual recovery entry %q", run.Status.Phase)
+	}
+	if run.Status.TerminalCause != validationv1alpha1.TerminalCauseValidationFailure {
+		t.Fatalf("terminal cause rewritten to %q", run.Status.TerminalCause)
+	}
+}
+
 func TestUpsertReceiptRejectsUnknownStateOnEntry(t *testing.T) {
 	status := &validationv1alpha1.ValidationRunStatus{}
 	incoming := validationv1alpha1.OperationReceipt{OperationID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", RunID: approvalTestRunUID, State: validationv1alpha1.ReceiptState("executing"), Digest: "digest"}
@@ -305,5 +337,33 @@ func TestStatusPatchPermitsLegalReceiptAdvancement(t *testing.T) {
 				t.Fatalf("legal advancement %s to %s rejected: %v", tc.existing, tc.incoming, err)
 			}
 		})
+	}
+}
+
+func TestStatusWriterConflictExhaustionPreservesCause(t *testing.T) {
+	scheme := testScheme(t)
+	run := testRun("run")
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(run).WithStatusSubresource(&validationv1alpha1.ValidationRun{}).Build()
+	intercepted := interceptor.NewClient(base, interceptor.Funcs{
+		SubResourcePatch: func(ctx context.Context, c client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+			return apierrors.NewConflict(schema.GroupResource{Group: "validation.kimera.dev", Resource: "validationruns"}, obj.GetName(), errors.New("injected conflict"))
+		},
+	})
+	writer := NewStatusWriter(intercepted, intercepted, StatusWriterOptions{MaxBytes: 4096, MaxConflicts: 3})
+	err := writer.ApplyPatch(context.Background(), client.ObjectKeyFromObject(run), func(current *validationv1alpha1.ValidationRun) (RunStatusPatch, error) {
+		return RunStatusPatch{Phase: validationv1alpha1.PhasePreparing}, nil
+	})
+	if err == nil {
+		t.Fatal("perpetual conflict did not exhaust the retry budget")
+	}
+	if !errors.Is(err, ErrStatusConflictExhausted) {
+		t.Fatalf("exhaustion error does not wrap the sentinel: %v", err)
+	}
+	var statusErr *apierrors.StatusError
+	if !errors.As(err, &statusErr) {
+		t.Fatalf("exhaustion error drops the underlying conflict cause: %v", err)
+	}
+	if !apierrors.IsConflict(statusErr) {
+		t.Fatalf("preserved cause is not the conflict: %v", statusErr)
 	}
 }

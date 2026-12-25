@@ -156,18 +156,26 @@ func receiptStateRegression(existing, incoming validationv1alpha1.ReceiptState) 
 }
 
 // RunStatusPatch is the typed, validated unit of ValidationRun status change: phase, outcome,
-// conditions and receipts in one value. Arbitrary mutation callbacks do not exist below this
-// seam; every status write is a patch the writer validates before application.
+// conditions, receipts and machine-owned terminal facts in one value. Arbitrary mutation
+// callbacks do not exist below this seam; every status write is a patch the writer validates
+// before application. Empty terminal-fact fields mean no write.
 type RunStatusPatch struct {
-	Phase      validationv1alpha1.RunPhase
-	Outcome    validationv1alpha1.RunOutcome
-	Conditions []apicommon.Condition
-	Receipts   []validationv1alpha1.OperationReceipt
+	Phase                  validationv1alpha1.RunPhase
+	Outcome                validationv1alpha1.RunOutcome
+	Conditions             []apicommon.Condition
+	Receipts               []validationv1alpha1.OperationReceipt
+	TerminalCause          *validationv1alpha1.TerminalCause
+	FixedCompletionOutcome *validationv1alpha1.RunOutcome
+	CleanupFailure         *validationv1alpha1.CleanupFailureFact
 }
 
 // ApplyPatch derives the patch from the fresh object, validates it, and writes the status.
-// Conflict retry re-derives the patch from the newly read object, so a stale resourceVersion
-// never applies a decision computed from facts that have since changed.
+// Persistence is a presence-aware merge patch: the before snapshot is the untouched deep copy
+// of the fresh object, so a schema-declared field unknown to the typed writer is absent from
+// both serializations, never appears in the patch and is preserved by the API server. Conflict
+// retry re-derives the patch from the newly read object, so a stale resourceVersion never
+// applies a decision computed from facts that have since changed. A full-object status Update
+// is forbidden here: it would replace the whole status stanza with the lossy typed shape.
 func (w *StatusWriter) ApplyPatch(ctx context.Context, key client.ObjectKey, derive func(fresh *validationv1alpha1.ValidationRun) (RunStatusPatch, error)) error {
 	var lastConflict error
 	for range w.maxConflicts {
@@ -179,6 +187,7 @@ func (w *StatusWriter) ApplyPatch(ctx context.Context, key client.ObjectKey, der
 		if err != nil {
 			return err
 		}
+		before := current.DeepCopy()
 		if err := applyStatusPatch(current, patch); err != nil {
 			return err
 		}
@@ -189,7 +198,7 @@ func (w *StatusWriter) ApplyPatch(ctx context.Context, key client.ObjectKey, der
 		if len(serialized) > w.maxBytes {
 			return fmt.Errorf("write validationrun status: %w", ErrStatusTooLarge)
 		}
-		err = w.writer.Status().Update(ctx, current)
+		err = w.writer.Status().Patch(ctx, current, client.MergeFromWithOptions(before, client.MergeFromWithOptimisticLock{}))
 		if err == nil {
 			return nil
 		}
@@ -198,7 +207,7 @@ func (w *StatusWriter) ApplyPatch(ctx context.Context, key client.ObjectKey, der
 		}
 		lastConflict = err
 	}
-	return fmt.Errorf("write validationrun status: %w: %v", ErrStatusConflictExhausted, lastConflict)
+	return fmt.Errorf("write validationrun status: %w: %w", ErrStatusConflictExhausted, lastConflict)
 }
 
 // applyStatusPatch validates phase legality, outcome discipline, receipt monotonicity and
@@ -220,6 +229,13 @@ func applyStatusPatch(run *validationv1alpha1.ValidationRun, patch RunStatusPatc
 	if patch.Phase == validationv1alpha1.PhaseCompleted && patch.Outcome == "" {
 		return fmt.Errorf("status patch: Completed transition without outcome evidence")
 	}
+	if err := validateTerminalFacts(run, patch); err != nil {
+		return err
+	}
+	// Terminal facts apply before the phase write: the ManualRecoveryRequired outcome
+	// replacement keys on the pre-write phase, so applying after the write would make the
+	// replacement branch unreachable.
+	applyTerminalFacts(run, patch)
 	if patch.Phase != "" {
 		run.Status.Phase = patch.Phase
 		if patch.Phase == validationv1alpha1.PhaseCompleted {
@@ -238,6 +254,66 @@ func applyStatusPatch(run *validationv1alpha1.ValidationRun, patch RunStatusPatc
 	}
 	run.Status.ObservedGeneration = run.Generation
 	return nil
+}
+
+// validateTerminalFacts enforces the machine-owned terminal-fact invariants: closed
+// vocabularies, class consistency, write-once behavior with the single ManualRecoveryRequired
+// outcome replacement, and the mandatory cleanup fact on every new ManualRecoveryRequired
+// transition.
+func validateTerminalFacts(run *validationv1alpha1.ValidationRun, patch RunStatusPatch) error {
+	if patch.TerminalCause != nil {
+		if !knownTerminalCause(*patch.TerminalCause) {
+			return fmt.Errorf("status patch: terminal cause %q is outside the closed vocabulary", *patch.TerminalCause)
+		}
+		if run.Status.TerminalCause != "" && run.Status.TerminalCause != *patch.TerminalCause {
+			return fmt.Errorf("status patch: terminal cause is write-once")
+		}
+	}
+	if patch.FixedCompletionOutcome != nil {
+		if !knownOutcome(*patch.FixedCompletionOutcome) {
+			return fmt.Errorf("status patch: fixed completion outcome %q is outside the outcome vocabulary", *patch.FixedCompletionOutcome)
+		}
+		existing := run.Status.FixedCompletionOutcome
+		if existing != "" && existing != *patch.FixedCompletionOutcome {
+			permittedReplacement := *patch.FixedCompletionOutcome == validationv1alpha1.OutcomeCleanupFailed &&
+				patch.Phase == validationv1alpha1.PhaseManualRecoveryRequired &&
+				run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired
+			if !permittedReplacement {
+				return fmt.Errorf("status patch: fixed completion outcome is write-once")
+			}
+		}
+	}
+	if patch.CleanupFailure != nil {
+		if !knownCleanupFailure(patch.CleanupFailure) {
+			return fmt.Errorf("status patch: cleanup failure class %q inconsistent with reason %q", patch.CleanupFailure.Class, patch.CleanupFailure.Reason)
+		}
+		if run.Status.CleanupFailure != nil && *run.Status.CleanupFailure != *patch.CleanupFailure {
+			return fmt.Errorf("status patch: cleanup failure is write-once")
+		}
+	}
+	enteringManualRecovery := patch.Phase == validationv1alpha1.PhaseManualRecoveryRequired &&
+		run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired
+	if enteringManualRecovery && run.Status.CleanupFailure == nil && patch.CleanupFailure == nil {
+		return fmt.Errorf("status patch: new ManualRecoveryRequired transition without the machine-owned cleanup fact")
+	}
+	return nil
+}
+
+func applyTerminalFacts(run *validationv1alpha1.ValidationRun, patch RunStatusPatch) {
+	if patch.TerminalCause != nil && run.Status.TerminalCause == "" {
+		run.Status.TerminalCause = *patch.TerminalCause
+	}
+	if patch.FixedCompletionOutcome != nil {
+		enteringManualRecovery := patch.Phase == validationv1alpha1.PhaseManualRecoveryRequired &&
+			run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired
+		if run.Status.FixedCompletionOutcome == "" || (enteringManualRecovery && *patch.FixedCompletionOutcome == validationv1alpha1.OutcomeCleanupFailed) {
+			run.Status.FixedCompletionOutcome = *patch.FixedCompletionOutcome
+		}
+	}
+	if patch.CleanupFailure != nil && run.Status.CleanupFailure == nil {
+		fact := *patch.CleanupFailure
+		run.Status.CleanupFailure = &fact
+	}
 }
 
 // upsertCondition replaces the condition keyed by type, preserving the transition time when

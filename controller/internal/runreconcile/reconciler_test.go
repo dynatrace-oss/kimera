@@ -28,6 +28,8 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/approval/approvaltest"
 	"github.com/dynatrace-oss/kimera/controller/internal/kubeerr"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+	"github.com/dynatrace-oss/kimera/controller/operations"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
 
@@ -107,6 +109,7 @@ type reconcileHarness struct {
 	recipe      *validationv1alpha1.ValidationRecipe
 	key         client.ObjectKey
 	approvalKey ed25519.PrivateKey
+	catalog     *operations.Document
 }
 
 func newReconcileHarness(t *testing.T, phase validationv1alpha1.RunPhase, operationTypes ...string) *reconcileHarness {
@@ -128,8 +131,12 @@ func newReconcileHarness(t *testing.T, phase validationv1alpha1.RunPhase, operat
 	for _, operationType := range operationTypes {
 		recipe.Spec.Operations = append(recipe.Spec.Operations, validationv1alpha1.RecipeOperation{Type: operationType})
 	}
-	recipe.Spec.Budgets = &validationv1alpha1.RecipeBudgets{Operations: 8, Mutations: 8, WallClockSeconds: 3600, Concurrency: 1}
-	digest, err := RecipeDocumentDigest(recipe.Spec)
+	budgetOperations := int32(8)
+	if int32(len(recipe.Spec.Operations)) > budgetOperations {
+		budgetOperations = int32(len(recipe.Spec.Operations))
+	}
+	recipe.Spec.Budgets = &validationv1alpha1.RecipeBudgets{Operations: budgetOperations, Mutations: 8, WallClockSeconds: 3600, Concurrency: 1}
+	digest, err := runplan.RecipeDocumentDigest(recipe.Spec)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,6 +147,9 @@ func newReconcileHarness(t *testing.T, phase validationv1alpha1.RunPhase, operat
 	run.Spec.Deadline = "2026-12-23T13:00:00Z"
 	run.Status.Phase = phase
 	run.Status.ObservedGeneration = run.Generation
+	if phase == validationv1alpha1.PhaseCleanupVerified {
+		run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeSucceeded
+	}
 	objects := []client.Object{
 		run,
 		recipe,
@@ -167,28 +177,28 @@ func newReconcileHarness(t *testing.T, phase validationv1alpha1.RunPhase, operat
 	config.CleanupRetryWindow = 50 * time.Millisecond
 	config.ApprovalAwaitTimeout = 15 * time.Minute
 	reconciler := NewReconciler(ReconcilerDependencies{
-		Reader: c, Writer: c, Config: config, Registry: registry, Preflight: allowAllPreflight{}, Verifier: verifier,
+		Reader: c, Writer: c, Config: config, Registry: registry, Catalog: fixtureCatalog(t, operationTypes...), Preflight: allowAllPreflight{}, Verifier: verifier,
 		Clock: func() time.Time { return approvalTestNow },
 		NewOperationID: sequenceUUIDs(
 			"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
 			"dddddddd-dddd-4ddd-8ddd-dddddddddddd",
 		),
 	})
-	return &reconcileHarness{client: c, reconciler: reconciler, executor: executor, run: run, recipe: recipe, key: client.ObjectKeyFromObject(run), approvalKey: key}
+	return &reconcileHarness{client: c, reconciler: reconciler, executor: executor, run: run, recipe: recipe, key: client.ObjectKeyFromObject(run), approvalKey: key, catalog: fixtureCatalog(t, operationTypes...)}
 }
 
-func sequenceUUIDs(values ...string) func() string {
+func sequenceUUIDs(values ...string) func() (string, error) {
 	var mu sync.Mutex
 	index := 0
-	return func() string {
+	return func() (string, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		if index >= len(values) {
-			panic("operation UUID sequence exhausted")
+			return "", errors.New("operation UUID sequence exhausted")
 		}
 		value := values[index]
 		index++
-		return value
+		return value, nil
 	}
 }
 
@@ -203,9 +213,9 @@ func storedRun(t *testing.T, h *reconcileHarness) *validationv1alpha1.Validation
 
 func operationDigestFor(t *testing.T, h *reconcileHarness, operationType string) string {
 	t.Helper()
-	for _, operation := range h.recipe.Spec.Operations {
-		if operation.Type == operationType {
-			return operationContentDigest(operation.Type, operation.Parameters, h.run.Spec.Target)
+	for _, invocation := range bindFixturePlan(t, h.catalog, h.reconciler.config, h.run, h.recipe) {
+		if invocation.OperationType == operationType {
+			return invocation.PlanStepDigest
 		}
 	}
 	t.Fatalf("operation type %s missing", operationType)
@@ -346,7 +356,11 @@ func TestReconcilerDuplicateReconcileCreatesOneIntentAndExecutesOnce(t *testing.
 	}
 }
 
-func TestReconcilerCrashAfterIntentRetriesCreateWhenAbsent(t *testing.T) {
+func TestReconcilerCrashAfterIntentNeverReexecutes(t *testing.T) {
+	// Output-channel contract: a crash after the intent write leaves a persisted intent, and
+	// re-execution of a persisted intent is forbidden in every case. Bare absence evidence is
+	// a seam violation failing closed; the realistic adapter evidence is the unjournaled
+	// carrier pinned in unjournaled_test.go.
 	h := newReconcileHarness(t, validationv1alpha1.PhaseExecuting, "op_a")
 	seedReceipt(h, reconcilerOpUID1, operationDigestFor(t, h, "op_a"), validationv1alpha1.ReceiptStateIntentRecorded, "")
 	if err := h.client.Status().Update(context.Background(), h.run); err != nil {
@@ -357,12 +371,13 @@ func TestReconcilerCrashAfterIntentRetriesCreateWhenAbsent(t *testing.T) {
 	}
 	reconcileOnce(t, h)
 	_, _, executes, _ := h.executor.counts()
-	if executes != 1 {
-		t.Fatalf("executor calls %d, want exactly one retry", executes)
+	if executes != 0 {
+		t.Fatalf("persisted intent re-executed %d times", executes)
 	}
-	receipt, found := receiptByOperationID(&storedRun(t, h).Status, reconcilerOpUID1)
-	if !found || receipt.State != validationv1alpha1.ReceiptStateApplied {
-		t.Fatalf("receipt after retry: %+v", receipt)
+	run := storedRun(t, h)
+	condition, ok := getCondition(&run.Status, ConditionExecutionComplete)
+	if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "ExecutorContractViolation" {
+		t.Fatalf("bare absence under persisted intent did not fail closed: %+v", run.Status.Conditions)
 	}
 }
 
@@ -691,10 +706,10 @@ func TestCleanupCompletionOutcomeRecomputedOnStatusConflict(t *testing.T) {
 		t.Fatal("fake client does not implement watch client")
 	}
 	injected := false
-	wrapped := interceptor.NewClient(watchClient, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+	wrapped := interceptor.NewClient(watchClient, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 		run, isRun := obj.(*validationv1alpha1.ValidationRun)
 		if subResourceName != "status" || !isRun || injected || run.Status.Phase != validationv1alpha1.PhaseCleanupVerified {
-			return underlying.Status().Update(ctx, obj, opts...)
+			return underlying.Status().Patch(ctx, obj, patch, opts...)
 		}
 		injected = true
 		current := &validationv1alpha1.ValidationRun{}
@@ -708,7 +723,7 @@ func TestCleanupCompletionOutcomeRecomputedOnStatusConflict(t *testing.T) {
 		return apierrors.NewConflict(schema.GroupResource{Group: "validation.kimera.dev", Resource: "validationruns"}, run.Name, errors.New("injected status conflict"))
 	}})
 	h.reconciler = NewReconciler(ReconcilerDependencies{
-		Reader: h.client, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+		Reader: h.client, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 		Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 		NewOperationID: h.reconciler.newOperationID,
 	})
@@ -740,6 +755,7 @@ func TestPostCleanupUncertaintyPreservesFrozenOutcomeProof(t *testing.T) {
 	h := newReconcileHarness(t, validationv1alpha1.PhaseCleanupVerified, "op_a")
 	now := h.reconciler.clock()
 	setCondition(&h.run.Status, h.run.Generation, ConditionCleanupVerified, apicommon.ConditionTrue, cleanupCompleteReason(validationv1alpha1.OutcomeSucceeded), "Every applied operation is verifiably absent.", now)
+	h.run.Status.FixedCompletionOutcome = validationv1alpha1.OutcomeSucceeded
 	if err := h.client.Status().Update(context.Background(), h.run); err != nil {
 		t.Fatal(err)
 	}
@@ -749,14 +765,14 @@ func TestPostCleanupUncertaintyPreservesFrozenOutcomeProof(t *testing.T) {
 	}
 	injected := false
 	wrapped := interceptor.NewClient(watchClient, interceptor.Funcs{List: func(ctx context.Context, underlying client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
-		if _, isJobs := list.(*batchv1.JobList); isJobs && !injected {
+		if isUnstructuredJobList(list) && !injected {
 			injected = true
 			return errors.New("injected post-cleanup list error")
 		}
 		return underlying.List(ctx, list, opts...)
 	}})
 	h.reconciler = NewReconciler(ReconcilerDependencies{
-		Reader: wrapped, Writer: h.client, Config: h.reconciler.config, Registry: h.reconciler.registry,
+		Reader: wrapped, Writer: h.client, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 		Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 		NewOperationID: h.reconciler.newOperationID,
 	})
@@ -1126,21 +1142,20 @@ func TestAppliedOperationFailureRoutesToCleaningWithAppliedReceipt(t *testing.T)
 }
 
 func TestPolicyDeniedExecuteFailsTerminallyWithoutRetry(t *testing.T) {
+	// Execution authority belongs to the initial no-receipt path: the intent write and the
+	// execute call are one continuous admission, and an admission-denial shape on the
+	// write-shaped request journals as policy-denied with no output object.
 	h := newReconcileHarness(t, validationv1alpha1.PhaseExecuting, "op_a")
-	seedReceipt(h, reconcilerOpUID1, operationDigestFor(t, h, "op_a"), validationv1alpha1.ReceiptStateIntentRecorded, "")
-	if err := h.client.Status().Update(context.Background(), h.run); err != nil {
-		t.Fatal(err)
-	}
 	policyDenial := apierrors.NewForbidden(schema.GroupResource{Group: "batch", Resource: "jobs"}, "job-x", fmt.Errorf("ValidatingAdmissionPolicy 'kimera-runner-admission' with binding 'binding' denied request: shape rejected"))
-	h.executor.observeFunc = func(runexec.OperationInput) (runexec.Observation, error) {
-		return runexec.Observation{Disposition: runexec.ObservationAbsent}, nil
-	}
 	h.executor.executeFunc = func(runexec.OperationInput) (runexec.ExecutionResult, error) {
 		return runexec.ExecutionResult{}, policyDenial
 	}
 	_, _ = h.reconciler.Reconcile(context.Background(), h.key)
 	run := storedRun(t, h)
-	receipt, _ := receiptByOperationID(&run.Status, reconcilerOpUID1)
+	if len(run.Status.Receipts) != 1 {
+		t.Fatalf("policy-denied receipts %+v", run.Status.Receipts)
+	}
+	receipt := run.Status.Receipts[0]
 	if receipt.State != validationv1alpha1.ReceiptStateFailed || receipt.Result != "policy-denied" {
 		t.Fatalf("policy-denied receipt %+v", receipt)
 	}
@@ -1182,7 +1197,11 @@ func TestOperationsRemainSerial(t *testing.T) {
 	}
 }
 
-func TestCleaningDanglingIntentProvenAbsentVerifiesCleanup(t *testing.T) {
+func TestCleaningDanglingIntentBareAbsenceNeverVerifiesCleanup(t *testing.T) {
+	// Bare absence under a persisted intent is a seam violation: the output-channel adapter
+	// carries proven absence as the unjournaled-outcome error, and cleanup verification
+	// through absence is forbidden because foreign deletion cannot be distinguished from a
+	// write that never landed.
 	h := newReconcileHarness(t, validationv1alpha1.PhaseCleaning, "op_a")
 	seedReceipt(h, reconcilerOpUID1, operationDigestFor(t, h, "op_a"), validationv1alpha1.ReceiptStateIntentRecorded, "")
 	if err := h.client.Status().Update(context.Background(), h.run); err != nil {
@@ -1191,15 +1210,20 @@ func TestCleaningDanglingIntentProvenAbsentVerifiesCleanup(t *testing.T) {
 	h.executor.observeFunc = func(runexec.OperationInput) (runexec.Observation, error) {
 		return runexec.Observation{Disposition: runexec.ObservationAbsent}, nil
 	}
-	reconcileOnce(t, h)
+	for range 4 {
+		_, _ = h.reconciler.Reconcile(context.Background(), h.key)
+	}
 	run := storedRun(t, h)
 	receipt, found := receiptByOperationID(&run.Status, reconcilerOpUID1)
-	if !found || receipt.State != validationv1alpha1.ReceiptStateCleanupVerified {
-		t.Fatalf("proven-absent dangling intent did not verify cleanup: %+v", run.Status.Receipts)
+	if found && receipt.State == validationv1alpha1.ReceiptStateCleanupVerified {
+		t.Fatalf("bare-absent dangling intent verified cleanup: %+v", run.Status.Receipts)
 	}
 	_, _, executes, cleanups := h.executor.counts()
 	if executes != 0 || cleanups != 0 {
 		t.Fatalf("never-created operation mutated the cluster: executes=%d cleanups=%d", executes, cleanups)
+	}
+	if run.Status.Phase != validationv1alpha1.PhaseManualRecoveryRequired {
+		t.Fatalf("contract violation did not route to manual recovery: phase %s", run.Status.Phase)
 	}
 }
 
@@ -1441,7 +1465,10 @@ func TestSuspendedExecutingStartsNoOperationAndExecutesNothing(t *testing.T) {
 	}
 }
 
-func TestSuspendedPersistedIntentDoesNotExecuteWhileObserving(t *testing.T) {
+func TestSuspendedPersistedIntentNeverExecutes(t *testing.T) {
+	// Suspension suppresses forward effects, and the output-channel contract forbids
+	// re-execution of a persisted intent independently of suspension. The unjournaled carrier
+	// is evidence, not an effect: the atomic classification write is not suspended.
 	h := newReconcileHarness(t, validationv1alpha1.PhaseExecuting, "op_a")
 	h.run.Spec.Suspend = true
 	if err := h.client.Update(context.Background(), h.run); err != nil {
@@ -1452,21 +1479,19 @@ func TestSuspendedPersistedIntentDoesNotExecuteWhileObserving(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.executor.observeFunc = func(runexec.OperationInput) (runexec.Observation, error) {
-		return runexec.Observation{Disposition: runexec.ObservationAbsent}, nil
+		return runexec.Observation{}, unjournaledAdapterError()
 	}
 	for range 3 {
-		reconcileOnce(t, h)
+		_, _ = h.reconciler.Reconcile(context.Background(), h.key)
 	}
-	plans, observes, executes, _ := h.executor.counts()
+	_, _, executes, _ := h.executor.counts()
 	if executes != 0 {
-		t.Fatalf("suspended persisted-intent recovery executed %d operations", executes)
-	}
-	if plans == 0 || observes == 0 {
-		t.Fatalf("suspended recovery skipped fact assembly: plans=%d observes=%d", plans, observes)
+		t.Fatalf("suspended persisted intent executed %d operations", executes)
 	}
 	run := storedRun(t, h)
-	if run.Status.Phase != validationv1alpha1.PhaseExecuting {
-		t.Fatalf("suspended absent-observation recovery left Executing: %+v", run.Status)
+	receipt, found := receiptByOperationID(&run.Status, reconcilerOpUID1)
+	if !found || receipt.Result != "operation-output-unjournaled" {
+		t.Fatalf("suspended unjournaled classification missing: %+v", run.Status.Receipts)
 	}
 }
 
@@ -1707,6 +1732,9 @@ func TestForeignAppliedObjectIsTerminalEvidence(t *testing.T) {
 }
 
 func TestAbsentAppliedObjectIsTerminalEvidence(t *testing.T) {
+	// The output-channel adapter never reports bare absence for an applied operation:
+	// post-journaling output deletion reaches the seam as the unjournaled carrier, so bare
+	// absence is contract-violation terminal evidence on the run.
 	h := newReconcileHarness(t, validationv1alpha1.PhaseExecuting, "op_a")
 	seedReceipt(h, reconcilerOpUID1, operationDigestFor(t, h, "op_a"), validationv1alpha1.ReceiptStateApplied, "33333333-3333-4333-8333-333333333333")
 	if err := h.client.Status().Update(context.Background(), h.run); err != nil {
@@ -1720,9 +1748,9 @@ func TestAbsentAppliedObjectIsTerminalEvidence(t *testing.T) {
 		t.Fatalf("absent applied object surfaced as a hot error: %v", err)
 	}
 	run := storedRun(t, h)
-	receipt, _ := receiptByOperationID(&run.Status, reconcilerOpUID1)
-	if receipt.State != validationv1alpha1.ReceiptStateFailed {
-		t.Fatalf("absent applied object did not fail the receipt: %+v", receipt)
+	condition, ok := getCondition(&run.Status, ConditionExecutionComplete)
+	if !ok || condition.Status != apicommon.ConditionFalse || condition.Reason != "ExecutorContractViolation" {
+		t.Fatalf("bare absence for an applied operation did not fail closed: %+v", run.Status.Conditions)
 	}
 	if run.Status.Phase != validationv1alpha1.PhaseCleaning {
 		t.Fatalf("absent applied object left run in %s, want terminal classification toward Cleaning", run.Status.Phase)
@@ -1984,16 +2012,16 @@ func failFirstManualRecoveryWrite(t *testing.T, h *reconcileHarness) *bool {
 		t.Fatal("fake client does not implement watch client")
 	}
 	injected := false
-	wrapped := interceptor.NewClient(watchClient, interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, opts ...client.SubResourceUpdateOption) error {
+	wrapped := interceptor.NewClient(watchClient, interceptor.Funcs{SubResourcePatch: func(ctx context.Context, underlying client.Client, subResourceName string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
 		run, isRun := obj.(*validationv1alpha1.ValidationRun)
 		if subResourceName == "status" && isRun && !injected && run.Status.Phase == validationv1alpha1.PhaseManualRecoveryRequired {
 			injected = true
 			return errors.New("injected transient manual-recovery decision write failure")
 		}
-		return underlying.Status().Update(ctx, obj, opts...)
+		return underlying.Status().Patch(ctx, obj, patch, opts...)
 	}})
 	h.reconciler = NewReconciler(ReconcilerDependencies{
-		Reader: h.client, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry,
+		Reader: h.client, Writer: wrapped, Config: h.reconciler.config, Registry: h.reconciler.registry, Catalog: h.catalog,
 		Preflight: h.reconciler.preflight, Verifier: h.reconciler.approval.verifier, Clock: h.reconciler.clock,
 		NewOperationID: h.reconciler.newOperationID,
 	})
