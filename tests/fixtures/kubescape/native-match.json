@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "withRelevancy": true,
+    "tool": {
+      "name": "grype",
+      "version": "0.39.0",
+      "databaseVersion": "9d584f305593cbe71b2f2a912bfbd618fbf96edfb64f6496e1cfb4ec932325a6"
+    },
+    "report": {"createdAt": "2023-01-30T08:13:34.315398931Z"}
+  },
+  "payload": {
+    "matches": [{
+      "vulnerability": {"id": "CVE-2004-0971"},
+      "artifact": {
+        "purl": "pkg:deb/debian/libgssapi-krb5-2@1.18.3-6+deb11u3?arch=amd64&upstream=krb5&distro=debian-11",
+        "name": "libgssapi-krb5-2",
+        "version": "1.18.3-6+deb11u3"
+      }
+    }]
+  }
+}

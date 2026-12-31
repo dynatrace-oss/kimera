@@ -24,10 +24,16 @@ from typing import Any, cast
 from kubernetes.client import V1ClusterRole, V1Role, V1RoleBinding
 
 from ...domain.models import ExploitResult
-from ..core.journal import clear_operation, record_operation
+from ...domain.mutation import MUTATE_RBAC, MutationWriter
 from ..core.k8s_client import K8sClient
 from ..core.logger import SecurityLogger, console
 from .base import BaseExploit
+from .legacy_mutations import (
+    cleanup_legacy_mutation,
+    mark_legacy_manual_recovery,
+    mutate_rbac_with_legacy_journal,
+)
+from .rbac_plan import build_rbac_effect_plan, build_rbac_manifests
 from .test_loader import load_exploit_tests
 
 # Resources created by this exploit (for cleanup)
@@ -63,9 +69,14 @@ class RBACExploit(BaseExploit):
         k8s_client: K8sClient,
         service: str | None = None,
         logger: SecurityLogger | None = None,
+        *,
+        mutation_writer: MutationWriter | None = None,
+        run_id: str | None = None,
     ) -> None:
         """Initialize RBAC exploit."""
-        super().__init__(k8s_client, service, logger)
+        super().__init__(
+            k8s_client, service, logger, mutation_writer=mutation_writer, run_id=run_id
+        )
         self._created_resources: list[str] = []
 
     def get_vulnerable_patch(self) -> list[dict[str, Any]]:
@@ -78,7 +89,7 @@ class RBACExploit(BaseExploit):
             {
                 "op": "add",
                 "path": "/spec/template/spec/serviceAccountName",
-                "value": _SA_NAME,
+                "value": self._owned_name(_SA_NAME),
             },
             {
                 "op": "add",
@@ -92,73 +103,6 @@ class RBACExploit(BaseExploit):
         namespace = self.k8s.namespace
         self.logger.info(f"Creating overpermissive RBAC resources in {namespace}...")
 
-        # Create the ServiceAccount
-        sa_body: dict[str, Any] = {
-            "apiVersion": "v1",
-            "kind": "ServiceAccount",
-            "metadata": {
-                "name": _SA_NAME,
-                "namespace": namespace,
-                "labels": {"app.kubernetes.io/managed-by": "kimera"},
-            },
-        }
-
-        # Create a Role with dangerous permissions
-        role_body: dict[str, Any] = {
-            "apiVersion": "rbac.authorization.k8s.io/v1",
-            "kind": "Role",
-            "metadata": {
-                "name": _ROLE_NAME,
-                "namespace": namespace,
-                "labels": {"app.kubernetes.io/managed-by": "kimera"},
-            },
-            "rules": [
-                {
-                    "apiGroups": [""],
-                    "resources": ["secrets"],
-                    "verbs": ["get", "list", "watch"],
-                },
-                {
-                    "apiGroups": [""],
-                    "resources": ["pods", "pods/exec", "pods/log"],
-                    "verbs": ["get", "list", "create"],
-                },
-                {
-                    "apiGroups": ["apps"],
-                    "resources": ["deployments"],
-                    "verbs": ["get", "list", "patch", "update"],
-                },
-                {
-                    "apiGroups": [""],
-                    "resources": ["configmaps", "services", "endpoints"],
-                    "verbs": ["get", "list"],
-                },
-            ],
-        }
-
-        # Create RoleBinding
-        binding_body: dict[str, Any] = {
-            "apiVersion": "rbac.authorization.k8s.io/v1",
-            "kind": "RoleBinding",
-            "metadata": {
-                "name": _BINDING_NAME,
-                "namespace": namespace,
-                "labels": {"app.kubernetes.io/managed-by": "kimera"},
-            },
-            "subjects": [
-                {
-                    "kind": "ServiceAccount",
-                    "name": _SA_NAME,
-                    "namespace": namespace,
-                }
-            ],
-            "roleRef": {
-                "apiGroup": "rbac.authorization.k8s.io",
-                "kind": "Role",
-                "name": _ROLE_NAME,
-            },
-        }
-
         if dry_run:
             self.logger.info(
                 f"DRY RUN: Would create SA {_SA_NAME}, Role {_ROLE_NAME}, "
@@ -166,37 +110,58 @@ class RBACExploit(BaseExploit):
             )
             return True
 
-        # Create resources
-        self.k8s.create_service_account(sa_body, namespace)
-        self._created_resources.append(f"sa/{_SA_NAME}")
+        if self._writer is not None:
+            return self._writer_make_vulnerable(namespace)
 
-        # Create Role (need to use rbac API directly)
-        try:
-            self.k8s.rbac_v1.create_namespaced_role(
+        legacy_labels = {"app.kubernetes.io/managed-by": "kimera"}
+        sa_body, role_body, binding_body = build_rbac_manifests(
+            namespace, _SA_NAME, _ROLE_NAME, _BINDING_NAME, legacy_labels
+        )
+        return mutate_rbac_with_legacy_journal(
+            exploit_type=self.vulnerability_type,
+            service=self.service,
+            namespace=namespace,
+            target_uid=self._deployment_uid(),
+            sa_name=_SA_NAME,
+            role_name=_ROLE_NAME,
+            binding_name=_BINDING_NAME,
+            create_service_account=lambda: self.k8s.create_service_account(sa_body, namespace),
+            create_role=lambda: self.k8s.rbac_v1.create_namespaced_role(
                 namespace=namespace, body=cast(V1Role, role_body)
-            )
-            self.logger.success(f"Created Role {_ROLE_NAME}")
-            self._created_resources.append(f"role/{_ROLE_NAME}")
-        except Exception as e:
-            self.logger.error(f"Failed to create Role: {e}")
-
-        try:
-            self.k8s.rbac_v1.create_namespaced_role_binding(
+            ),
+            create_role_binding=lambda: self.k8s.rbac_v1.create_namespaced_role_binding(
                 namespace=namespace, body=cast(V1RoleBinding, binding_body)
-            )
-            self.logger.success(f"Created RoleBinding {_BINDING_NAME}")
-            self._created_resources.append(f"rolebinding/{_BINDING_NAME}")
-        except Exception as e:
-            self.logger.error(f"Failed to create RoleBinding: {e}")
+            ),
+            patch_deployment=lambda: self.k8s.patch_deployment(
+                self.service, self.get_vulnerable_patch(), dry_run=False
+            ),
+            track_created=self._created_resources.append,
+            logger=self.logger,
+        )
 
-        # Patch deployment to use the overpermissive SA
-        patches = self.get_vulnerable_patch()
-        if self.k8s.patch_deployment(self.service, patches, dry_run=False):
-            self.logger.success(f"Patched {self.service} to use SA {_SA_NAME}")
-            record_operation("make_vulnerable", self.vulnerability_type, self.service, namespace)
-            return True
+    def _writer_make_vulnerable(self, namespace: str) -> bool:
+        """Fan the RBAC demonstration out into four typed object effects.
 
-        return False
+        One composite operation — ServiceAccount, Role, RoleBinding creates
+        plus the Deployment patch — so the guarded writer accounts for each
+        object and reserves the full budget before the first write.
+        """
+        labels = self._ownership_labels()
+        sa_name = self._owned_name(_SA_NAME)
+        role_name = self._owned_name(_ROLE_NAME)
+        binding_name = self._owned_name(_BINDING_NAME)
+        effects = build_rbac_effect_plan(
+            namespace=namespace,
+            sa_name=sa_name,
+            role_name=role_name,
+            binding_name=binding_name,
+            labels=labels,
+            deployment_ref=self._deployment_ref(),
+            deployment_patch=tuple(self.get_vulnerable_patch()),
+        )
+        self._writer_operation(MUTATE_RBAC, effects)
+        self.logger.success(f"Patched {self.service} to use SA {sa_name}")
+        return True
 
     def check_vulnerability(self) -> bool:
         """Check if the service is using an overpermissive SA."""
@@ -272,6 +237,16 @@ class RBACExploit(BaseExploit):
             )
             return True
 
+        operation = self._matching_pending()
+        if operation is not None and operation.target_uid:
+            current_uid = self._deployment_uid()
+            if current_uid is not None and current_uid != operation.target_uid:
+                self.logger.warning(
+                    f"{self.service} was recreated since the mutation; refusing rollback."
+                )
+                mark_legacy_manual_recovery(operation)
+                return False
+
         # Rollback deployment first
         self.k8s.rollback_deployment(self.service)
 
@@ -290,6 +265,6 @@ class RBACExploit(BaseExploit):
 
         self.k8s.delete_service_account(_SA_NAME, namespace)
 
-        clear_operation(self.vulnerability_type, self.service, namespace)
+        cleanup_legacy_mutation(self.vulnerability_type, self.service, namespace)
         self.logger.success("RBAC exploit reverted")
         return True

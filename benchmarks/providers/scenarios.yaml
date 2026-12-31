@@ -1,0 +1,12 @@
+scenarios:
+  - id: conflicting-claim
+    as_of: "2026-10-28T08:30:00Z"
+    fixtures:
+      - multi_provider_assessment/conflict.json
+      - provider_comparison/loaded.json
+  - id: conflicting-claim-falco-missing
+    as_of: "2026-10-28T08:30:00Z"
+    fixtures:
+      - multi_provider_assessment/conflict.json
+      - provider_comparison/loaded.json
+    missing_providers: [falco]

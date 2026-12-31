@@ -1,0 +1,841 @@
+{
+  "commands": {
+    "apply": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "file",
+          "opts": [
+            "file"
+          ],
+          "required": true,
+          "type": "Path"
+        }
+      ],
+      "options": []
+    },
+    "assess": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "service"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ],
+      "options": [
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "output_json",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        }
+      ]
+    },
+    "complete-manual-recovery": {
+      "arguments": [],
+      "options": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": true,
+          "multiple": false,
+          "name": "acknowledge_missing_object_accounting",
+          "opts": [
+            "--acknowledge-missing-object-accounting"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        }
+      ]
+    },
+    "enforce": {
+      "arguments": [],
+      "options": []
+    },
+    "exploit": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "exploit_type",
+          "opts": [
+            "exploit_type"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ],
+      "options": [
+        {
+          "default": "demo",
+          "is_flag": false,
+          "multiple": false,
+          "name": "mode",
+          "opts": [
+            "--mode"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "output_json",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "--service"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ]
+    },
+    "exploit-all": {
+      "arguments": [],
+      "options": []
+    },
+    "generate": {
+      "arguments": [],
+      "options": [
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "apply_generated",
+          "opts": [
+            "--apply"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "enrich",
+          "opts": [
+            "--enrich"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": "targeted",
+          "is_flag": false,
+          "multiple": false,
+          "name": "enrich_strategy",
+          "opts": [
+            "--enrich-strategy"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": "missing-network-policies",
+          "is_flag": false,
+          "multiple": false,
+          "name": "exploit_type",
+          "opts": [
+            "--type"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "findings_path",
+          "opts": [
+            "--from-findings"
+          ],
+          "required": false,
+          "type": "Path"
+        },
+        {
+          "default": "remediate",
+          "is_flag": false,
+          "multiple": false,
+          "name": "mode",
+          "opts": [
+            "--mode"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": "claude-sonnet-4-6",
+          "is_flag": false,
+          "multiple": false,
+          "name": "model",
+          "opts": [
+            "--model"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "output",
+          "opts": [
+            "--output",
+            "-o"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "scope",
+          "opts": [
+            "--scope"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": null,
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "--service"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        },
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "yes",
+          "opts": [
+            "--yes",
+            "-y"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        }
+      ]
+    },
+    "query": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "query_string",
+          "opts": [
+            "query_string"
+          ],
+          "required": true,
+          "type": "StringParamType"
+        }
+      ],
+      "options": [
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "output_json",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        },
+        {
+          "default": "dynatrace",
+          "is_flag": false,
+          "multiple": false,
+          "name": "provider_name",
+          "opts": [
+            "--provider"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ]
+    },
+    "revert": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "exploit_type",
+          "opts": [
+            "exploit_type"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ],
+      "options": []
+    },
+    "rollback": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "service"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ],
+      "options": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "revision",
+          "opts": [
+            "--revision",
+            "-r"
+          ],
+          "required": false,
+          "type": "IntParamType"
+        }
+      ]
+    },
+    "rollback-original": {
+      "arguments": [],
+      "options": []
+    },
+    "secure": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "exploit_type",
+          "opts": [
+            "exploit_type"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ],
+      "options": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "--service",
+            "-s"
+          ],
+          "required": false,
+          "type": "StringParamType"
+        }
+      ]
+    },
+    "secure-service": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "service"
+          ],
+          "required": true,
+          "type": "StringParamType"
+        }
+      ],
+      "options": []
+    },
+    "status": {
+      "arguments": [],
+      "options": []
+    },
+    "technique": {
+      "arguments": [],
+      "options": []
+    },
+    "validate-control": {
+      "arguments": [],
+      "options": [
+        {
+          "default": "all",
+          "is_flag": false,
+          "multiple": false,
+          "name": "control_type",
+          "opts": [
+            "--type"
+          ],
+          "required": false,
+          "type": "Choice"
+        },
+        {
+          "default": false,
+          "is_flag": true,
+          "multiple": false,
+          "name": "output_json",
+          "opts": [
+            "--json"
+          ],
+          "required": false,
+          "type": "BoolParamType"
+        }
+      ]
+    },
+    "verify": {
+      "arguments": [],
+      "options": []
+    },
+    "vuln": {
+      "arguments": [],
+      "options": []
+    },
+    "vuln-service": {
+      "arguments": [
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "service",
+          "opts": [
+            "service"
+          ],
+          "required": true,
+          "type": "StringParamType"
+        },
+        {
+          "default": {
+            "constant": "Sentinel.UNSET"
+          },
+          "is_flag": false,
+          "multiple": false,
+          "name": "vuln_type",
+          "opts": [
+            "vuln_type"
+          ],
+          "required": true,
+          "type": "Choice"
+        }
+      ],
+      "options": []
+    }
+  },
+  "contract": "cli-output",
+  "frozen_at_commit": "89ecd5c8d7b2bd8a61225c850a38bfb2ad8746ce",
+  "frozen_at_date": "2026-12-26",
+  "golden_sha256": {
+    "apply-file": "26185203a7a2c81540b90c8be1c3590f6bbc985ff98581a956ca294891414655",
+    "apply-generate-yes": "a5bd9d2f1c141117f0ec0b83bb4d7c1f73c77ba6cae11f5971db2a63811c3212",
+    "assess-denied": "526d19953301fdf5acff24204ba8c9c1728dfa8e7edb49ff43a9f2e2ad11b791",
+    "assess-json": "69f00214ddf59c6f7841e564873a3a3da43da251852373f477bdd752a392ef4e",
+    "dry-run-apply-file": "3a2aeea54f1e291a57d4a836a52fa70f1d38ced6a4bc98c93a05b209b7e46307",
+    "dry-run-generate-apply": "2723693c4c1491f7bf5e8f01ce9032266fb20b4af2501e5e08e86bcb302546ba",
+    "enrich-davis": "901066a68cbee605a35146b8828598a7ab7fccb58c83e21b1a339e69a40bbb8d",
+    "enrich-llm-query": "ce42a66e744b138929d6015813d91b2593f69e9c6ff5777112a6aa01af2e0fc1",
+    "enrich-none": "c52c9794923b52524ccfeffa54facc9c2700320a6fae582435909c33c47aa2cb",
+    "enrich-targeted": "1e7a30c3c84d9f2089cf896a3e760d78a0a35d56d554b295944a1bfc985e5b4e",
+    "exec-transport": "94012f5cabca79030ddbf2e24ab7062e8361a8aebc1b0a17d26004bd6d25d25a",
+    "generate": "ef4e2fb534753a6a265102e2caf257b4cbb400b7c5ced14f2d140ef7eff11be0",
+    "generate-denied": "70aef837e29914fd7c907eb23c0ea8deaef8a9eeaa3d0155f8e4b48b832ebbb5",
+    "non-interactive-generate": "0fe52552ec7f8ebf771cc3e16b1e6da292ae4c7f33bcff80d92cdacb1e18d15b",
+    "revert-full": "cdd80bafcca61d462c3902409a4585418ee3525118832493b47bf101a32c905d",
+    "revert-preview": "3f8c60a1c90396392c4ad47da3f791c713b8f5e711f4e5bb1b3ce2133e3b484c",
+    "rollback": "0d39c767bca8e66c1119c810539cb4ef62d89e6e7471a68fda099b6bbaff7ba8",
+    "rollback-dry-run": "16864b7067386560a35c6e94a7bfaeacf8c29a6a8cfa11c9264a70b670ec8c0c",
+    "verify-insecure": "4c362f1d08ac6848698f021b7ef6f16cf196f3c5da7f28661d69df527d4afd10",
+    "verify-secure": "7dfb647d8aab1bd251db180045747dff795fd496bfe8b72d93a03ecc40f9e8b9"
+  },
+  "group": {
+    "arguments": [],
+    "options": [
+      {
+        "default": null,
+        "is_flag": false,
+        "multiple": false,
+        "name": "approval",
+        "opts": [
+          "--approval"
+        ],
+        "required": false,
+        "type": "Path"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "assume_yes",
+        "opts": [
+          "--yes"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "debug",
+        "opts": [
+          "--debug"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "dry_run",
+        "opts": [
+          "--dry-run"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      },
+      {
+        "default": null,
+        "is_flag": false,
+        "multiple": false,
+        "name": "environment_profile",
+        "opts": [
+          "--environment-profile"
+        ],
+        "required": false,
+        "type": "Path"
+      },
+      {
+        "default": "default",
+        "is_flag": false,
+        "multiple": false,
+        "name": "namespace",
+        "opts": [
+          "--namespace",
+          "-n"
+        ],
+        "required": false,
+        "type": "StringParamType"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "non_interactive",
+        "opts": [
+          "--non-interactive"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      },
+      {
+        "default": null,
+        "is_flag": false,
+        "multiple": false,
+        "name": "profile",
+        "opts": [
+          "--profile",
+          "-p"
+        ],
+        "required": false,
+        "type": "StringParamType"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "verbose",
+        "opts": [
+          "--verbose",
+          "-v"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      },
+      {
+        "default": {
+          "constant": "Sentinel.UNSET"
+        },
+        "is_flag": true,
+        "multiple": false,
+        "name": "version",
+        "opts": [
+          "--version"
+        ],
+        "required": false,
+        "type": "BoolParamType"
+      }
+    ]
+  },
+  "mcp_tools": {
+    "assess_target": {
+      "description": "Scan a namespace for workload security misconfigurations.\n\nThe local policy permits one read-only namespace assessment per request.\nChecks all deployments against CIS Kubernetes Benchmark\ncontrols: privileged containers, dangerous capabilities, host namespaces,\nmissing resource limits, root execution, writable filesystems, and more.\n\nEach finding includes severity, MITRE ATT&CK mapping, CIS control ID,\nand remediation guidance.\n\nArgs:\n    namespace: Kubernetes namespace to scan.\n    kubeconfig: Accepted for compatibility. The client uses ambient credentials.",
+      "input_schema": {
+        "properties": {
+          "kubeconfig": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kubeconfig"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace"
+        ],
+        "title": "assess_targetArguments",
+        "type": "object"
+      }
+    },
+    "attempt_technique": {
+      "description": "Execute a specific attack technique against the cluster.\n\nEach technique maps to a MITRE ATT&CK technique and uses real K8s API\ncalls or in-pod execution. Results include evidence of success/failure,\nimpact assessment, and whether defenses caught the attempt.\n\nSAFETY: Defaults to dry_run=True, which reports what the technique would do\nwithout touching the cluster. Set dry_run=False only when explicitly\ninstructed by the operator.\n\nNoise budget controls stealth:\n  stealth    = reconnaissance only (R-phase, SelfSubjectAccessReview)\n  cautious   = no exec-mode techniques (API calls only)\n  aggressive = all techniques allowed (default)\n\nCommon technique IDs:\n  R8  = Permission probe (zero Falco alerts)\n  R9  = Detect admission controllers\n  C1  = SA token theft from volume mount\n  C7  = List secrets (invisible to Falco)\n  DE1 = Delete K8s events\n  DE2 = Disable PSA on namespace\n  P1  = CronJob persistence\n  EX2 = Ephemeral container injection\n\nUse list_techniques() to see all available techniques.\n\nArgs:\n    technique_id: Technique ID (e.g. \"C1\", \"L1\", \"DE1\", \"P1\").\n    namespace: Target namespace.\n    target_pod: Pod name for exec-mode techniques.\n    params: Runtime parameters.\n    dry_run: If True, preview only. Default: True.\n    noise_budget: Stealth level (stealth, cautious, aggressive). Default: aggressive.\n    kubeconfig: Path to kubeconfig file (optional).",
+      "input_schema": {
+        "properties": {
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "kubeconfig": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kubeconfig"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          },
+          "noise_budget": {
+            "default": "aggressive",
+            "title": "Noise Budget",
+            "type": "string"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Params"
+          },
+          "target_pod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Pod"
+          },
+          "technique_id": {
+            "title": "Technique Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "technique_id",
+          "namespace"
+        ],
+        "title": "attempt_techniqueArguments",
+        "type": "object"
+      }
+    },
+    "enumerate_attack_surface": {
+      "description": "Discover all security-relevant resources in a namespace.\n\nLow-noise reconnaissance via standard Kubernetes API list calls.\nReturns deployments (with security context details), services, service\naccounts, network policies, secrets metadata, and RBAC bindings.\n\nThis is the recommended first step in any assessment \u2014 understand the\nattack surface before choosing techniques.\n\nArgs:\n    namespace: Kubernetes namespace to enumerate.\n    kubeconfig: Path to kubeconfig file (optional).",
+      "input_schema": {
+        "properties": {
+          "kubeconfig": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kubeconfig"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace"
+        ],
+        "title": "enumerate_attack_surfaceArguments",
+        "type": "object"
+      }
+    },
+    "get_remediation": {
+      "description": "Get remediation guidance for a specific security finding.\n\nUse after assess_target to get detailed fix instructions for findings.\nReturns CIS benchmark control ID, MITRE ATT&CK mapping, and\nstep-by-step remediation.\n\nArgs:\n    check_id: Finding check_id from assess_target results\n              (e.g. \"privileged_mode\", \"host_pid\", \"missing_resource_limits\").",
+      "input_schema": {
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id"
+        ],
+        "title": "get_remediationArguments",
+        "type": "object"
+      }
+    },
+    "list_techniques": {
+      "description": "List available attack techniques with MITRE ATT&CK mappings.\n\nReturns all registered techniques, optionally filtered by attack phase.\nUse this to plan an attack path before executing techniques.\n\nArgs:\n    phase: Filter by phase (reconnaissance, credential-access,\n           privilege-escalation, lateral-movement, defense-validation).\n           Omit to list all.",
+      "input_schema": {
+        "properties": {
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Phase"
+          }
+        },
+        "title": "list_techniquesArguments",
+        "type": "object"
+      }
+    },
+    "reload_techniques": {
+      "description": "Reload technique definitions from disk.\n\nCall after adding new YAML files to config/techniques/. The server\npicks up new technique definitions without restart.\n\nThis enables runtime extension: drop a YAML file defining a new attack\ntechnique and it becomes available as an MCP tool parameter.",
+      "input_schema": {
+        "properties": {},
+        "title": "reload_techniquesArguments",
+        "type": "object"
+      }
+    },
+    "validate_defense": {
+      "description": "Test whether security controls actually block attacks.\n\nSafe for production: uses server-side dry-run for admission testing,\nephemeral probe pods with TTLs for network policy testing, and\nread-only RBAC analysis.\n\nControl types:\n  admission      \u2014 Tests Kyverno/OPA/PSA policies via dry-run=server\n  network-policy \u2014 Tests pod-to-pod isolation with ephemeral probes\n  rbac           \u2014 Analyzes role bindings for excessive permissions\n  all            \u2014 Runs all validators\n\nArgs:\n    namespace: Namespace to validate.\n    control_type: Type of control to test (admission, network-policy, rbac, all).\n    kubeconfig: Path to kubeconfig file (optional).",
+      "input_schema": {
+        "properties": {
+          "control_type": {
+            "default": "all",
+            "title": "Control Type",
+            "type": "string"
+          },
+          "kubeconfig": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kubeconfig"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace"
+        ],
+        "title": "validate_defenseArguments",
+        "type": "object"
+      }
+    }
+  },
+  "version": "1.0.0"
+}

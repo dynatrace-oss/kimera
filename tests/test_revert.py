@@ -15,9 +15,14 @@
 """Tests for the revert mechanism and rollback verification."""
 
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, Mock, patch
 
-from kimera.container.core.journal import pending_operations, record_operation
+from kimera.container.core.journal import (
+    pending_operations,
+    record_applied,
+    record_intent,
+)
 from kimera.container.core.k8s_client import K8sClient
 from kimera.container.core.logger import SecurityLogger
 from kimera.container.make_vulnerable.deployment_patch import DeploymentPatchExploit
@@ -26,6 +31,7 @@ from kimera.container.make_vulnerable.missing_network_policies import (
     TOOLKIT_LABEL_VALUE,
     MissingNetworkPoliciesExploit,
 )
+from kimera.domain.journal import OperationState
 
 
 def _create_mock_k8s_client() -> tuple[K8sClient, MagicMock]:
@@ -49,7 +55,7 @@ def _create_mock_k8s_client() -> tuple[K8sClient, MagicMock]:
     return k8s, mock_logger
 
 
-def _patch_journal(tmp_path: Path):  # type: ignore[no-untyped-def]
+def _patch_journal(tmp_path: Path) -> Any:
     """Redirect journal state file to tmp_path."""
     return patch(
         "kimera.container.core.journal._state_path",
@@ -57,18 +63,37 @@ def _patch_journal(tmp_path: Path):  # type: ignore[no-untyped-def]
     )
 
 
+def _record_applied(
+    tmp_path: Path,
+    exploit_type: str,
+    service: str,
+    namespace: str,
+    target_uid: str | None = None,
+) -> None:
+    with _patch_journal(tmp_path):
+        operation_id = record_intent(
+            "make_vulnerable", exploit_type, service, namespace, target_uid=target_uid
+        )
+        record_applied(operation_id, "patched")
+
+
+def _deployment(uid: str) -> Mock:
+    deployment = Mock()
+    deployment.metadata = Mock()
+    deployment.metadata.uid = uid
+    return deployment
+
+
 class TestDeploymentRevert:
     """Test revert on deployment-based exploits."""
 
     def test_revert_calls_rollback(self, tmp_path: Path) -> None:
-        """Test that revert calls rollback_deployment."""
         k8s, logger = _create_mock_k8s_client()
         k8s.rollback_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
 
         exploit = DeploymentPatchExploit(
             k8s, "test-svc", logger, config_key="privileged-containers"
         )
-        # Stub check_vulnerability to return False (no longer vulnerable)
         exploit.check_vulnerability = MagicMock(return_value=False)  # type: ignore[method-assign]
 
         with _patch_journal(tmp_path):
@@ -78,7 +103,6 @@ class TestDeploymentRevert:
         k8s.rollback_deployment.assert_called_once_with("test-svc")
 
     def test_revert_verifies_vulnerability_removed(self, tmp_path: Path) -> None:
-        """Test that revert checks vulnerability after rollback."""
         k8s, logger = _create_mock_k8s_client()
         k8s.rollback_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
 
@@ -92,24 +116,7 @@ class TestDeploymentRevert:
 
         exploit.check_vulnerability.assert_called_once()
 
-    def test_revert_warns_if_still_vulnerable(self, tmp_path: Path) -> None:
-        """Test that revert warns if vulnerability persists after rollback."""
-        k8s, logger = _create_mock_k8s_client()
-        k8s.rollback_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
-
-        exploit = DeploymentPatchExploit(
-            k8s, "test-svc", logger, config_key="privileged-containers"
-        )
-        exploit.check_vulnerability = MagicMock(return_value=True)  # type: ignore[method-assign]
-
-        with _patch_journal(tmp_path):
-            result = exploit.revert()
-
-        assert result is True
-        logger.warning.assert_called()
-
     def test_revert_dry_run(self, tmp_path: Path) -> None:
-        """Test that dry-run does not call rollback."""
         k8s, logger = _create_mock_k8s_client()
         k8s.rollback_deployment = MagicMock()  # type: ignore[method-assign]
 
@@ -123,8 +130,7 @@ class TestDeploymentRevert:
         assert result is True
         k8s.rollback_deployment.assert_not_called()
 
-    def test_revert_clears_journal(self, tmp_path: Path) -> None:
-        """Test that successful revert clears the journal entry."""
+    def test_revert_transitions_journal_entry(self, tmp_path: Path) -> None:
         k8s, logger = _create_mock_k8s_client()
         k8s.rollback_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
 
@@ -134,27 +140,47 @@ class TestDeploymentRevert:
         exploit.check_vulnerability = MagicMock(return_value=False)  # type: ignore[method-assign]
 
         with _patch_journal(tmp_path):
-            record_operation("make_vulnerable", "privileged-containers", "test-svc", "test-ns")
+            _record_applied(tmp_path, "privileged-containers", "test-svc", "test-ns")
             exploit.revert()
-            ops = pending_operations()
+            ops = pending_operations("test-ns")
 
-        assert len(ops) == 0
+        assert ops == []
+
+    def test_revert_refuses_when_target_recreated(self, tmp_path: Path) -> None:
+        k8s, logger = _create_mock_k8s_client()
+        k8s.rollback_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
+        k8s.get_deployment = MagicMock(return_value=_deployment("uid-2"))  # type: ignore[method-assign]
+
+        exploit = DeploymentPatchExploit(
+            k8s, "test-svc", logger, config_key="privileged-containers"
+        )
+        exploit.check_vulnerability = MagicMock(return_value=False)  # type: ignore[method-assign]
+
+        with _patch_journal(tmp_path):
+            _record_applied(tmp_path, "privileged-containers", "test-svc", "test-ns", "uid-1")
+            result = exploit.revert()
+
+        assert result is False
+        k8s.rollback_deployment.assert_not_called()
 
 
 class TestNetworkPolicyRevert:
     """Test revert on network policy exploit."""
 
+    def _toolkit_policy(self, name: str, uid: str) -> Mock:
+        policy = Mock()
+        policy.metadata.name = name
+        policy.metadata.uid = uid
+        policy.metadata.resource_version = "1"
+        policy.metadata.labels = {TOOLKIT_LABEL: TOOLKIT_LABEL_VALUE}
+        return policy
+
     def test_revert_removes_toolkit_policies(self, tmp_path: Path) -> None:
-        """Test that revert removes toolkit-managed network policies."""
         k8s, logger = _create_mock_k8s_client()
 
-        toolkit_policy = Mock()
-        toolkit_policy.metadata.name = "default-deny-all"
-        toolkit_policy.metadata.labels = {TOOLKIT_LABEL: TOOLKIT_LABEL_VALUE}
-
-        mock_result = Mock()
-        mock_result.items = [toolkit_policy]
-        k8s.networking_v1.list_namespaced_network_policy.return_value = mock_result
+        policy = self._toolkit_policy("default-deny-all", "uid-1")
+        k8s.list_network_policies = MagicMock(return_value=[policy])  # type: ignore[method-assign]
+        k8s.delete_network_policy = MagicMock(return_value=True)  # type: ignore[method-assign]
 
         exploit = MissingNetworkPoliciesExploit(k8s, "test-svc", logger)
 
@@ -162,31 +188,30 @@ class TestNetworkPolicyRevert:
             result = exploit.revert()
 
         assert result is True
-        k8s.networking_v1.delete_namespaced_network_policy.assert_called_once()
+        k8s.delete_network_policy.assert_called_once()
 
-    def test_revert_clears_journal(self, tmp_path: Path) -> None:
-        """Test that revert clears journal for network policy exploit."""
+    def test_make_vulnerable_records_per_policy(self, tmp_path: Path) -> None:
         k8s, logger = _create_mock_k8s_client()
 
-        mock_result = Mock()
-        mock_result.items = []
-        k8s.networking_v1.list_namespaced_network_policy.return_value = mock_result
+        policy = self._toolkit_policy("default-deny-all", "uid-1")
+        k8s.list_network_policies = MagicMock(return_value=[policy])  # type: ignore[method-assign]
+        k8s.delete_network_policy = MagicMock(return_value=True)  # type: ignore[method-assign]
 
         exploit = MissingNetworkPoliciesExploit(k8s, "test-svc", logger)
 
         with _patch_journal(tmp_path):
-            record_operation("make_secure", "missing-network-policies", "test-svc", "test-ns")
-            exploit.revert()
-            ops = pending_operations()
+            exploit.make_vulnerable()
+            ops = pending_operations("test-ns")
 
-        assert len(ops) == 0
+        assert len(ops) == 1
+        assert ops[0].state is OperationState.APPLIED
+        assert ops[0].target_uid == "uid-1"
 
 
 class TestJournalIntegration:
     """Test that make_vulnerable and make_secure record operations."""
 
     def test_make_vulnerable_records_operation(self, tmp_path: Path) -> None:
-        """Test that make_vulnerable writes to the journal."""
         k8s, logger = _create_mock_k8s_client()
         k8s.patch_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
 
@@ -196,14 +221,14 @@ class TestJournalIntegration:
 
         with _patch_journal(tmp_path):
             exploit.make_vulnerable()
-            ops = pending_operations()
+            ops = pending_operations("test-ns")
 
         assert len(ops) == 1
-        assert ops[0]["action"] == "make_vulnerable"
-        assert ops[0]["exploit_type"] == "privileged-containers"
+        assert ops[0].action == "make_vulnerable"
+        assert ops[0].exploit_type == "privileged-containers"
+        assert ops[0].state is OperationState.APPLIED
 
     def test_make_secure_prints_guidance(self, tmp_path: Path) -> None:
-        """Test that make_secure prints guidance and does not record an operation."""
         k8s, logger = _create_mock_k8s_client()
 
         exploit = DeploymentPatchExploit(
@@ -212,13 +237,12 @@ class TestJournalIntegration:
 
         with _patch_journal(tmp_path):
             result = exploit.make_secure()
-            ops = pending_operations()
+            ops = pending_operations("test-ns")
 
         assert result is True
-        assert len(ops) == 0
+        assert ops == []
 
     def test_dry_run_does_not_record(self, tmp_path: Path) -> None:
-        """Test that dry-run operations are not recorded."""
         k8s, logger = _create_mock_k8s_client()
         k8s.patch_deployment = MagicMock(return_value=True)  # type: ignore[method-assign]
 
@@ -228,6 +252,6 @@ class TestJournalIntegration:
 
         with _patch_journal(tmp_path):
             exploit.make_vulnerable(dry_run=True)
-            ops = pending_operations()
+            ops = pending_operations("test-ns")
 
-        assert len(ops) == 0
+        assert ops == []

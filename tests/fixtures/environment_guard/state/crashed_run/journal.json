@@ -1,0 +1,26 @@
+{
+  "schema_version": 3,
+  "run_id": "00000000-0000-0000-0000-000000000010",
+  "cluster_uid": "00000000-0000-0000-0000-000000000001",
+  "namespace_uid": "00000000-0000-0000-0000-000000000002",
+  "profile_digest": "__PROFILE_DIGEST__",
+  "operations": [
+    {
+      "operation_id": "00000000-0000-0000-0000-000000000100",
+      "operation_class": "experiment",
+      "family": "mutate_network_policy",
+      "object_ref": {
+        "api_version": "networking.k8s.io/v1",
+        "kind": "NetworkPolicy",
+        "name": "kimera-netpol-000000000010",
+        "namespace": "example",
+        "scope": "namespaced",
+        "uid": "00000000-0000-0000-0000-000000000030",
+        "resource_version": null
+      },
+      "outcome": "in_progress",
+      "cleanup_of": null,
+      "recorded_at": "2026-01-01T00:01:00Z"
+    }
+  ]
+}

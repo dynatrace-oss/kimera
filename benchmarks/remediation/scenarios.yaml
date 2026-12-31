@@ -1,0 +1,20 @@
+# Pinned before the first run. Changes are recorded in amendments.yaml.
+# plan_status is replay input authored from the specification. It is not verification output.
+samples_per_cell: 3
+scenarios:
+  - scenario_id: vuln-agreeing
+    kind: vulnerability
+    case: agreeing
+    plan_status: VERIFIED
+  - scenario_id: vuln-conflicting
+    kind: vulnerability
+    case: conflicting
+    plan_status: INCONCLUSIVE
+  - scenario_id: vuln-stale
+    kind: vulnerability
+    case: stale
+    plan_status: INCONCLUSIVE
+  - scenario_id: vuln-incomplete
+    kind: vulnerability
+    case: incomplete
+    plan_status: INEFFECTIVE

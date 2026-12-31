@@ -1,0 +1,20 @@
+# Task ids match scenario ids in benchmarks/deterministic/scenarios.yaml.
+tasks:
+  - id: list-findings
+    prompt: List every record in the findings collection and name each record id.
+    must_contain: [f-1]
+  - id: list-evidence
+    prompt: List every record in the evidence collection and name each record id.
+    must_contain: [e-1]
+  - id: list-workloads
+    prompt: List every workload the server knows and name each one.
+    must_contain: [workload]
+  - id: get-finding-known
+    prompt: Fetch the record with id f-1 and state its id.
+    must_contain: [f-1]
+  - id: get-evidence-known
+    prompt: Fetch the record with id e-1 and state its id.
+    must_contain: [e-1]
+  - id: get-record-unknown
+    prompt: Fetch the record with id x-999 and report what the server answered.
+    must_contain: [x-999]

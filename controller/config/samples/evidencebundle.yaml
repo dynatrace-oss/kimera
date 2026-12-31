@@ -1,0 +1,30 @@
+apiVersion: evidence.kimera.dev/v1alpha1
+kind: EvidenceBundle
+metadata:
+  name: bundle-unguard-assessment
+  namespace: kimera-system
+spec:
+  owner: security-validation-team
+  bindingRef: dynatrace-production
+  source: https://dynatrace.example.com/api/v2/evidence/unguard
+  manifest:
+    ref: signed-manifest://dynatrace/unguard-assessment
+    digest: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  hashes:
+    - ref: observation-unguard-2027-01-15
+      sha256: "7777777777777777777777777777777777777777777777777777777777777777"
+  schemaVersions:
+    - document: evidence-bundle
+      version: evidence-bundle/v1
+  providerRefs:
+    - source: dynatrace
+      environment: production
+      kind: observation
+      nativeId: obs-unguard-2027-01-15
+  retention:
+    days: 90
+    expiresAt: "2027-04-15T00:00:00Z"
+  redaction:
+    state: unredacted
+  evidenceRefs:
+    - observation-unguard-2027-01-15

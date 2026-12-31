@@ -1,0 +1,80 @@
+version: 2
+
+project_name: kimera-controller
+
+# The GitHub release is created by the workflow so the controller/ tag stays untouched.
+release:
+  disable: true
+
+changelog:
+  disable: true
+
+builds:
+  - id: operator
+    main: ./cmd/operator
+    binary: kimera-operator
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w"]
+
+archives:
+  - formats: [tar.gz]
+
+dockers:
+  - id: operator-amd64
+    ids: [operator]
+    goos: linux
+    goarch: amd64
+    use: buildx
+    dockerfile: kindharness/image/Dockerfile.operator
+    image_templates:
+      - "ghcr.io/dynatrace-oss/kimera-controller:{{ .Version }}-amd64"
+    build_flag_templates:
+      - "--platform=linux/amd64"
+      - "--label=org.opencontainers.image.source=https://github.com/dynatrace-oss/kimera"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+  - id: operator-arm64
+    ids: [operator]
+    goos: linux
+    goarch: arm64
+    use: buildx
+    dockerfile: kindharness/image/Dockerfile.operator
+    image_templates:
+      - "ghcr.io/dynatrace-oss/kimera-controller:{{ .Version }}-arm64"
+    build_flag_templates:
+      - "--platform=linux/arm64"
+      - "--label=org.opencontainers.image.source=https://github.com/dynatrace-oss/kimera"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+
+docker_manifests:
+  - name_template: "ghcr.io/dynatrace-oss/kimera-controller:{{ .Version }}"
+    image_templates:
+      - "ghcr.io/dynatrace-oss/kimera-controller:{{ .Version }}-amd64"
+      - "ghcr.io/dynatrace-oss/kimera-controller:{{ .Version }}-arm64"
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+    documents: ["${artifact}.spdx.json"]
+    args: ["$artifact", "--output", "spdx-json=$document"]
+
+signs:
+  - id: checksums
+    cmd: cosign
+    artifacts: checksum
+    output: true
+    signature: "${artifact}.sigstore.json"
+    args: ["sign-blob", "--yes", "--bundle=${signature}", "${artifact}"]
+
+docker_signs:
+  - cmd: cosign
+    artifacts: manifests
+    output: true
+    args: ["sign", "--yes", "${artifact}@${digest}"]

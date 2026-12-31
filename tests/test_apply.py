@@ -263,6 +263,81 @@ class TestResourceApplierApply:
         assert total == 2
 
 
+class TestResourceApplierGuardedWrites:
+    """Guarded application declares complete effects before using the writer."""
+
+    def setup_method(self):
+        self.k8s, self.mock_networking, self.mock_logger = _create_mock_k8s_client()
+        self.writer = MagicMock()
+        self.operation = self.writer.begin_operation.return_value
+        self.applier = ResourceApplier(
+            self.k8s,
+            self.mock_logger,
+            mutation_writer=self.writer,
+            run_id="run-1",
+        )
+
+    def test_apply_from_file_uses_writer_with_run_owned_manifest(self, tmp_path):
+        f = tmp_path / "policy.yaml"
+        f.write_text(
+            "apiVersion: networking.k8s.io/v1\n"
+            "kind: NetworkPolicy\n"
+            "metadata:\n"
+            "  name: test-policy\n"
+            "spec:\n"
+            "  podSelector: {}\n"
+        )
+        self.operation.create_owned_object.side_effect = lambda effect: effect.target.model_copy(
+            update={"uid": "uid-1", "resource_version": "7"}
+        )
+
+        result = self.applier.apply_from_file(f, "test-ns")
+
+        assert tuple(result) == (1, 1)
+        family, effects = self.writer.begin_operation.call_args.args
+        assert family == "mutate_network_policy"
+        assert len(effects) == 1
+        assert effects[0].body["metadata"]["labels"]["kimera.io/run-id"] == "run-1"
+        assert result.object_refs[0].uid == "uid-1"
+        self.operation.create_owned_object.assert_called_once_with(effects[0])
+        self.operation.complete.assert_called_once_with()
+        self.mock_networking.create_namespaced_network_policy.assert_not_called()
+
+    def test_apply_exploit_patches_uses_writer(self, tmp_path):
+        f = tmp_path / "exploit.yaml"
+        f.write_text(
+            "target:\n"
+            "  deployment: web\n"
+            "type: missing-security-context\n"
+            "patches:\n"
+            "  - op: add\n"
+            "    path: /spec/template/spec/containers/0/securityContext\n"
+            "    value: {}\n"
+        )
+        self.operation.patch_deployment.side_effect = lambda effect: effect.target
+
+        with patch.object(self.k8s, "patch_deployment") as legacy_patch:
+            result = self.applier.apply_exploit_patches(f)
+
+        assert tuple(result) == (1, 1)
+        family, effects = self.writer.begin_operation.call_args.args
+        assert family == "mutate_deployment"
+        assert effects[0].target.name == "web"
+        assert effects[0].target.namespace == "test-ns"
+        self.operation.patch_deployment.assert_called_once_with(effects[0])
+        legacy_patch.assert_not_called()
+
+    def test_apply_exploit_patches_without_valid_documents_does_not_open_operation(self, tmp_path):
+        f = tmp_path / "exploit.yaml"
+        f.write_text("type: missing-security-context\npatches: []\n")
+
+        result = self.applier.apply_exploit_patches(f)
+
+        assert tuple(result) == (0, 1)
+        assert result.effects == ()
+        self.writer.begin_operation.assert_not_called()
+
+
 class TestSupportedKinds:
     """Test SUPPORTED_KINDS configuration."""
 

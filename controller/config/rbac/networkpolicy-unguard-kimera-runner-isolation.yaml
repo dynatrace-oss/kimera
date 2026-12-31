@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kimera-runner-isolation
+  namespace: unguard
+spec:
+  egress: []
+  ingress: []
+  podSelector:
+    matchExpressions:
+    - key: kimera.dev/run-id
+      operator: Exists
+  policyTypes:
+  - Ingress
+  - Egress

@@ -1,0 +1,18 @@
+{
+  "api_calls": [],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "--dry-run",
+        "apply",
+        "kimera-remediations.yaml"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] Injected app.kubernetes.io/managed-by: kimera on ledger-ingress\n[INFO] DRY RUN: Would create NetworkPolicy ledger-ingress in payments\n"
+    }
+  ],
+  "journal": null
+}

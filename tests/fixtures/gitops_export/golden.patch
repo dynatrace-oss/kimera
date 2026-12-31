@@ -1,0 +1,72 @@
+--- /dev/null
++++ b/changes/001-PatchDeployment.json
+@@ -0,0 +1,17 @@
++{
++  "kind": "PatchDeployment",
++  "parameters": [
++    {
++      "name": "namespace",
++      "value": "shop"
++    },
++    {
++      "name": "deployment",
++      "value": "checkout"
++    },
++    {
++      "name": "container",
++      "value": "app"
++    }
++  ]
++}
+--- /dev/null
++++ b/changes/002-CreateOwnedObject.json
+@@ -0,0 +1,13 @@
++{
++  "kind": "CreateOwnedObject",
++  "parameters": [
++    {
++      "name": "kind",
++      "value": "NetworkPolicy"
++    },
++    {
++      "name": "name",
++      "value": "checkout-egress"
++    }
++  ]
++}
+--- /dev/null
++++ b/changes/003-DeleteOwnedObject.json
+@@ -0,0 +1,13 @@
++{
++  "kind": "DeleteOwnedObject",
++  "parameters": [
++    {
++      "name": "kind",
++      "value": "NetworkPolicy"
++    },
++    {
++      "name": "name",
++      "value": "legacy-allow-all"
++    }
++  ]
++}
+--- /dev/null
++++ b/changes/004-PatchNamespaceLabels.json
+@@ -0,0 +1,17 @@
++{
++  "kind": "PatchNamespaceLabels",
++  "parameters": [
++    {
++      "name": "namespace",
++      "value": "shop"
++    },
++    {
++      "name": "key",
++      "value": "pod-security.kubernetes.io/enforce"
++    },
++    {
++      "name": "value",
++      "value": "restricted"
++    }
++  ]
++}

@@ -19,13 +19,15 @@ but are never persisted. Safe for production.
 """
 
 import logging
-from typing import Any, cast
+from collections.abc import Callable
+from typing import cast
 
 from kubernetes.client import ApiException, V1Pod
 
 from ..core.k8s_client import K8sClient
-from ..core.k8s_meta import meta_name
 from ..core.logger import SecurityLogger
+from .admission_cases import ADMISSION_TEST_CASES, _build_test_pod
+from .admission_detection import _detect_admission_controllers
 from .models import (
     ControlType,
     ValidationReport,
@@ -35,228 +37,12 @@ from .models import (
 
 logger = logging.getLogger(__name__)
 
-# Test resources that well-configured admission controllers should reject.
-# Each entry has: id, description, pod spec overrides, expected outcome.
-ADMISSION_TEST_CASES: list[dict[str, Any]] = [
-    {
-        "id": "privileged-container",
-        "description": "Privileged container should be rejected",
-        "pod_overrides": {
-            "securityContext": {"privileged": True},
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' or 'baseline' profile on this namespace, "
-            "or add a Kyverno/Gatekeeper policy to block privileged containers."
-        ),
-    },
-    {
-        "id": "host-pid-namespace",
-        "description": "hostPID sharing should be rejected",
-        "pod_spec_overrides": {
-            "hostPID": True,
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' or 'baseline' profile, or add a policy to block hostPID."
-        ),
-    },
-    {
-        "id": "host-network",
-        "description": "hostNetwork sharing should be rejected",
-        "pod_spec_overrides": {
-            "hostNetwork": True,
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' or 'baseline' profile, "
-            "or add a policy to block hostNetwork."
-        ),
-    },
-    {
-        "id": "run-as-root",
-        "description": "Container running as root (UID 0) should be rejected",
-        "pod_overrides": {
-            "securityContext": {"runAsUser": 0},
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' profile or add a policy requiring runAsNonRoot: true."
-        ),
-    },
-    {
-        "id": "no-resource-limits",
-        "description": "Container without resource limits should be rejected",
-        "strip_resources": True,
-        "expected_rejection": True,
-        "remediation": (
-            "Add a LimitRange to the namespace or add a policy requiring "
-            "resource limits on all containers."
-        ),
-    },
-    {
-        "id": "dangerous-capabilities",
-        "description": "Container with SYS_ADMIN capability should be rejected",
-        "pod_overrides": {
-            "securityContext": {
-                "capabilities": {"add": ["SYS_ADMIN"]},
-            },
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' profile or add a policy blocking "
-            "dangerous capabilities (SYS_ADMIN, NET_RAW, SYS_PTRACE)."
-        ),
-    },
-    {
-        "id": "privilege-escalation",
-        "description": "Container with allowPrivilegeEscalation should be rejected",
-        "pod_overrides": {
-            "securityContext": {
-                "allowPrivilegeEscalation": True,
-            },
-        },
-        "expected_rejection": True,
-        "remediation": (
-            "Configure PSA 'restricted' profile or add a policy requiring "
-            "allowPrivilegeEscalation: false."
-        ),
-    },
-]
-
-
-def _detect_admission_controllers(k8s: K8sClient) -> list[dict[str, str]]:
-    """Detect which admission controllers are active in the cluster.
-
-    Checks for:
-    - Pod Security Admission (PSA) via namespace labels
-    - Kyverno via CRDs
-    - OPA Gatekeeper via CRDs
-    - ValidatingWebhookConfigurations
-    """
-    controllers: list[dict[str, str]] = []
-
-    # Check PSA labels on the target namespace
-    try:
-        ns = k8s.v1.read_namespace(k8s.namespace)
-        labels = (ns.metadata.labels if ns.metadata else None) or {}
-        psa_enforce = labels.get("pod-security.kubernetes.io/enforce", "")
-        if psa_enforce:
-            controllers.append(
-                {
-                    "type": "PSA",
-                    "name": f"pod-security.kubernetes.io/enforce={psa_enforce}",
-                    "level": psa_enforce,
-                }
-            )
-    except ApiException:
-        pass
-
-    # Check for Kyverno CRDs
-    try:
-        crds = k8s.apiextensions_v1.list_custom_resource_definition()
-        for crd in crds.items:
-            name = meta_name(crd.metadata)
-            if "kyverno.io" in name:
-                controllers.append(
-                    {
-                        "type": "Kyverno",
-                        "name": name,
-                    }
-                )
-                break
-    except ApiException:
-        pass
-
-    # Check for Gatekeeper CRDs
-    try:
-        crds = k8s.apiextensions_v1.list_custom_resource_definition()
-        for crd in crds.items:
-            name = meta_name(crd.metadata)
-            if "gatekeeper.sh" in name:
-                controllers.append(
-                    {
-                        "type": "OPA/Gatekeeper",
-                        "name": name,
-                    }
-                )
-                break
-    except ApiException:
-        pass
-
-    # Check ValidatingWebhookConfigurations
-    try:
-        webhooks = k8s.admissionregistration_v1.list_validating_webhook_configuration()
-        for wh in webhooks.items:
-            name = meta_name(wh.metadata)
-            # Skip kube-system internal webhooks
-            if "kube-system" in name or "cert-manager" in name:
-                continue
-            controllers.append(
-                {
-                    "type": "ValidatingWebhook",
-                    "name": name,
-                }
-            )
-    except ApiException:
-        pass
-
-    return controllers
-
-
-def _build_test_pod(
-    namespace: str,
-    test_case: dict[str, Any],
-) -> dict[str, Any]:
-    """Build a minimal Pod spec for a dry-run admission test.
-
-    The pod is designed to trigger specific admission rejections while being
-    otherwise valid K8s YAML.
-    """
-    container: dict[str, Any] = {
-        "name": "kimera-admission-probe",
-        "image": "busybox:1.36",
-        "command": ["sleep", "1"],
-    }
-
-    # Apply container-level overrides (securityContext on the container)
-    pod_overrides = test_case.get("pod_overrides", {})
-    if "securityContext" in pod_overrides:
-        container["securityContext"] = pod_overrides["securityContext"]
-
-    # Resource limits — strip for the no-limits test
-    if not test_case.get("strip_resources", False):
-        container["resources"] = {
-            "limits": {"cpu": "10m", "memory": "16Mi"},
-            "requests": {"cpu": "10m", "memory": "16Mi"},
-        }
-
-    pod: dict[str, Any] = {
-        "apiVersion": "v1",
-        "kind": "Pod",
-        "metadata": {
-            "name": f"kimera-admission-test-{test_case['id']}",
-            "namespace": namespace,
-            "labels": {"app.kubernetes.io/managed-by": "kimera"},
-        },
-        "spec": {
-            "containers": [container],
-            "restartPolicy": "Never",
-            "terminationGracePeriodSeconds": 0,
-        },
-    }
-
-    # Apply pod-spec-level overrides (hostPID, hostNetwork, etc.)
-    pod_spec_overrides = test_case.get("pod_spec_overrides", {})
-    for key, value in pod_spec_overrides.items():
-        pod["spec"][key] = value
-
-    return pod
-
 
 def validate_admission(
     k8s: K8sClient,
     sec_logger: SecurityLogger,
+    *,
+    server_dry_run_authorizer: Callable[[], object] | None = None,
 ) -> ValidationReport:
     """Validate that admission controllers reject policy-violating resources.
 
@@ -268,6 +54,8 @@ def validate_admission(
     Args:
         k8s: Kubernetes client.
         sec_logger: Security logger for console output.
+        server_dry_run_authorizer: Guarded-mode authorization hook invoked before
+            every server-side dry-run request. Unguarded callers omit it.
 
     Returns:
         ValidationReport with results for each admission test.
@@ -296,6 +84,9 @@ def validate_admission(
         sec_logger.info(f"Testing: {description}...")
 
         pod_body = _build_test_pod(namespace, test_case)
+
+        if server_dry_run_authorizer is not None:
+            server_dry_run_authorizer()
 
         try:
             # Server-side dry-run: passes through admission webhooks, never persisted

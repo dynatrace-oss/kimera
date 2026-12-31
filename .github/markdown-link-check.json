@@ -1,0 +1,10 @@
+{
+  "ignorePatterns": [
+    { "pattern": "^https?://" }
+  ],
+  "replacementPatterns": [
+    { "pattern": "^/kimera/reference/$", "replacement": "{{BASEURL}}/docs/src/content/docs/reference/index.md" },
+    { "pattern": "^/kimera/$", "replacement": "{{BASEURL}}/docs/src/content/docs/index.md" },
+    { "pattern": "^/kimera/([^#]+)/(#.*)?$", "replacement": "{{BASEURL}}/docs/src/content/docs/$1.md" }
+  ]
+}

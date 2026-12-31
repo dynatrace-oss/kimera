@@ -297,6 +297,19 @@ class _PreludeSandbox:
         return port
 
 
+class TestPreludeBashFallbackCommand:
+    """The bash fallback passes host and port as positional arguments, never spliced into the script."""
+
+    def test_port_open_bash_fallback_uses_positional_arguments(self):
+        assert (
+            """if timeout "$3" bash -c 'exec 3<>/dev/tcp/"$0"/"$1"' "$1" "$2" >/dev/null 2>&1; then"""
+            in PROBE_PRELUDE
+        )
+
+    def test_port_open_bash_fallback_has_no_spliced_host_or_port(self):
+        assert 'bash -c "exec 3<>/dev/tcp/$1/$2"' not in PROBE_PRELUDE
+
+
 class TestProbePreludeBehaviour(_PreludeSandbox):
     """Execute the emitted prelude under /bin/sh with tool availability controlled via PATH.
 

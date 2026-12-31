@@ -1,0 +1,49 @@
+{
+  "revision": "078d0b9588a148d13e4561eaca78ff7aa0912886",
+  "provenance": "Local test inputs and source-derived expectations. No captured responses.",
+  "namespace": "fixture-ns",
+  "requests": {
+    "list": [],
+    "raw": ["execute-dql", {"dqlQueryString": "fetch spans"}],
+    "generated": ["execute-dql", {"dqlQueryString": "fetch security.events"}],
+    "compliance": ["execute-dql", {"dqlQueryString": "fetch security.events, from:-7d\n| filter dt.openpipeline.source == \"built-in-security-events\"\n| filter event.type == \"COMPLIANCE_FINDING\"\n| filter k8s.cluster.name == \"fixture-cluster\"\n| filter compliance.result.status.level == \"FAILED\"\n| filter k8s.namespace.name == \"fixture-ns\"\n| summarize findings = count(), by:{compliance.result.object.name, compliance.rule.title}\n| sort findings desc"}],
+    "topology": ["execute-dql", {"dqlQueryString": "smartscapeEdges calls, from:-30m\n| filter source_type == \"SERVICE\" and target_type == \"SERVICE\"\n| fieldsAdd source_name = getNodeField(source_id, \"name\"),\n    target_name = getNodeField(target_id, \"name\")\n| fields source_name, target_name"}],
+    "process-group": ["execute-dql", {"dqlQueryString": "fetch dt.entity.process_group_instance\n| filter k8s.namespace.name == \"fixture-ns\"\n| filter k8s.cluster.name == \"fixture-cluster\""}],
+    "resource": ["execute-dql", {"dqlQueryString": "fetch security.events, from:-7d\n| filter dt.openpipeline.source == \"built-in-security-events\"\n| filter event.type == \"COMPLIANCE_FINDING\"\n| filter contains(lower(compliance.rule.title), \"resource\") or contains(lower(compliance.rule.title), \"limit\")\n| filter compliance.result.status.level == \"FAILED\"\n| filter k8s.namespace.name == \"fixture-ns\"\n| summarize findings = count(), by:{compliance.result.object.name, compliance.rule.title}\n| sort findings desc"}],
+    "create-compliance": ["create-dql", {"request": "Query security.events for FAILED compliance findings (compliance.result.status.level == \"FAILED\") with dt.openpipeline.source == \"built-in-security-events\", k8s.namespace.name == 'fixture-ns'. Group by compliance.result.object.name and compliance.rule.title."}],
+    "create-topology": ["create-dql", {"request": "Query smartscapeEdges calls to show service-to-service communication edges. Restrict to source_type == \"SERVICE\" and target_type == \"SERVICE\"; SERVICE nodes carry no namespace or cluster attribute, so do not filter on one. Resolve display names with getNodeField(source_id, 'name') and getNodeField(target_id, 'name')."}],
+    "create-resource": ["create-dql", {"request": "Query security.events for FAILED compliance findings (compliance.result.status.level == \"FAILED\") with dt.openpipeline.source == \"built-in-security-events\", compliance.rule.title containing 'resource', k8s.namespace.name == 'fixture-ns'. Group by compliance.result.object.name and compliance.rule.title."}]
+  },
+  "responses": {
+    "two-blocks": {"content": [{"type": "text", "text": "Query metadata:\n{\"grail\": {}, \"scannedRecords\": 100}"}, {"type": "text", "text": "Query result records:\n[{\"name\": \"pod-1\"}]"}]},
+    "finding": {"content": [{"type": "text", "text": "Query result records:\n[{\"compliance.result.object.name\":\"pod-1\",\"compliance.rule.title\":\"rule-1\",\"findings\":3}]"}]},
+    "edge": {"content": [{"type": "text", "text": "{\"records\":[{\"source_name\":\"svc-a\",\"target_name\":\"svc-b\"}]}"}]},
+    "opaque-row": {"content": [{"type": "text", "text": "{\"records\":[{\"x\":1}]}"}]},
+    "empty": {"content": [{"type": "text", "text": "[]"}]},
+    "non-json": {"content": [{"type": "text", "text": "not json at all"}]},
+    "list-without-davis": {"tools": [{"name": "execute-dql", "description": "Execute DQL", "inputSchema": {"type": "object"}}]},
+    "list-create": {"tools": [{"name": "create-dql", "description": "NL2DQL", "inputSchema": {"type": "object"}}]},
+    "create-ok": {"content": [{"type": "text", "text": "{\"dql\":\"fetch security.events\",\"status\":\"SUCCESSFUL\",\"metadata\":{}}"}]},
+    "create-failed": {"content": [{"type": "text", "text": "{\"dql\":\"\",\"status\":\"FAILED\",\"metadata\":{\"notifications\":[{\"message\":\"Cannot generate\"}]}}"}]},
+    "create-forbidden": {"content": [{"type": "text", "text": "{\"error\":{\"code\":403,\"message\":\"Forbidden\",\"details\":{\"missingScopes\":[\"davis-copilot:nl2dql:execute\"]}}}"}]},
+    "unauthorized": {"transport_status": 401},
+    "forbidden": {"transport_status": 403},
+    "server-error": {"transport_status": 500}
+  },
+  "cases": [
+    {"name":"raw-records","entry":"read","steps":[["raw","two-blocks"]],"expected":[{"name":"pod-1"}]},
+    {"name":"raw-empty","entry":"read","steps":[["raw","empty"]],"expected":[]},
+    {"name":"raw-non-json","entry":"read","steps":[["raw","non-json"]],"expected":[]},
+    {"name":"raw-401","entry":"read","steps":[["raw","unauthorized"]],"expected":["QueryDeniedError","Access denied (HTTP 401) by https://fixture.invalid/platform-reserved/mcp-gateway/v0.1/servers/dynatrace-mcp/mcp. The token is missing, malformed or expired."]},
+    {"name":"raw-403","entry":"read","steps":[["raw","forbidden"]],"expected":["QueryDeniedError","Access denied (HTTP 403) by https://fixture.invalid/platform-reserved/mcp-gateway/v0.1/servers/dynatrace-mcp/mcp. The token is missing the scopes this request needs."]},
+    {"name":"raw-500","entry":"read","steps":[["raw","server-error"]],"expected":["ExceptionGroup","transport (1 sub-exception)"]},
+    {"name":"targeted-full","entry":"targeted","scope":"all","cluster":"fixture-cluster","steps":[["compliance","finding"],["topology","edge"],["process-group","opaque-row"]],"expected":["targeted",3,"  pod-1: rule-1 (count: 3)","  svc-a -> svc-b"]},
+    {"name":"targeted-empty","entry":"targeted","scope":"missing-resource-limits","steps":[["resource","empty"]],"expected":["targeted",0,"",""]},
+    {"name":"targeted-denied","entry":"targeted","scope":"missing-resource-limits","steps":[["resource","forbidden"]],"expected":["targeted",0,"",""]},
+    {"name":"davis-not-listed","entry":"davis","scope":"missing-resource-limits","steps":[["list","list-without-davis"],["resource","finding"]],"expected":["davis (fallback: targeted)",1,"  pod-1: rule-1 (count: 3)",""]},
+    {"name":"davis-in-band-denial","entry":"davis","scope":"missing-resource-limits","steps":[["list","list-create"],["create-resource","create-forbidden"],["resource","finding"]],"expected":["targeted",1,"  pod-1: rule-1 (count: 3)",""]},
+    {"name":"davis-supplement","entry":"davis","scope":"all","steps":[["list","list-create"],["create-compliance","create-ok"],["generated","finding"],["create-topology","create-failed"],["topology","edge"]],"expected":["davis (create-dql)",2,"  pod-1: rule-1 (count: 3)","  svc-a -> svc-b"]},
+    {"name":"model-selected-read","entry":"llm-query","scope":"missing-resource-limits","model_text":"[{\"purpose\":\"bad\",\"query\":\"SELECT * FROM foo\"},{\"purpose\":\"test\",\"query\":\"fetch security.events\"}]","steps":[["generated","finding"]],"expected":["llm-query",1,"  pod-1: rule-1 (count: 3)",""]},
+    {"name":"model-unparseable","entry":"llm-query","scope":"missing-resource-limits","model_text":"not json at all","steps":[],"expected":["llm-query",0,"",""],"summary":"LLM generated no valid queries"}
+  ]
+}

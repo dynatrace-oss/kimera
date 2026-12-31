@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "ProviderRef": {
+      "additionalProperties": false,
+      "description": "An opaque native identifier in one provider environment and entity kind.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "environment": {
+          "title": "Environment",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "native_id": {
+          "title": "Native Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "environment",
+        "kind",
+        "native_id"
+      ],
+      "title": "ProviderRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Native fix advice and context. Each reference keeps its own provider and environment.",
+  "properties": {
+    "fix": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderRef",
+          "patternProperties": {
+            "^": {
+              "not": {
+                "pattern": "\u0000"
+              },
+              "pattern": "\\S"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "security_advisor": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProviderRef",
+        "patternProperties": {
+          "^": {
+            "not": {
+              "pattern": "\u0000"
+            },
+            "pattern": "\\S"
+          }
+        }
+      },
+      "title": "Security Advisor",
+      "type": "array"
+    },
+    "topology": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProviderRef",
+        "patternProperties": {
+          "^": {
+            "not": {
+              "pattern": "\u0000"
+            },
+            "pattern": "\\S"
+          }
+        }
+      },
+      "title": "Topology",
+      "type": "array"
+    },
+    "problems": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProviderRef",
+        "patternProperties": {
+          "^": {
+            "not": {
+              "pattern": "\u0000"
+            },
+            "pattern": "\\S"
+          }
+        }
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "traces": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProviderRef",
+        "patternProperties": {
+          "^": {
+            "not": {
+              "pattern": "\u0000"
+            },
+            "pattern": "\\S"
+          }
+        }
+      },
+      "title": "Traces",
+      "type": "array"
+    },
+    "entities": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProviderRef",
+        "patternProperties": {
+          "^": {
+            "not": {
+              "pattern": "\u0000"
+            },
+            "pattern": "\\S"
+          }
+        }
+      },
+      "title": "Entities",
+      "type": "array"
+    }
+  },
+  "title": "ProviderExtension",
+  "type": "object"
+}

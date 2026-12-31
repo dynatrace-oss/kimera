@@ -1,0 +1,34 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kimera-run-finalizer.validation.kimera.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+    - apiGroups:
+      - validation.kimera.dev
+      apiVersions:
+      - v1alpha1
+      operations:
+      - UPDATE
+      resources:
+      - validationruns
+      scope: '*'
+    - apiGroups:
+      - validation.kimera.dev
+      apiVersions:
+      - v1alpha1
+      operations:
+      - UPDATE
+      resources:
+      - validationruns/status
+      scope: '*'
+  validations:
+  - expression: '!((has(oldObject.metadata.finalizers) && ''validation.kimera.dev/run-cleanup''
+      in oldObject.metadata.finalizers) && !(has(object.metadata.finalizers) && ''validation.kimera.dev/run-cleanup''
+      in object.metadata.finalizers)) || request.userInfo.username == ''system:serviceaccount:kimera-system:kimera-controller'''
+    message: only the controller may remove the validation run cleanup finalizer

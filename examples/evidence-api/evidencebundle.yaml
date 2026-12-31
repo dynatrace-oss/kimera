@@ -1,0 +1,15 @@
+apiVersion: evidence.kimera.dev/v1alpha1
+kind: EvidenceBundle
+metadata:
+  name: example-bundle
+  namespace: default
+spec:
+  owner: security-team-a
+  bindingRef: example-provider
+  source: example-provider-production-scan-001
+  manifest:
+    ref: signed-manifest://example-provider/bundles/scan-001
+    digest: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  evidenceRefs:
+    - evidence-object-001
+    - evidence-object-002

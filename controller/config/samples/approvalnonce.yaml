@@ -1,0 +1,12 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: ApprovalNonce
+metadata:
+  name: nonce-e7bc5b9860cef1b9a50093fdd8f93ea87bb9c0a836f4c5a32ee08bc59f31d601
+spec:
+  state: Consumed
+  receiptDigest: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  keyId: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  issuer: kimera-trust-bundle
+  expiresAt: "2027-01-15T01:00:00Z"
+  consumedBy: 1b6c8d2e-4f5a-4b6c-9d7e-0f1a2b3c4d5e
+  consumedAt: "2027-01-15T00:30:00Z"

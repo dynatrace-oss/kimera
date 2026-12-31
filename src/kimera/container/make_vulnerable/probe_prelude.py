@@ -21,13 +21,35 @@ kimera_port_open() {{
     if command -v nc >/dev/null 2>&1; then
         if nc -z -w "$3" "$1" "$2" >/dev/null 2>&1; then echo OPEN; else echo CLOSED; fi
     elif command -v bash >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
-        if timeout "$3" bash -c "exec 3<>/dev/tcp/$1/$2" >/dev/null 2>&1; then
+        if timeout "$3" bash -c 'exec 3<>/dev/tcp/"$0"/"$1"' "$1" "$2" >/dev/null 2>&1; then
             echo OPEN
         else
             echo CLOSED
         fi
     else
         echo "{UNKNOWN_STATE}"
+    fi
+}}
+
+kimera_port_open_detailed() {{
+    if command -v bash >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
+        timeout "$3" bash -c 'exec 3<>/dev/tcp/"$0"/"$1"' "$1" "$2" >/dev/null 2>&1
+        _rc=$?
+        if [ "$_rc" -eq 0 ]; then
+            echo OPEN
+        elif [ "$_rc" -eq 124 ]; then
+            echo TIMEOUT
+        else
+            echo REFUSED
+        fi
+    elif command -v nc >/dev/null 2>&1; then
+        if nc -z -w "$3" "$1" "$2" >/dev/null 2>&1; then
+            echo OPEN
+        else
+            echo INDETERMINATE
+        fi
+    else
+        echo INDETERMINATE
     fi
 }}
 
@@ -69,6 +91,34 @@ kimera_http_reachable() {{
         echo "REACHABLE (HTTP $_code)"
     else
         echo UNREACHABLE
+    fi
+}}
+
+kimera_http_reachable_detailed() {{
+    if command -v curl >/dev/null 2>&1; then
+        _code=$(curl -sk -o /dev/null -w "%{{http_code}}" -m "$2" "$1" 2>/dev/null)
+        _rc=$?
+        if [ "$_rc" -eq 0 ]; then
+            case $_code in
+                [1-5][0-9][0-9]) echo "STATUS $_code" ;;
+                *) echo INDETERMINATE ;;
+            esac
+        elif [ "$_rc" -eq 7 ]; then
+            echo REFUSED
+        elif [ "$_rc" -eq 28 ]; then
+            echo TIMEOUT
+        else
+            echo INDETERMINATE
+        fi
+    elif command -v wget >/dev/null 2>&1; then
+        _code=$(wget -q -O /dev/null -T "$2" -S "$1" 2>&1 \\
+                | awk '$1 ~ /^HTTP\\//{{print $2}}' | tail -1)
+        case $_code in
+            [1-5][0-9][0-9]) echo "STATUS $_code" ;;
+            *) echo INDETERMINATE ;;
+        esac
+    else
+        echo INDETERMINATE
     fi
 }}
 

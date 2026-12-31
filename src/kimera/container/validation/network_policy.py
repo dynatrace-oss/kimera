@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from uuid import UUID
+
+from kimera.domain.mutation import MutationWriter
+from kimera.domain.object_ref import ObjectRef
 
 from ...application.config.schemas import NetworkTopologyEntry
 from ..core.k8s_client import K8sClient
@@ -28,7 +32,14 @@ from .netpol_checks import (
     _check_policy_reachability,
     _discover_namespace_services,
 )
-from .netpol_probe import _cleanup_probe_pod, _deploy_probe_pod, _test_connectivity
+from .netpol_probe import (
+    PROBE_POD_NAME,
+    _cleanup_probe_pod,
+    _deploy_probe_pod,
+    _test_connectivity,
+    cleanup_probe_pod,
+    deploy_probe_pod,
+)
 from .netpol_targets import (
     CROSS_NAMESPACE_TARGETS,
     INFRASTRUCTURE_TARGETS,
@@ -47,10 +58,30 @@ _TARGET_SUITES = (
 _MAX_INTRA_NAMESPACE_TARGETS = 5
 
 
+def _cleanup_guarded_probe(
+    pod_ref: ObjectRef | None,
+    mutation_writer: MutationWriter,
+    sec_logger: SecurityLogger,
+    *,
+    cleanup_of: UUID | None,
+) -> None:
+    if pod_ref is None:
+        return
+    if cleanup_of is None:
+        sec_logger.warning("Could not clean up probe pod: creation operation id unavailable")
+        return
+    failure = cleanup_probe_pod(pod_ref, mutation_writer, cleanup_of=cleanup_of)
+    if failure is not None:
+        sec_logger.warning(f"Could not clean up probe pod: {failure}")
+
+
 def validate_network_policies(
     k8s: K8sClient,
     sec_logger: SecurityLogger,
     network_topology: dict[str, NetworkTopologyEntry] | None = None,
+    *,
+    mutation_writer: MutationWriter | None = None,
+    run_id: str | None = None,
 ) -> ValidationReport:
     """Validate that NetworkPolicies actually block unauthorized traffic.
 
@@ -62,6 +93,8 @@ def validate_network_policies(
         sec_logger: Security logger for console output.
         network_topology: Profile topology, so declared external egress is checked
             alongside the pod-to-pod flows.
+        mutation_writer: Guarded write surface for probe creation and cleanup.
+        run_id: Owning run identifier required with ``mutation_writer``.
 
     Returns:
         ValidationReport with results for each connectivity test.
@@ -94,9 +127,31 @@ def validate_network_policies(
 
     # Deploy probe pod
     sec_logger.info("Deploying network probe pod...")
-    probe_failure = _deploy_probe_pod(k8s, namespace)
+    probe_ref: ObjectRef | None = None
+    probe_operation_id: UUID | None = None
+    probe_pod_name = PROBE_POD_NAME
+    if mutation_writer is None:
+        probe_failure = _deploy_probe_pod(k8s, namespace)
+    elif run_id is None:
+        probe_failure = "guarded probe validation requires a run id"
+    else:
+        probe_ref, probe_operation_id, probe_failure = deploy_probe_pod(
+            k8s,
+            namespace,
+            mutation_writer=mutation_writer,
+            run_id=run_id,
+        )
+        if probe_ref is not None and probe_ref.name is not None:
+            probe_pod_name = probe_ref.name
 
     if probe_failure is not None:
+        if mutation_writer is not None:
+            _cleanup_guarded_probe(
+                probe_ref,
+                mutation_writer,
+                sec_logger,
+                cleanup_of=probe_operation_id,
+            )
         sec_logger.warning(
             f"Could not deploy probe pod ({probe_failure}). "
             "Active connectivity tests were NOT executed — no control below was verified."
@@ -128,11 +183,16 @@ def validate_network_policies(
         )
         return report
 
+    def probe_connectivity(host: str, port: int) -> str:
+        if mutation_writer is None:
+            return _test_connectivity(k8s, namespace, host, port)
+        return _test_connectivity(k8s, namespace, host, port, pod_name=probe_pod_name)
+
     try:
         for targets, control_name in _TARGET_SUITES:
             for target in targets:
                 sec_logger.info(f"Testing: {target['label']}...")
-                state = _test_connectivity(k8s, namespace, target["host"], target["port"])
+                state = probe_connectivity(target["host"], target["port"])
                 actual, verdict, evidence = _verdict_for(state, target["host"], target["port"])
                 if target["should_block"]:
                     report.results.append(
@@ -156,7 +216,7 @@ def validate_network_policies(
             for svc in namespace_services[:_MAX_INTRA_NAMESPACE_TARGETS]:
                 svc_name = svc["name"]
                 svc_port = svc["port"]
-                state = _test_connectivity(k8s, namespace, svc_name, svc_port)
+                state = probe_connectivity(svc_name, svc_port)
                 actual, verdict, evidence = _verdict_for(state, svc_name, svc_port)
 
                 report.results.append(
@@ -181,7 +241,15 @@ def validate_network_policies(
 
     finally:
         sec_logger.info("Cleaning up probe pod...")
-        _cleanup_probe_pod(k8s, namespace)
+        if mutation_writer is None:
+            _cleanup_probe_pod(k8s, namespace)
+        else:
+            _cleanup_guarded_probe(
+                probe_ref,
+                mutation_writer,
+                sec_logger,
+                cleanup_of=probe_operation_id,
+            )
 
     passed = report.passed
     failed = report.failed

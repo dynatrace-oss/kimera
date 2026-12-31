@@ -1,0 +1,70 @@
+schema_version: 1
+valid_until: "2099-01-01T00:00:00Z"
+cluster:
+  uid: "00000000-0000-0000-0000-000000000001"
+namespace:
+  name: "example"
+  uid: "00000000-0000-0000-0000-000000000002"
+credentials:
+  kubeconfig:
+    path: "/tmp/kimera-example-kubeconfig"
+    context: "example-context"
+caller:
+  username: "system:serviceaccount:example:example"
+  groups:
+    - "example-operators"
+  extra:
+    example.com/principal:
+      - "example-principal"
+mutation_families:
+  - "mutate_deployment"
+  - "mutate_network_policy"
+  - "mutate_rbac"
+  - "mutate_namespace"
+  - "run_probe_pod"
+max_operations: 10
+run_deadline_seconds: 900
+convergence_deadline_seconds: 60
+dynatrace:
+  origin: "https://example.invalid"
+  token_env: "KIMERA_EXAMPLE_DT_TOKEN"
+  max_entity_age_seconds: 300
+state_dir: "/tmp/kimera-example-state"
+approval:
+  trusted_keys:
+    - "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+measurement_matrix:
+  measurements:
+    - name: "application-health"
+      category: "application"
+      protocol: "http"
+      destination: "example-service"
+      port: 8080
+      path: "/healthz"
+      timeout_seconds: 2
+      retries: 0
+      execution_point: "operator"
+    - name: "cloud-metadata-control"
+      category: "cloud_metadata"
+      protocol: "tcp"
+      destination: "169.254.169.254"
+      port: 80
+      timeout_seconds: 2
+      retries: 0
+      execution_point: "run_probe"
+    - name: "kubernetes-api-control"
+      category: "kubernetes_api"
+      protocol: "tcp"
+      destination: "kubernetes.default.svc"
+      port: 443
+      timeout_seconds: 2
+      retries: 0
+      execution_point: "run_probe"
+    - name: "cross-namespace-control"
+      category: "cross_namespace"
+      protocol: "tcp"
+      destination: "example-service.other-namespace.svc"
+      port: 8080
+      timeout_seconds: 2
+      retries: 0
+      execution_point: "run_probe"

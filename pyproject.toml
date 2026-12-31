@@ -50,6 +50,8 @@ classifiers = [
 ]
 dependencies = [
     "click>=8.3.3",
+    "cryptography>=50.0",
+    "httpx2>=2.12.0,<3",
     "kubernetes>=36.0.3",
     "pydantic>=2.0.0,<3",
     "pyyaml>=6.0",
@@ -70,8 +72,12 @@ mcp-server = [
 litellm = [
     "litellm>=1.100.0,<1.113.0",
 ]
+kev = [
+    "jsonschema>=4.26.0,<5",
+    "rfc3339-validator>=0.1.4,<1",
+]
 all = [
-    "kimera[llm,mcp-server,litellm]",
+    "kimera[llm,mcp-server,litellm,kev]",
 ]
 
 [project.urls]
@@ -84,6 +90,7 @@ Documentation = "https://dynatrace-oss.github.io/kimera/"
 [project.scripts]
 kimera = "kimera.exploit_k8s:main"
 kimera-mcp = "kimera.mcp:main"
+kimera-evidence-mcp = "kimera.evidence_mcp:main"
 
 [dependency-groups]
 dev = [
@@ -94,6 +101,7 @@ dev = [
     "pre-commit>=4.6.1",
     "pip-audit>=2.10.1",
     "pip>=26.2",
+    "types-jsonschema",
     "types-pyyaml>=6.0.12.20260906",
     # The suite covers the optional integrations, so a dev install carries them.
     "kimera[all]",
@@ -125,6 +133,7 @@ exclude_lines = [
 
 [tool.mypy]
 python_version = "3.11"
+python_executable = "$MYPY_CONFIG_FILE_DIR/.venv/bin/python"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -174,6 +183,8 @@ ignore = ["E501", "D100"]  # E501: handled by ruff format; D100: module docstrin
 "__init__.py" = ["F401", "D104"]
 "tests/**" = ["S101", "D"]
 "src/kimera/container/core/k8s_client.py" = ["S603"]
+# Fixed-argv formatter invocation inside the mirror generator, executable resolved via shutil.which.
+"tools/generate_operation_mirror.py" = ["S603"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

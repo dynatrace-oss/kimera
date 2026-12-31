@@ -1,0 +1,199 @@
+# Dual-run fixture scenarios.
+#
+# One scenario reproduces one baseline fixture as a runnable invocation
+# against the same mocked cluster environment. baseline_tests carries the exact
+# pytest IDs; the coverage test proves every collected tests/baseline ID is
+# claimed by exactly one scenario. compatibility mirrors the two baseline test
+# classes: contract (TestCliCompatibility) or removal
+# (TestObservedUnsafeEffectsForRemoval).
+version: 1
+scenarios:
+  - id: assess-json
+    slice: cli-read-surface
+    compatibility: contract
+    invocations: [["assess", "--json"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_assess_reports_findings_on_stdout_and_banner_on_stderr
+
+  - id: verify-insecure
+    slice: cli-read-surface
+    compatibility: contract
+    invocations: [["verify"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_verify_reports_the_selected_namespaces_pod_and_policy_status[False]
+    environment:
+      network_policy_names: ["ledger-ingress"]
+
+  - id: verify-secure
+    slice: cli-read-surface
+    compatibility: contract
+    invocations: [["verify"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_verify_reports_the_selected_namespaces_pod_and_policy_status[True]
+    environment:
+      pod_limits: true
+      network_policy_names: ["ledger-ingress"]
+
+  - id: generate
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["generate"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_writes_and_previews_validated_remediation_only
+
+  - id: dry-run-generate-apply
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["--dry-run", "generate", "--apply"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_dry_run_previews_policy_without_writing_to_api_or_journal[generate-apply]
+
+  - id: dry-run-apply-file
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["--dry-run", "apply", "kimera-remediations.yaml"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_dry_run_previews_policy_without_writing_to_api_or_journal[apply]
+    environment:
+      input_files:
+        kimera-remediations.yaml: |-
+          apiVersion: networking.k8s.io/v1
+          kind: NetworkPolicy
+          metadata:
+            name: ledger-ingress
+          spec:
+            podSelector:
+              matchLabels:
+                app: ledger
+            policyTypes: [Ingress]
+
+  - id: non-interactive-generate
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["--non-interactive", "generate", "--apply"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_non_interactive_generate_declines_application_by_default
+
+  - id: generate-denied
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["generate", "--apply"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_denied_namespace_fails_before_completion_or_file_creation
+    environment:
+      deny_deployments: true
+
+  - id: enrich-none
+    slice: dynatrace-enrichment
+    compatibility: contract
+    invocations: [["generate", "--enrich", "dynatrace", "--model", "offline"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_passes_selected_dynatrace_strategy_and_uses_its_context[None]
+    environment:
+      enrichment: true
+
+  - id: enrich-targeted
+    slice: dynatrace-enrichment
+    compatibility: contract
+    invocations: [["generate", "--enrich", "dynatrace", "--model", "offline", "--enrich-strategy", "targeted"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_passes_selected_dynatrace_strategy_and_uses_its_context[targeted]
+    environment:
+      enrichment: true
+
+  - id: enrich-llm-query
+    slice: dynatrace-enrichment
+    compatibility: contract
+    invocations: [["generate", "--enrich", "dynatrace", "--model", "offline", "--enrich-strategy", "llm-query"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_passes_selected_dynatrace_strategy_and_uses_its_context[llm-query]
+    environment:
+      enrichment: true
+
+  - id: enrich-davis
+    slice: dynatrace-enrichment
+    compatibility: contract
+    invocations: [["generate", "--enrich", "dynatrace", "--model", "offline", "--enrich-strategy", "davis"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_generate_passes_selected_dynatrace_strategy_and_uses_its_context[davis]
+    environment:
+      enrichment: true
+
+  - id: revert-preview
+    slice: remediation-flow
+    compatibility: contract
+    invocations: [["--dry-run", "revert"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestCliCompatibility::test_revert_preview_preserves_journal_and_non_managed_policies
+    environment:
+      applied_journal: true
+
+  - id: assess-denied
+    slice: cli-read-surface
+    compatibility: removal
+    invocations: [["assess", "--json"], ["assess"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_assess_denied_namespace_misreports_a_clean_empty_scan
+    environment:
+      deny_deployments: true
+
+  - id: apply-generate-yes
+    slice: remediation-flow
+    compatibility: removal
+    invocations: [["generate", "--apply", "--yes"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_apply_sends_a_labeled_policy_and_records_its_origin[generate-apply]
+
+  - id: apply-file
+    slice: remediation-flow
+    compatibility: removal
+    invocations: [["apply", "kimera-remediations.yaml"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_apply_sends_a_labeled_policy_and_records_its_origin[apply]
+    environment:
+      input_files:
+        kimera-remediations.yaml: |-
+          apiVersion: networking.k8s.io/v1
+          kind: NetworkPolicy
+          metadata:
+            name: ledger-ingress
+          spec:
+            podSelector:
+              matchLabels:
+                app: ledger
+            policyTypes: [Ingress]
+
+  - id: revert-full
+    slice: remediation-flow
+    compatibility: removal
+    invocations: [["revert"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_revert_deletes_only_managed_policy_and_preserves_other_namespace_journal
+    environment:
+      applied_journal: true
+
+  - id: rollback
+    slice: mutation-exec-path
+    compatibility: removal
+    invocations: [["rollback", "ledger", "--revision", "3"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_rollback_requests_a_process_only_outside_preview[rollback]
+    environment:
+      patch_subprocess: true
+
+  - id: rollback-dry-run
+    slice: mutation-exec-path
+    compatibility: removal
+    invocations: [["--dry-run", "rollback", "ledger", "--revision", "3"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_rollback_requests_a_process_only_outside_preview[rollback-dry-run]
+    environment:
+      patch_subprocess: true
+
+  - id: exec-transport
+    slice: mutation-exec-path
+    compatibility: removal
+    driver: exec
+    invocations: [["exec", "ledger-0"]]
+    baseline_tests:
+      - tests/baseline/test_cli_compatibility.py::TestObservedUnsafeEffectsForRemoval::test_empty_exec_request_reaches_a_rejected_transport

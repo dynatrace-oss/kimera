@@ -12,99 +12,107 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Operation journal for tracking exploit actions.
-
-Records what was applied and to which services so that ``kimera revert``
-can undo everything without the user needing to remember individual commands.
-"""
-
-import json
-from datetime import UTC, datetime
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from uuid import UUID
+
+from ...domain.journal import JournalDocument, OperationRecord
+from .journal_store import JournalStateError as JournalStateError
+from .journal_store import JournalStore
 
 STATE_FILE = ".kimera-state.json"
 
+_legacy_run_ids: dict[Path, UUID] = {}
+
 
 def _state_path() -> Path:
-    """Return path to the state file in the current working directory."""
+    """Return the legacy state path in the current working directory."""
     return Path.cwd() / STATE_FILE
 
 
-def load_state() -> dict[str, Any]:
-    """Load the current operation journal from disk."""
+def _legacy_store() -> JournalStore:
     path = _state_path()
-    if not path.exists():
-        return {"operations": []}
-    try:
-        data: dict[str, Any] = json.loads(path.read_text())
-        return data
-    except (json.JSONDecodeError, OSError):
-        return {"operations": []}
+    return JournalStore(path=path, run_id=_legacy_run_ids.get(path.absolute()))
 
 
-def save_state(state: dict[str, Any]) -> None:
-    """Persist the operation journal to disk."""
-    _state_path().write_text(json.dumps(state, indent=2) + "\n")
+def _remember_legacy_run(store: JournalStore) -> None:
+    if store.active_run_id is not None:
+        _legacy_run_ids[store.path.absolute()] = store.active_run_id
 
 
-def record_operation(
+def load_state() -> JournalDocument:
+    """Load the legacy cwd-scoped journal."""
+    return _legacy_store().load_state()
+
+
+def begin_run(namespace: str) -> UUID:
+    """Start a legacy cwd-scoped run."""
+    store = _legacy_store()
+    run_id = store.begin_run(namespace)
+    _remember_legacy_run(store)
+    return run_id
+
+
+def record_intent(
     action: str,
     exploit_type: str,
     service: str,
     namespace: str,
-) -> None:
-    """Record an exploit action in the journal.
-
-    Args:
-        action: One of ``"make_vulnerable"``, ``"make_secure"``.
-        exploit_type: The exploit key (e.g. ``"privileged-containers"``).
-        service: Target service name.
-        namespace: Kubernetes namespace.
-    """
-    state = load_state()
-    state["operations"].append(
-        {
-            "action": action,
-            "exploit_type": exploit_type,
-            "service": service,
-            "namespace": namespace,
-            "timestamp": datetime.now(tz=UTC).isoformat(),
-        }
+    *,
+    target_uid: str | None = None,
+    resource_version: str | None = None,
+    digest: str | None = None,
+) -> UUID:
+    """Record an in-progress legacy operation before the mutating call."""
+    store = _legacy_store()
+    operation_id = store.record_legacy_intent(
+        action,
+        exploit_type,
+        service,
+        namespace,
+        target_uid=target_uid,
+        resource_version=resource_version,
+        digest=digest,
     )
-    save_state(state)
+    _remember_legacy_run(store)
+    return operation_id
 
 
-def clear_operation(exploit_type: str, service: str, namespace: str) -> None:
-    """Remove matching operations from the journal (after revert)."""
-    state = load_state()
-    state["operations"] = [
-        op
-        for op in state["operations"]
-        if not (
-            op["exploit_type"] == exploit_type
-            and op["service"] == service
-            and op["namespace"] == namespace
-        )
-    ]
-    save_state(state)
+def record_applied(operation_id: UUID, result: str) -> None:
+    """Transition a legacy operation to applied."""
+    _legacy_store().record_applied(operation_id, result)
 
 
-def clear_all() -> None:
-    """Remove the state file entirely."""
-    path = _state_path()
-    if path.exists():
-        path.unlink()
+def record_failed(operation_id: UUID, error: str) -> None:
+    """Transition a legacy operation to failed."""
+    _legacy_store().record_failed(operation_id, error)
 
 
-def pending_operations(namespace: str | None = None) -> list[dict[str, Any]]:
-    """Return operations that have not been reverted.
+def record_cleanup(operation_id: UUID, bundle_ref: str | None = None) -> None:
+    """Transition a legacy operation to cleanup-verified."""
+    _legacy_store().record_cleanup(operation_id, bundle_ref)
 
-    Args:
-        namespace: Optionally filter to a specific namespace.
-    """
-    state = load_state()
-    ops: list[dict[str, Any]] = state.get("operations", [])
-    if namespace:
-        ops = [op for op in ops if op["namespace"] == namespace]
-    return ops
+
+def pending_operations(namespace: str | None = None) -> list[OperationRecord]:
+    """Return legacy operations that still need cleanup."""
+    return _legacy_store().pending_operations(namespace)
+
+
+def cleanup_matching(
+    exploit_type: str,
+    service: str,
+    namespace: str,
+    bundle_ref: str | None = None,
+) -> int:
+    """Transition matching legacy operations to cleanup-verified."""
+    return _legacy_store().cleanup_matching(exploit_type, service, namespace, bundle_ref)
+
+
+def mark_manual_recovery(run_id: UUID) -> None:
+    """Flag a legacy run as requiring manual recovery."""
+    _legacy_store().mark_manual_recovery(run_id)
+
+
+def reconcile(observer: Callable[[OperationRecord], bool]) -> None:
+    """Resolve dangling legacy operations by observation."""
+    _legacy_store().reconcile(observer)

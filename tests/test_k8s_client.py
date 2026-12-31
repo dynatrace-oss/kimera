@@ -87,6 +87,59 @@ class TestK8sClient:
 
     @patch("kimera.container.core.k8s_client.config")
     @patch("kimera.container.core.k8s_client.client")
+    def test_unguarded_fallback_preserves_legacy_order(self, mock_k8s_client, mock_config):
+        """Test unguarded construction uses in-cluster then ambient kubeconfig."""
+        config_exception = type("ConfigException", (Exception,), {})
+        mock_config.ConfigException = config_exception
+        mock_config.load_incluster_config.side_effect = config_exception("Not in cluster")
+
+        K8sClient()
+
+        mock_config.load_incluster_config.assert_called_once_with()
+        mock_config.load_kube_config.assert_called_once_with()
+
+    @patch("kimera.container.core.k8s_client.config")
+    @patch("kimera.container.core.k8s_client.client")
+    def test_explicit_kubeconfig_selection_has_no_fallback(self, mock_k8s_client, mock_config):
+        """Test explicit kubeconfig transport fails without trying in-cluster config."""
+        config_exception = type("ConfigException", (Exception,), {})
+        mock_config.ConfigException = config_exception
+        mock_config.load_kube_config.side_effect = config_exception("No selected kubeconfig")
+
+        with pytest.raises(K8sError, match="Cannot connect to Kubernetes cluster"):
+            K8sClient(kubeconfig_path="example-kubeconfig", context="example-context")
+
+        mock_config.load_incluster_config.assert_not_called()
+        mock_config.load_kube_config.assert_called_once_with(
+            config_file="example-kubeconfig", context="example-context"
+        )
+
+    @patch("kimera.container.core.k8s_client.config")
+    @patch("kimera.container.core.k8s_client.client")
+    def test_force_in_cluster_has_no_fallback(self, mock_k8s_client, mock_config):
+        """Test forced in-cluster transport fails without trying ambient kubeconfig."""
+        config_exception = type("ConfigException", (Exception,), {})
+        mock_config.ConfigException = config_exception
+        mock_config.load_incluster_config.side_effect = config_exception("Not in cluster")
+
+        with pytest.raises(K8sError, match="Cannot connect to Kubernetes cluster"):
+            K8sClient(force_in_cluster=True)
+
+        mock_config.load_incluster_config.assert_called_once_with()
+        mock_config.load_kube_config.assert_not_called()
+
+    @patch("kimera.container.core.k8s_client.config")
+    @patch("kimera.container.core.k8s_client.client")
+    def test_conflicting_explicit_credential_modes_are_rejected(self, mock_k8s_client, mock_config):
+        """Test one client cannot select both explicit credential modes."""
+        with pytest.raises(ValueError, match="mutually exclusive"):
+            K8sClient(kubeconfig_path="example-kubeconfig", force_in_cluster=True)
+
+        mock_config.load_incluster_config.assert_not_called()
+        mock_config.load_kube_config.assert_not_called()
+
+    @patch("kimera.container.core.k8s_client.config")
+    @patch("kimera.container.core.k8s_client.client")
     def test_k8s_client_creates_api_clients(self, mock_k8s_client, mock_config):
         """Test that K8sClient creates necessary API clients."""
         config_exception = type("ConfigException", (Exception,), {})

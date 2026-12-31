@@ -132,7 +132,7 @@ class TestK8sClientNetworkPolicyMethods:
 
         assert result is True
         self.mock_networking.delete_namespaced_network_policy.assert_called_once_with(
-            name="test-policy", namespace="test-ns"
+            name="test-policy", namespace="test-ns", body=None
         )
 
     def test_delete_network_policy_not_found(self):
@@ -244,7 +244,7 @@ class TestMissingNetworkPoliciesExploit:
 
         assert result is True
         self.mock_networking.delete_namespaced_network_policy.assert_called_once_with(
-            name="default-deny-all", namespace="test-ns"
+            name="default-deny-all", namespace="test-ns", body=None
         )
 
     def test_make_vulnerable_dry_run(self):

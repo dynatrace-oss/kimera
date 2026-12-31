@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "Classified execution-surface inventory for src/kimera. One entry per call-site occurrence. Matching key: (module, qualname, target). Sites are identified by stable names, not line numbers. A scanned site with no entry is unclassified drift; an entry with no scanned site is stale.",
+  "classifications": {
+    "subprocess-fixed-argv": "Local subprocess spawn with a fixed argument vector and no shell.",
+    "subprocess-generic-runner": "Local subprocess spawn of caller-supplied commands through the central command runner.",
+    "dynamic-module-loading": "Dynamic import of a module path read from configuration data.",
+    "remote-pod-exec": "Command execution inside a cluster pod via the Kubernetes exec API."
+  },
+  "sites": [
+    {
+      "module": "kimera.application.config.registry",
+      "qualname": "_import_class",
+      "target": "importlib.import_module",
+      "classification": "dynamic-module-loading",
+      "rationale": "Imports exploit classes from dotted paths declared in the YAML exploit registry."
+    },
+    {
+      "module": "kimera.container.core.command",
+      "qualname": "run_command",
+      "target": "subprocess.run",
+      "classification": "subprocess-generic-runner",
+      "rationale": "Central helper executing local commands (e.g. kubectl) with timeout and structured result capture."
+    },
+    {
+      "module": "kimera.container.core.k8s_exec",
+      "qualname": "exec_in_pod",
+      "target": "kubernetes.pod_exec",
+      "classification": "remote-pod-exec",
+      "rationale": "Runs probe scripts inside target pods through the Kubernetes websocket exec channel; the exec-mode technique path."
+    },
+    {
+      "module": "kimera.core.llm",
+      "qualname": "_complete_claude_cli",
+      "target": "subprocess.run",
+      "classification": "subprocess-fixed-argv",
+      "rationale": "Invokes the Claude CLI binary with fixed argv and ANTHROPIC_API_KEY stripped from the environment."
+    }
+  ]
+}

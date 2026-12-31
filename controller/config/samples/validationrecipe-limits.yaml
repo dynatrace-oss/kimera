@@ -1,0 +1,27 @@
+apiVersion: validation.kimera.dev/v1alpha1
+kind: ValidationRecipe
+metadata:
+  name: assess-namespace-limits
+spec:
+  version: validation-recipe/v2
+  preconditions:
+    - namespace_exists
+  targetSelector:
+    namespaces:
+      - unguard
+  risk: read_only
+  expectedSignals:
+    - namespace_assessed
+    - workload_observed
+  evidenceRequirements:
+    - observation_reference
+  cleanup: none
+  requiredCapabilities: []
+  operations:
+    - type: limits_assessment
+      parameters: []
+  budgets:
+    operations: 1
+    mutations: 1
+    wallClockSeconds: 600
+    concurrency: 1

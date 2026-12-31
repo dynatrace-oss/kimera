@@ -1,4 +1,3 @@
-#
 # Copyright 2025 Dynatrace LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -12,37 +11,45 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-#
 
 import json
-import sys
 import time
-from typing import Any, cast
+from typing import Any
 
 import jsonpatch
 from kubernetes import client, config
-from kubernetes.client import (
-    V1ClusterRole,
-    V1ClusterRoleBinding,
-    V1DaemonSet,
-    V1Deployment,
-    V1NetworkPolicy,
-    V1Pod,
-    V1ServiceAccount,
-)
+from kubernetes.client import V1Deployment
 from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream
 
 from kimera.application.config.schemas import TimeoutConfig
 from kimera.container.core.command import run_command
-from kimera.container.core.exceptions import K8sError, PermissionDeniedError
+from kimera.container.core.exceptions import K8sError
 
-from .k8s_meta import meta_name
+from . import k8s_exec, k8s_resources
+from .k8s_resources import _delete_options
 from .logger import SecurityLogger, setup_logger
 
 
 class K8sClient:
     """Wrapper for Kubernetes client operations."""
+
+    find_pod_for_service = k8s_resources.find_pod_for_service
+    _get_pods_by_labels = k8s_resources._get_pods_by_labels
+    list_network_policies = k8s_resources.list_network_policies
+    create_network_policy = k8s_resources.create_network_policy
+    delete_network_policy = k8s_resources.delete_network_policy
+    network_policy_exists = k8s_resources.network_policy_exists
+    get_daemonset = k8s_resources.get_daemonset
+    create_daemonset = k8s_resources.create_daemonset
+    delete_daemonset = k8s_resources.delete_daemonset
+    daemonset_exists = k8s_resources.daemonset_exists
+    create_service_account = k8s_resources.create_service_account
+    delete_service_account = k8s_resources.delete_service_account
+    create_cluster_role = k8s_resources.create_cluster_role
+    delete_cluster_role = k8s_resources.delete_cluster_role
+    create_cluster_role_binding = k8s_resources.create_cluster_role_binding
+    delete_cluster_role_binding = k8s_resources.delete_cluster_role_binding
 
     def __init__(
         self,
@@ -50,133 +57,70 @@ class K8sClient:
         logger: SecurityLogger | None = None,
         verbose: bool = False,
         timeouts: TimeoutConfig | None = None,
-    ):
-        """Initialize Kubernetes client with specified namespace, logger and timeouts."""
+        kubeconfig_path: str | None = None,
+        context: str | None = None,
+        force_in_cluster: bool = False,
+    ) -> None:
+        """Configure namespace, logger, timeouts, and credential selection."""
+        if force_in_cluster and (kubeconfig_path is not None or context is not None):
+            raise ValueError(
+                "in-cluster and kubeconfig credential selection are mutually exclusive"
+            )
         self.namespace = namespace
         self.logger = logger or SecurityLogger(setup_logger(__name__))
         self.verbose = verbose
         self.timeouts = timeouts or TimeoutConfig()
+        self.kubeconfig_path = kubeconfig_path
+        self.context = context
+        self.force_in_cluster = force_in_cluster
 
-        # Initialize Kubernetes client
         try:
-            config.load_incluster_config()
-        except config.ConfigException:
-            try:
-                config.load_kube_config()
-            except config.ConfigException as e:
-                raise K8sError("Cannot connect to Kubernetes cluster") from e
+            if force_in_cluster:
+                config.load_incluster_config()
+            elif kubeconfig_path is not None or context is not None:
+                config.load_kube_config(config_file=kubeconfig_path, context=context)
+            else:
+                try:
+                    config.load_incluster_config()
+                except config.ConfigException:
+                    config.load_kube_config()
+        except config.ConfigException as e:
+            raise K8sError("Cannot connect to Kubernetes cluster") from e
 
-        self.v1 = client.CoreV1Api()
-        self.apps_v1 = client.AppsV1Api()
-        self.networking_v1 = client.NetworkingV1Api()
-        self.rbac_v1 = client.RbacAuthorizationV1Api()
-        self.batch_v1 = client.BatchV1Api()
-        self.admissionregistration_v1 = client.AdmissionregistrationV1Api()
-        self.apiextensions_v1 = client.ApiextensionsV1Api()
+        self.v1: client.CoreV1Api = client.CoreV1Api()
+        self.apps_v1: client.AppsV1Api = client.AppsV1Api()
+        self.networking_v1: client.NetworkingV1Api = client.NetworkingV1Api()
+        self.rbac_v1: client.RbacAuthorizationV1Api = client.RbacAuthorizationV1Api()
+        self.batch_v1: client.BatchV1Api = client.BatchV1Api()
+        self.admissionregistration_v1: client.AdmissionregistrationV1Api = (
+            client.AdmissionregistrationV1Api()
+        )
+        self.apiextensions_v1: client.ApiextensionsV1Api = client.ApiextensionsV1Api()
 
     def get_deployment(self, name: str) -> V1Deployment | None:
         """Get a deployment by name."""
         try:
-            deployment = self.apps_v1.read_namespaced_deployment(name, self.namespace)
-            return deployment
+            return self.apps_v1.read_namespaced_deployment(name, self.namespace)
         except ApiException as e:
             if e.status == 404:
                 return None
             raise K8sError(f"Failed to get deployment {name}: {e}") from e
 
-    def find_pod_for_service(self, service: str) -> str | None:
-        """Find running pod for a service."""
-        strategies = [
-            {"app.kubernetes.io/name": service},
-            {"app": service},
-            {"component": service},
-            {"service": service},
-            {"name": service},
-        ]
-
-        for labels in strategies:
-            pods = self._get_pods_by_labels(labels)
-            if pods:
-                return meta_name(pods[0].metadata)
-
-        # Strategy 4: Name prefix
-        try:
-            all_pods = self.v1.list_namespaced_pod(self.namespace)
-            for pod in all_pods.items:
-                name = meta_name(pod.metadata)
-                if name.startswith(service) and pod.status and pod.status.phase == "Running":
-                    return name
-        except ApiException:
-            pass
-
-        return None
-
-    def _get_pods_by_labels(self, labels: dict[str, str]) -> list[V1Pod]:
-        """Get pods by label selector."""
-        label_selector = ",".join(f"{k}={v}" for k, v in labels.items())
-        try:
-            pod_list = self.v1.list_namespaced_pod(self.namespace, label_selector=label_selector)
-            return [p for p in pod_list.items if p.status and p.status.phase == "Running"]
-        except ApiException:
-            return []
-
     def exec_in_pod(self, pod_name: str, command: str, container: str | None = None) -> str:
         """Execute command in pod."""
-        try:
-            pod = self.v1.read_namespaced_pod(pod_name, self.namespace)
-            container_names = [c.name for c in (pod.spec.containers if pod.spec else [])]
-
-            if not container and len(container_names) > 1:
-                self.logger.warning(
-                    "Multiple containers found. Using the first container by default."
-                )
-
-            exec_command = ["/bin/sh", "-c", command]
-            kwargs = {
-                "name": pod_name,
-                "namespace": self.namespace,
-                "command": exec_command,
-                "stderr": True,
-                "stdin": False,
-                "stdout": True,
-                "tty": False,
-                "_preload_content": False,
-            }
-
-            if container:
-                kwargs["container"] = container
-            elif len(container_names) > 1:
-                kwargs["container"] = container_names[0]
-
-            resp = stream(self.v1.connect_get_namespaced_pod_exec, **kwargs)
-            output = ""
-
-            # Fix: Properly handle stream output
-            while resp.is_open():
-                resp.update(timeout=self.timeouts.stream)
-                if resp.peek_stdout():
-                    data = resp.read_stdout()
-                    output += data
-                    # Print output in real-time if verbose
-                    if self.verbose:
-                        print(data, end="")
-                if resp.peek_stderr():
-                    data = resp.read_stderr()
-                    output += data
-                    if self.verbose:
-                        print(data, end="", file=sys.stderr)
-
-            resp.close()
-            return output.strip()  # Fix: Strip trailing whitespace
-        except ApiException as e:
-            raise K8sError(f"Failed to exec in pod {pod_name}: {e}") from e
+        return k8s_exec.exec_in_pod(
+            self,
+            pod_name,
+            command,
+            container,
+            stream_factory=stream,
+        )
 
     def patch_deployment(
         self, name: str, patches: list[dict[str, Any]], dry_run: bool = False
     ) -> bool:
         """Apply JSON patch to deployment with verbose logging."""
         try:
-            # Get current deployment
             deployment = self.get_deployment(name)
             if not deployment:
                 raise K8sError(f"Deployment {name} not found")
@@ -207,8 +151,6 @@ class K8sClient:
                     name=name, namespace=self.namespace, body=patched
                 )
                 self.logger.success(f"Patched {name}")
-
-                # Wait for rollout
                 self.wait_for_rollout(name)
             else:
                 self.logger.info(f"DRY RUN: Would patch {name}")
@@ -301,244 +243,19 @@ class K8sClient:
             ]
             if revision:
                 cmd.extend(["--to-revision", str(revision)])
+            if self.kubeconfig_path is not None:
+                cmd.extend(["--kubeconfig", self.kubeconfig_path])
+            if self.context is not None:
+                cmd.extend(["--context", self.context])
             result = run_command(cmd, logger=self.logger, timeout=self.timeouts.command)
             if result.success:
                 self.logger.success(f"Rolled back {name} to revision {revision or 'previous'}.")
                 return True
-            else:
-                self.logger.error(f"Failed to rollback {name}: {result.stderr}")
-                return False
+            self.logger.error(f"Failed to rollback {name}: {result.stderr}")
+            return False
         except Exception as e:
             self.logger.error(f"Error during rollback: {e}")
             return False
 
-    def list_network_policies(self, namespace: str | None = None) -> list[V1NetworkPolicy]:
-        """List all network policies in a namespace."""
-        ns = namespace or self.namespace
-        try:
-            result = self.networking_v1.list_namespaced_network_policy(ns)
-            return list(result.items)
-        except ApiException as e:
-            raise K8sError(f"Failed to list network policies in {ns}: {e}") from e
 
-    def create_network_policy(
-        self,
-        body: dict[str, Any],
-        namespace: str | None = None,
-        dry_run: bool = False,
-    ) -> bool:
-        """Create a network policy from a dict body."""
-        ns = namespace or self.namespace
-        name = body.get("metadata", {}).get("name", "unknown")
-        try:
-            if dry_run:
-                self.logger.info(f"DRY RUN: Would create NetworkPolicy {name} in {ns}")
-                return True
-
-            self.networking_v1.create_namespaced_network_policy(
-                namespace=ns, body=cast("V1NetworkPolicy", body)
-            )
-            self.logger.success(f"Created NetworkPolicy {name} in {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 409:
-                self.logger.info(f"NetworkPolicy {name} already exists in {ns}")
-                return True
-            self.logger.error(f"Failed to create NetworkPolicy {name}: {e}")
-            return False
-
-    def delete_network_policy(self, name: str, namespace: str | None = None) -> bool:
-        """Delete a network policy by name."""
-        ns = namespace or self.namespace
-        try:
-            self.networking_v1.delete_namespaced_network_policy(name=name, namespace=ns)
-            self.logger.success(f"Deleted NetworkPolicy {name} from {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                self.logger.info(f"NetworkPolicy {name} not found in {ns}")
-                return True
-            self.logger.error(f"Failed to delete NetworkPolicy {name}: {e}")
-            return False
-
-    def network_policy_exists(self, name: str, namespace: str | None = None) -> bool:
-        """Check if a network policy exists."""
-        ns = namespace or self.namespace
-        try:
-            self.networking_v1.read_namespaced_network_policy(name=name, namespace=ns)
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                return False
-            raise K8sError(f"Failed to check NetworkPolicy {name}: {e}") from e
-
-    # --- DaemonSet operations ---
-
-    def get_daemonset(self, name: str, namespace: str | None = None) -> V1DaemonSet | None:
-        """Get a DaemonSet by name.
-
-        Returns ``None`` only when the DaemonSet genuinely does not exist. A 403
-        raises instead, so a denial is never read as absence.
-        """
-        ns = namespace or self.namespace
-        try:
-            return self.apps_v1.read_namespaced_daemon_set(name, ns)
-        except ApiException as e:
-            if e.status == 404:
-                return None
-            if e.status == 403:
-                raise PermissionDeniedError(f"Forbidden: read daemonset {name} in {ns}") from e
-            raise K8sError(f"Failed to get DaemonSet {name}: {e}") from e
-
-    def create_daemonset(
-        self,
-        body: dict[str, Any],
-        namespace: str | None = None,
-        dry_run: bool = False,
-    ) -> bool:
-        """Create a DaemonSet from a dict body."""
-        ns = namespace or self.namespace
-        name = body.get("metadata", {}).get("name", "unknown")
-        try:
-            if dry_run:
-                self.logger.info(f"DRY RUN: Would create DaemonSet {name} in {ns}")
-                return True
-            self.apps_v1.create_namespaced_daemon_set(namespace=ns, body=cast("V1DaemonSet", body))
-            self.logger.success(f"Created DaemonSet {name} in {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 409:
-                self.logger.info(f"DaemonSet {name} already exists in {ns}")
-                return True
-            self.logger.error(f"Failed to create DaemonSet {name}: {e}")
-            return False
-
-    def delete_daemonset(self, name: str, namespace: str | None = None) -> bool:
-        """Delete a DaemonSet by name."""
-        ns = namespace or self.namespace
-        try:
-            self.apps_v1.delete_namespaced_daemon_set(name=name, namespace=ns)
-            self.logger.success(f"Deleted DaemonSet {name} from {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                self.logger.info(f"DaemonSet {name} not found in {ns}")
-                return True
-            self.logger.error(f"Failed to delete DaemonSet {name}: {e}")
-            return False
-
-    def daemonset_exists(self, name: str, namespace: str | None = None) -> bool:
-        """Check if a DaemonSet exists."""
-        ns = namespace or self.namespace
-        try:
-            self.apps_v1.read_namespaced_daemon_set(name, ns)
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                return False
-            raise K8sError(f"Failed to check DaemonSet {name}: {e}") from e
-
-    # --- ServiceAccount operations ---
-
-    def create_service_account(
-        self,
-        body: dict[str, Any],
-        namespace: str | None = None,
-        dry_run: bool = False,
-    ) -> bool:
-        """Create a ServiceAccount from a dict body."""
-        ns = namespace or self.namespace
-        name = body.get("metadata", {}).get("name", "unknown")
-        try:
-            if dry_run:
-                self.logger.info(f"DRY RUN: Would create ServiceAccount {name} in {ns}")
-                return True
-            self.v1.create_namespaced_service_account(
-                namespace=ns, body=cast("V1ServiceAccount", body)
-            )
-            self.logger.success(f"Created ServiceAccount {name} in {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 409:
-                self.logger.info(f"ServiceAccount {name} already exists in {ns}")
-                return True
-            self.logger.error(f"Failed to create ServiceAccount {name}: {e}")
-            return False
-
-    def delete_service_account(self, name: str, namespace: str | None = None) -> bool:
-        """Delete a ServiceAccount by name."""
-        ns = namespace or self.namespace
-        try:
-            self.v1.delete_namespaced_service_account(name=name, namespace=ns)
-            self.logger.success(f"Deleted ServiceAccount {name} from {ns}")
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                self.logger.info(f"ServiceAccount {name} not found in {ns}")
-                return True
-            self.logger.error(f"Failed to delete ServiceAccount {name}: {e}")
-            return False
-
-    # --- ClusterRole operations ---
-
-    def create_cluster_role(self, body: dict[str, Any], dry_run: bool = False) -> bool:
-        """Create a ClusterRole from a dict body."""
-        name = body.get("metadata", {}).get("name", "unknown")
-        try:
-            if dry_run:
-                self.logger.info(f"DRY RUN: Would create ClusterRole {name}")
-                return True
-            self.rbac_v1.create_cluster_role(body=cast("V1ClusterRole", body))
-            self.logger.success(f"Created ClusterRole {name}")
-            return True
-        except ApiException as e:
-            if e.status == 409:
-                self.logger.info(f"ClusterRole {name} already exists")
-                return True
-            self.logger.error(f"Failed to create ClusterRole {name}: {e}")
-            return False
-
-    def delete_cluster_role(self, name: str) -> bool:
-        """Delete a ClusterRole by name."""
-        try:
-            self.rbac_v1.delete_cluster_role(name=name)
-            self.logger.success(f"Deleted ClusterRole {name}")
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                self.logger.info(f"ClusterRole {name} not found")
-                return True
-            self.logger.error(f"Failed to delete ClusterRole {name}: {e}")
-            return False
-
-    # --- ClusterRoleBinding operations ---
-
-    def create_cluster_role_binding(self, body: dict[str, Any], dry_run: bool = False) -> bool:
-        """Create a ClusterRoleBinding from a dict body."""
-        name = body.get("metadata", {}).get("name", "unknown")
-        try:
-            if dry_run:
-                self.logger.info(f"DRY RUN: Would create ClusterRoleBinding {name}")
-                return True
-            self.rbac_v1.create_cluster_role_binding(body=cast("V1ClusterRoleBinding", body))
-            self.logger.success(f"Created ClusterRoleBinding {name}")
-            return True
-        except ApiException as e:
-            if e.status == 409:
-                self.logger.info(f"ClusterRoleBinding {name} already exists")
-                return True
-            self.logger.error(f"Failed to create ClusterRoleBinding {name}: {e}")
-            return False
-
-    def delete_cluster_role_binding(self, name: str) -> bool:
-        """Delete a ClusterRoleBinding by name."""
-        try:
-            self.rbac_v1.delete_cluster_role_binding(name=name)
-            self.logger.success(f"Deleted ClusterRoleBinding {name}")
-            return True
-        except ApiException as e:
-            if e.status == 404:
-                self.logger.info(f"ClusterRoleBinding {name} not found")
-                return True
-            self.logger.error(f"Failed to delete ClusterRoleBinding {name}: {e}")
-            return False
+__all__ = ["K8sClient", "_delete_options"]

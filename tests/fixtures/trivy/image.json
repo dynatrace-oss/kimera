@@ -1,0 +1,27 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {"Version": "0.70.0"},
+  "ReportID": "019af000-0000-7000-8000-000000000001",
+  "CreatedAt": "2026-11-12T09:00:00Z",
+  "ArtifactName": "inventory.example/payments/ledger:stable",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "OS": {"Family": "alpine", "Name": "3.20.1"},
+    "ImageID": "sha256:961769676411f082461f9ef46626dd7a2d1e2b2a38e6a44364bcbecf51e66dd4",
+    "RepoTags": ["inventory.example/payments/ledger:stable"],
+    "RepoDigests": ["inventory.example/payments/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+    "Reference": "inventory.example/payments/ledger:stable"
+  },
+  "Results": [{
+    "Target": "inventory.example/payments/ledger:stable (alpine 3.20.1)",
+    "Class": "os-pkgs",
+    "Type": "alpine",
+    "Vulnerabilities": [{
+      "VulnerabilityID": "EXAMPLE-001",
+      "PkgName": "example-ledger",
+      "InstalledVersion": "1.0-r0",
+      "FixedVersion": "1.0-r2",
+      "Severity": "HIGH"
+    }]
+  }]
+}

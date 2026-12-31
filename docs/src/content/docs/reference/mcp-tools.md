@@ -1,12 +1,18 @@
 ---
 title: MCP tools
-description: This reference lists the MCP tools.
+description: "MCP tool parameters, return shapes, defaults, noise filtering and cluster effects."
+audience: "Agent operators and integrators invoking the Kimera MCP server"
+prerequisites:
+  - "Authorized use"
+risk: "None; this reference performs no operation"
+expected_result: "The reader can predict each tool input, output shape and cluster effect"
+cleanup: "No cleanup applies"
 ---
 
-The Kimera MCP server registers seven tools, defined in `src/kimera/mcp/server.py`. Each section below names a tool, its parameters with defaults, and the shape it returns. Every tool accepts an optional `kubeconfig` path and otherwise uses the ambient kubeconfig (in-cluster or `~/.kube/config`).
+The Kimera MCP server registers seven tools, defined under `src/kimera/mcp/`. Each section below names a tool, its parameters with defaults, and the shape it returns. Most tools expose an optional `kubeconfig` parameter for compatibility, but the server ignores it. Without server-process environment configuration, the client uses ambient credentials: in-cluster configuration first, then the default kubeconfig. In this integration tree, server-process environment configuration can instead compose an experimental environment guard; tool arguments never select that profile, approval artifact, credentials, cluster, namespace, caller or mutation family.
 
 :::caution
-`attempt_technique` runs real attack techniques against the cluster when `dry_run=False`. Point the server only at a cluster you own or are authorized to test. See [authorized use](/kimera/authorized-use/).
+`attempt_technique` runs real attack techniques against the cluster when `dry_run=False`. The server belongs only with a cluster the operator owns or is authorized to test. [Authorized use](/kimera/explanation/authorized-use/) defines that boundary.
 :::
 
 ## `list_techniques`
@@ -27,7 +33,7 @@ Parameters:
 
 - `namespace` (required) — namespace to scan.
 
-Returns the assessment report: `namespace`, `workloads_scanned`, a `findings` list, and a `summary`. Each finding carries `target`, `check_id`, `severity`, `title`, `detail`, `evidence`, `remediation`, and a `technique` reference with the ATT&CK and CIS mapping.
+Returns the assessment report: `namespace`, `workloads_scanned`, a `findings` list, and a `summary`. Each finding carries `target`, `check_id`, `severity`, `title`, `detail`, `evidence`, `remediation`, and a `technique` reference with the ATT&CK and CIS mapping. A failure to list Deployments is logged and produces an empty report, so zero scanned workloads is not evidence that the API read succeeded.
 
 ## `enumerate_attack_surface`
 
@@ -37,7 +43,7 @@ Parameters:
 
 - `namespace` (required) — namespace to enumerate.
 
-Returns an inventory with `deployments` (including security-context detail), `services`, `service_accounts`, `network_policies`, `secrets_metadata`, RBAC bindings, and a `summary` counting the main resource types.
+Returns an inventory with `deployments` (including security-context detail), `services`, `service_accounts`, `network_policies`, `secrets_metadata`, namespaced `role_bindings`, and a `summary` string counting the main resource types. ClusterRoleBindings are not included. A failed list call for most resource types is logged in the server process and leaves that inventory section empty; the response carries no per-section error marker. A failed NetworkPolicy list propagates as a tool error because the client wrapper raises a Kimera exception type the enumerator does not catch.
 
 ## `attempt_technique`
 
@@ -52,7 +58,7 @@ Parameters:
 - `dry_run` (default `True`) — when true, report what the technique would do without touching the cluster.
 - `noise_budget` (default `aggressive`) — stealth filter, described below.
 
-On a run, returns a technique result: `technique_id`, `technique_name`, `mitre_id`, `tactic`, `target`, `success`, `evidence`, `impact`, `defense_caught` (`None` when not checked), `defense_detail`, `dry_run`, `not_attempted`, `raw_output`, and a `summary`. No code path sets `defense_caught` today, and a `BLOCKED` summary does not prove a working control; see [outcomes](/kimera/concepts/outcomes/).
+On a run, returns a technique result: `technique_id`, `technique_name`, `mitre_id`, `tactic`, `target`, `success`, `evidence`, `impact`, `defense_caught` (`None` when not checked), `defense_detail`, `dry_run`, `not_attempted`, `raw_output`, and a `summary`. No code path sets `defense_caught` today, and a `BLOCKED` summary does not prove a working control; see [outcomes](/kimera/explanation/outcomes/).
 
 When the noise budget blocks the technique, the tool returns a different shape instead: `technique_id`, `blocked_by: "noise_budget"`, `noise_budget`, usually `technique_noise`, and a `summary`. No technique result is produced.
 
@@ -63,18 +69,18 @@ The filter compares the technique's registry `noise` level against the budget, n
 - `aggressive` (default) — every technique is allowed.
 - `cautious` — allows `very-low`, `low` and `medium` noise, and refuses any `exec`-mode technique.
 - `stealth` — allows `very-low` noise only.
-- Any other value — allows nothing, so every technique is blocked.
+- Any other value — allows nothing, so every registered technique is blocked.
 
 ## `validate_defense`
 
-Tests whether a security control blocks an attack. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. The probe pod and the caveats on each method are described in [defense validation](/kimera/concepts/defense-validation/).
+Tests whether a security control blocks an attack. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod, and RBAC analysis reads bindings and role rules. The probe pod and the caveats on each method are described in [defense validation](/kimera/explanation/defense-validation/).
 
 Parameters:
 
 - `namespace` (required) — namespace to validate.
-- `control_type` (default `all`) — one of `admission`, `network-policy`, `rbac`, or `all`.
+- `control_type` (default `all`) — intended values are `admission`, `network-policy`, `rbac`, or `all`. The server does not reject another string at tool-schema validation; an unknown value returns empty `reports`, zero totals and `all_secure: true`, so callers must inspect `reports` rather than the aggregate boolean.
 
-Returns `reports` (one per control, each with per-check results), `total_passed`, `total_failed`, `all_secure`, and a `summary`. `all_secure` is computed from failures alone and ignores `error` verdicts; this MCP path also omits the `network_topology` check that the CLI applies. See [defense validation](/kimera/concepts/defense-validation/).
+Returns `reports` (one per control, each with per-check results), `total_passed`, `total_failed`, `all_secure`, and a `summary`. `all_secure` is computed from failures alone and ignores `error` verdicts; this MCP path also omits the `network_topology` check that the CLI applies. [Defense validation](/kimera/explanation/defense-validation/) explains the semantics.
 
 ## `get_remediation`
 

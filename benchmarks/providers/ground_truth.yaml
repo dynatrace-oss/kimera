@@ -1,0 +1,11 @@
+# artifact_use holds a PRESENT and an ABSENT record, so its truth is UNKNOWN.
+# library_loaded has one PRESENT record from a live loader trace.
+claims:
+  - claim: artifact_use
+    subject: /opt/ledger/lib/fee.so
+    state: UNKNOWN
+  - claim: library_loaded
+    subject: /opt/ledger/lib/fee.so
+    state: PRESENT
+pairs:
+  - [artifact_use, library_loaded]

@@ -1,11 +1,19 @@
 ---
 title: Technique catalog
-description: This reference lists the available techniques.
+description: "Generated catalog of enabled Python techniques, ATT&CK mappings, noise labels and execution modes."
+audience: "Users and contributors looking up registered techniques"
+prerequisites:
+  - "Technique model"
+risk: "None; this reference performs no operation"
+expected_result: "The reader can select a technique ID and verify its metadata before execution"
+cleanup: "No cleanup applies"
 ---
 
-Each row lists an enabled technique, its [noise level](/kimera/concepts/noise-budget/), and its
-[execution mode](/kimera/concepts/technique-model/). The table is generated from
-`src/kimera/config/techniques/registry.yaml` and must not be edited by hand.
+Each row lists an enabled technique, its [noise level](/kimera/explanation/noise-budget/), and its
+[execution mode](/kimera/explanation/technique-model/). The table is generated from
+`src/kimera/config/techniques/registry.yaml` and must not be edited by hand. For `S5`, `S6` and
+`S7`, the row name is only a label: [defense validation](/kimera/explanation/defense-validation/)
+states the exact version-check behavior and the known `S6` boundary defect.
 
 <!-- BEGIN:catalog -->
 

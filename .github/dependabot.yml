@@ -23,6 +23,14 @@ updates:
       actions:
         patterns: ["*"]
 
+  - package-ecosystem: "gomod"
+    directory: "/controller"
+    schedule:
+      interval: "weekly"
+    groups:
+      go-modules:
+        patterns: ["*"]
+
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

@@ -41,7 +41,7 @@ MCP_SERVER = REPO / "src" / "kimera" / "mcp" / "server.py"
 RAW_PREFIX = "https://raw.githubusercontent.com/dynatrace-oss/kimera/main/"
 BLOB_PREFIX = "https://github.com/dynatrace-oss/kimera/blob/main/"
 DOCS_PREFIX = "https://dynatrace-oss.github.io/kimera/"
-AUTHORIZED_USE_URL = DOCS_PREFIX + "authorized-use/"
+AUTHORIZED_USE_URL = DOCS_PREFIX + "explanation/authorized-use/"
 FIX_COMMAND = "python scripts/gen_technique_catalog.py"
 
 CLUSTER_CHANGING_FORMS = [
@@ -220,10 +220,15 @@ def test_diagram_counts_equal_registry_counts() -> None:
     assert {phase: int(text) for phase, text in counts.items()} == dict(expected)
 
 
-def test_the_readme_carries_the_png_export_of_the_diagram() -> None:
-    images = [t for t in _readme_targets() if t.endswith("docs/src/assets/diagrams/overview.png")]
+def test_the_readme_carries_the_png_export_of_the_architecture_diagram() -> None:
+    images = [
+        t
+        for t in _readme_targets()
+        if t.endswith("docs/src/assets/diagrams/architecture-thumbnail.png")
+    ]
     assert images
-    assert (REPO / "docs" / "src" / "assets" / "diagrams" / "overview.png").is_file()
+    assert (REPO / "docs" / "src" / "assets" / "diagrams" / "architecture-thumbnail.png").is_file()
+    assert (REPO / "docs" / "src" / "assets" / "diagrams" / "architecture-thumbnail.svg").is_file()
 
 
 # Requirement: README links are absolute and resolve
@@ -251,11 +256,11 @@ def test_repository_and_docs_site_urls_resolve() -> None:
     assert missing == []
 
 
-def test_the_readme_links_to_the_authorized_use_page_before_getting_started() -> None:
+def test_the_readme_links_to_the_authorized_use_page_before_the_first_command() -> None:
     text = README.read_text()
     assert AUTHORIZED_USE_URL in text
-    assert "\n## Getting started" in text
-    assert text.index(AUTHORIZED_USE_URL) < text.index("\n## Getting started")
+    assert "```bash" in text
+    assert text.index(AUTHORIZED_USE_URL) < text.index("```bash")
 
 
 # Requirement: Pages that change a cluster carry a caution note

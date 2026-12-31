@@ -1,0 +1,265 @@
+{
+  "nodes": [
+    {
+      "node_id": "revision-17",
+      "kind": "workload",
+      "ref": {
+        "source": "kubernetes",
+        "environment": "cluster-east",
+        "kind": "Deployment",
+        "native_id": "ledger-uid"
+      },
+      "display_name": "ledger",
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "kubernetes",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "kubernetes-17",
+      "kind": "container",
+      "ref": {
+        "source": "kubernetes",
+        "environment": "cluster-east",
+        "kind": "Pod",
+        "native_id": "pod-ledger-17"
+      },
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "kubernetes",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "trivy-17",
+      "kind": "vulnerability",
+      "ref": {
+        "source": "trivy",
+        "environment": "scanner-east",
+        "kind": "Report",
+        "native_id": "report-701"
+      },
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "trivy",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "kubescape-17",
+      "kind": "finding",
+      "ref": {
+        "source": "kubescape",
+        "environment": "scanner-east",
+        "kind": "WorkloadConfigurationScan",
+        "native_id": "report-701"
+      },
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "kubescape",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "falco-17",
+      "kind": "runtime_event",
+      "ref": {
+        "source": "falco",
+        "environment": "sensor-east",
+        "kind": "Event",
+        "native_id": "event-88"
+      },
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "falco",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "dynatrace-17",
+      "kind": "dynatrace_entity",
+      "ref": {
+        "source": "dynatrace",
+        "environment": "tenant-east",
+        "kind": "CLOUD_APPLICATION",
+        "native_id": "CLOUD_APPLICATION-237"
+      },
+      "workload": {
+        "cluster": "cluster-east",
+        "workload_uid": "ledger-uid",
+        "rollout_revision": "17"
+      },
+      "source": "dynatrace",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "node_id": "validation-29",
+      "kind": "validation_run",
+      "ref": {
+        "source": "kimera",
+        "environment": "analysis-east",
+        "kind": "ValidationRun",
+        "native_id": "run-29"
+      },
+      "source": "kimera",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "association-kubernetes",
+      "kind": "observed_workload",
+      "source_id": "kubernetes-17",
+      "target_id": "revision-17",
+      "source": "kubernetes",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "edge_id": "association-trivy",
+      "kind": "observed_workload",
+      "source_id": "trivy-17",
+      "target_id": "revision-17",
+      "source": "trivy",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "edge_id": "association-kubescape",
+      "kind": "observed_workload",
+      "source_id": "kubescape-17",
+      "target_id": "revision-17",
+      "source": "kubescape",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "edge_id": "association-falco",
+      "kind": "observed_workload",
+      "source_id": "falco-17",
+      "target_id": "revision-17",
+      "source": "falco",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    },
+    {
+      "edge_id": "association-dynatrace",
+      "kind": "observed_workload",
+      "source_id": "dynatrace-17",
+      "target_id": "revision-17",
+      "source": "dynatrace",
+      "source_version": "fixture-v1",
+      "observed_at": "2026-03-08T06:00:00Z",
+      "valid_from": "2026-03-08T06:00:00Z",
+      "valid_until": "2026-03-08T07:00:00Z",
+      "confidence": 1
+    }
+  ],
+  "bundles": [
+    {
+      "run_id": "validation-29",
+      "object_ref": {
+        "storage_type": "s3",
+        "bucket": "audit-evidence",
+        "key": "evidence/run-29/report.json",
+        "version_id": "version-7"
+      },
+      "schema_version": "provider-audit-v1",
+      "sha256": "4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d",
+      "provider_refs": [
+        {
+          "source": "kubernetes",
+          "environment": "cluster-east",
+          "kind": "Pod",
+          "native_id": "pod-ledger-17"
+        },
+        {
+          "source": "trivy",
+          "environment": "scanner-east",
+          "kind": "Report",
+          "native_id": "report-701"
+        },
+        {
+          "source": "kubescape",
+          "environment": "scanner-east",
+          "kind": "WorkloadConfigurationScan",
+          "native_id": "report-701"
+        },
+        {
+          "source": "falco",
+          "environment": "sensor-east",
+          "kind": "Event",
+          "native_id": "event-88"
+        },
+        {
+          "source": "dynatrace",
+          "environment": "tenant-east",
+          "kind": "CLOUD_APPLICATION",
+          "native_id": "CLOUD_APPLICATION-237"
+        }
+      ],
+      "redaction": "redacted",
+      "stored_at": "2026-03-09T12:15:00Z",
+      "expires_at": "2026-03-16T12:15:00Z",
+      "retention_days": 7,
+      "lifecycle": {
+        "bucket": "audit-evidence",
+        "prefix": "evidence/",
+        "versioning_enabled": true,
+        "current_days": 7,
+        "noncurrent_days": 7
+      }
+    }
+  ]
+}

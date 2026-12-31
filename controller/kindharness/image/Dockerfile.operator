@@ -1,0 +1,4 @@
+FROM scratch
+COPY /kimera-operator /kimera-operator
+USER 65532
+ENTRYPOINT ["/kimera-operator"]

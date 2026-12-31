@@ -1,0 +1,140 @@
+{
+  "as_of": "2026-11-12T09:01:02.345678Z",
+  "image": {
+    "report_sha256": "9a4e4fb7ce9df1e197cf10336ea83b10587a82ab64057df77b31dbbf2d8ff7c7",
+    "producer_sha256": "e547c65f647bd062c4d35ea099be31d850c0fab15691f452f83f0cf30bb5a006",
+    "producer_version": "0.70.0",
+    "db_version": 2,
+    "db_updated_at": "2026-11-12T07:01:33.828310435Z",
+    "schema_version": 2,
+    "cluster": null,
+    "artifact_name": "inventory.example/payments/ledger:stable",
+    "as_of": "2026-11-12T10:01:02.345678+01:00",
+    "kev_snapshot": {
+      "catalog_version": "2001.02.03",
+      "date_released": "2001-02-03T13:14:15.123456789Z",
+      "retrieved_at": "2026-11-12T10:01:02.345678+01:00",
+      "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "catalog_sha256": "0c9208ffba08ab854bdd5b5f4aedfd66ed6dacf07dbe7fd9c910570ab8f2614b",
+      "schema_revision": "21d084304be94e74cca036e28ce1fe7b4948b955"
+    },
+    "epss_snapshot": null,
+    "findings": [
+      {
+        "source_pointer": "/Results/0/Vulnerabilities/0",
+        "vulnerability_id": "CVE-2000-9999999999",
+        "package": "lib-0",
+        "installed_version": "0.0",
+        "registry_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "image_presence": "PRESENT",
+        "workload_exploitability": "INCONCLUSIVE",
+        "matches": [
+          {
+            "identity": {
+              "cluster": "inventory-west",
+              "namespace": "payments",
+              "workload_kind": "Deployment",
+              "workload_name": "ledger",
+              "workload_uid": "b9ac8b98-e027-4b52-85b1-cf2fd4197490",
+              "pod_name": "ledger-7d994d86bf-t4d6j",
+              "pod_uid": "ec217555-5607-46f8-bff3-c4196402e8eb",
+              "container_name": "ledger",
+              "observed_at": "2026-10-28T09:00:00+01:00",
+              "declared_image": "inventory.example/payments/ledger:stable",
+              "image_id": "inventory.example/payments/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "exposure": null
+          }
+        ],
+        "unmatched_reason": null,
+        "inventory_observed_at": "2026-10-28T08:00:00Z",
+        "kev": {
+          "source_pointer": "/Results/0/Vulnerabilities/0",
+          "cve_id": "CVE-2000-9999999999",
+          "membership": "listed",
+          "federal_due_date": "2001-02-28"
+        },
+        "epss_score": null,
+        "epss_percentile": null,
+        "explanation": "Trivy reported CVE-2000-9999999999 for lib-0 0.0 in the image. Digest matches: 1. Matches with declaration records: 0. KEV: listed. EPSS: unavailable. These records do not establish workload exploitability."
+      }
+    ]
+  },
+  "reads": [],
+  "observations": [
+    {
+      "claim": "image_presence",
+      "subject": "CVE-2000-9999999999",
+      "scope": {
+        "target": {
+          "source": "trivy",
+          "environment": "9a4e4fb7ce9df1e197cf10336ea83b10587a82ab64057df77b31dbbf2d8ff7c7",
+          "kind": "json_pointer",
+          "native_id": "/Results/0/Vulnerabilities/0"
+        },
+        "bucket": null,
+        "cluster_uid": null,
+        "namespace": null,
+        "pod_uid": null,
+        "container_name": null,
+        "family": null,
+        "start": null,
+        "end": null
+      },
+      "ref": {
+        "source": "trivy",
+        "environment": "9a4e4fb7ce9df1e197cf10336ea83b10587a82ab64057df77b31dbbf2d8ff7c7",
+        "kind": "json_pointer",
+        "native_id": "/Results/0/Vulnerabilities/0"
+      },
+      "assertion": "PRESENT",
+      "coverage": "COMPLETE",
+      "observed_at": null,
+      "collected_at": null,
+      "valid_from": null,
+      "valid_until": null,
+      "confidence": null
+    },
+    {
+      "claim": "artifact_use",
+      "subject": "/opt/ledger/lib/fee.so",
+      "scope": {
+        "target": {
+          "source": "inventory",
+          "environment": "prod",
+          "kind": "container",
+          "native_id": "pod-17/api"
+        },
+        "bucket": null,
+        "cluster_uid": null,
+        "namespace": null,
+        "pod_uid": null,
+        "container_name": null,
+        "family": null,
+        "start": "2026-10-28T08:00:00Z",
+        "end": "2026-10-28T09:00:00Z"
+      },
+      "ref": {
+        "source": "loader",
+        "environment": "prod",
+        "kind": "record",
+        "native_id": "open/12"
+      },
+      "assertion": "PRESENT",
+      "coverage": "PARTIAL",
+      "observed_at": "2026-10-28T08:12:00Z",
+      "collected_at": null,
+      "valid_from": "2026-10-28T08:10:00Z",
+      "valid_until": "2026-10-28T09:00:00Z",
+      "confidence": null
+    }
+  ],
+  "freshness": [
+    "UNKNOWN",
+    "EXPIRED"
+  ],
+  "current_indices": [],
+  "conflicts": [],
+  "availability": "PARTIAL",
+  "exploitability": "INCONCLUSIVE"
+}

@@ -1,0 +1,479 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kimera.dev/schemas/journal-migration.json",
+  "title": "Journal migration contract",
+  "definitions": {
+    "Receipt": {
+      "$defs": {
+        "ReceiptState": {
+          "description": "The external receipt state projected from an operation state.",
+          "enum": [
+            "intent-recorded",
+            "applied",
+            "failed",
+            "cleanup-verified"
+          ],
+          "title": "ReceiptState",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Bounded operation receipt. No payload fields or object specifications.",
+      "properties": {
+        "operation_id": {
+          "format": "uuid",
+          "title": "Operation Id",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/definitions/Receipt/$defs/ReceiptState"
+        },
+        "target_uid": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Uid"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Digest"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "bundle_ref": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bundle Ref"
+        }
+      },
+      "required": [
+        "operation_id",
+        "run_id",
+        "state"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "RunStatus": {
+      "$defs": {
+        "RunPhase": {
+          "description": "ValidationRun phases reachable from the journal projection.",
+          "enum": [
+            "Completed",
+            "Observing",
+            "Executing",
+            "ManualRecoveryRequired"
+          ],
+          "title": "RunPhase",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Projected ValidationRun status for one run.",
+      "properties": {
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "phase": {
+          "$ref": "#/definitions/RunStatus/$defs/RunPhase"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
+        }
+      },
+      "required": [
+        "run_id",
+        "phase"
+      ],
+      "title": "RunStatus",
+      "type": "object"
+    },
+    "JournalDocument": {
+      "$defs": {
+        "ObjectRef": {
+          "additionalProperties": false,
+          "description": "Typed object identity, nullable only to represent migrated legacy records.",
+          "properties": {
+            "api_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Api Version"
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Kind"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name"
+            },
+            "namespace": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Namespace"
+            },
+            "scope": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/JournalDocument/$defs/ObjectScope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "uid": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Uid"
+            },
+            "resource_version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Resource Version"
+            }
+          },
+          "title": "ObjectRef",
+          "type": "object"
+        },
+        "ObjectScope": {
+          "description": "Kubernetes object scope encoded explicitly so a null namespace is unambiguous.",
+          "enum": [
+            "namespaced",
+            "cluster"
+          ],
+          "title": "ObjectScope",
+          "type": "string"
+        },
+        "OperationClass": {
+          "description": "Whether an operation is part of the experiment or its recovery.",
+          "enum": [
+            "experiment",
+            "recovery"
+          ],
+          "title": "OperationClass",
+          "type": "string"
+        },
+        "OperationRecord": {
+          "additionalProperties": false,
+          "description": "One recorded object side effect under a run.",
+          "properties": {
+            "operation_id": {
+              "format": "uuid",
+              "title": "Operation Id",
+              "type": "string"
+            },
+            "run_id": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "action": {
+              "maxLength": 255,
+              "title": "Action",
+              "type": "string"
+            },
+            "exploit_type": {
+              "maxLength": 255,
+              "title": "Exploit Type",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/definitions/JournalDocument/$defs/ObjectRef"
+            },
+            "operation_class": {
+              "$ref": "#/definitions/JournalDocument/$defs/OperationClass",
+              "default": "experiment"
+            },
+            "cleanup_of": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Cleanup Of"
+            },
+            "state": {
+              "$ref": "#/definitions/JournalDocument/$defs/OperationState"
+            },
+            "digest": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Digest"
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Result"
+            },
+            "bundle_ref": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Bundle Ref"
+            },
+            "intent_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Intent At"
+            },
+            "applied_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Applied At"
+            },
+            "failed_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Failed At"
+            },
+            "verified_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Verified At"
+            }
+          },
+          "required": [
+            "operation_id",
+            "run_id",
+            "action",
+            "exploit_type",
+            "target",
+            "state"
+          ],
+          "title": "OperationRecord",
+          "type": "object"
+        },
+        "OperationState": {
+          "description": "Lifecycle state of one recorded side effect.",
+          "enum": [
+            "in_progress",
+            "applied",
+            "failed",
+            "cleanup_verified"
+          ],
+          "title": "OperationState",
+          "type": "string"
+        },
+        "RunRecord": {
+          "additionalProperties": false,
+          "description": "One mutating invocation.",
+          "properties": {
+            "run_id": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            },
+            "namespace": {
+              "maxLength": 255,
+              "title": "Namespace",
+              "type": "string"
+            },
+            "started_at": {
+              "format": "date-time",
+              "title": "Started At",
+              "type": "string"
+            },
+            "manual_recovery": {
+              "default": false,
+              "title": "Manual Recovery",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "run_id",
+            "namespace",
+            "started_at"
+          ],
+          "title": "RunRecord",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The on-disk journal. Versions 1 and 2 are migration inputs only.",
+      "properties": {
+        "version": {
+          "const": 3,
+          "default": 3,
+          "title": "Version",
+          "type": "integer"
+        },
+        "runs": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/JournalDocument/$defs/RunRecord"
+          },
+          "title": "Runs",
+          "type": "array"
+        },
+        "operations": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/JournalDocument/$defs/OperationRecord"
+          },
+          "title": "Operations",
+          "type": "array"
+        }
+      },
+      "title": "JournalDocument",
+      "type": "object"
+    }
+  },
+  "$ref": "#/definitions/Receipt"
+}

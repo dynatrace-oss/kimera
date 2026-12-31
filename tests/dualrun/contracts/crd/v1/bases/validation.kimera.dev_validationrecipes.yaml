@@ -1,0 +1,342 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: validationrecipes.validation.kimera.dev
+spec:
+  group: validation.kimera.dev
+  names:
+    kind: ValidationRecipe
+    listKind: ValidationRecipeList
+    plural: validationrecipes
+    shortNames:
+    - vrcp
+    singular: validationrecipe
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: ValidationRecipe is cluster-scoped platform-controlled content
+          declaring mutation capability.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              ValidationRecipeSpec embeds the recipe document as structural content. The camelCase keys map
+              one-to-one onto the snake_case recipe document vocabulary: preconditions, target_selector,
+              trusted_operation, expected_signals, evidence_requirements, required_capabilities,
+              wall_clock_seconds. Digest reconstruction re-serializes the spec fields into the document
+              shape with the version-domain string inside the hashed content, sorting every set-valued
+              array by ascending ASCII byte value; no digest is stored inside the document.
+
+              The whole spec is immutable after creation (seed D3): delete and recreate is the only
+              mutation path, and run-side digest pinning closes that residual. The rule attaches at spec
+              rather than the object root so rejections carry structured field attribution.
+            properties:
+              budgets:
+                description: |-
+                  budgets declares the ceiling the run overrides may only lower. Forbidden in v1, required
+                  in v2.
+                properties:
+                  concurrency:
+                    description: concurrency is the maximum parallel operation count.
+                    format: int32
+                    maximum: 16
+                    minimum: 1
+                    type: integer
+                  mutations:
+                    description: mutations is the maximum mutation count.
+                    format: int32
+                    maximum: 128
+                    minimum: 1
+                    type: integer
+                  operations:
+                    description: operations is the maximum operation count.
+                    format: int32
+                    maximum: 128
+                    minimum: 1
+                    type: integer
+                  wallClockSeconds:
+                    description: wallClockSeconds is the maximum wall-clock runtime.
+                    format: int32
+                    maximum: 86400
+                    minimum: 1
+                    type: integer
+                required:
+                - concurrency
+                - mutations
+                - operations
+                - wallClockSeconds
+                type: object
+              cleanup:
+                description: |-
+                  cleanup is the cleanup strategy token: exactly none in v1, a lowercase snake-case token in
+                  v2 whose exact vocabulary is owned by the operation registry.
+                maxLength: 64
+                pattern: ^[a-z][a-z0-9_]{0,63}$
+                type: string
+              evidenceRequirements:
+                description: evidenceRequirements request evidence reference kinds.
+                  Closed observational vocabulary.
+                items:
+                  enum:
+                  - observation_reference
+                  - bundle_reference
+                  type: string
+                maxItems: 2
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              expectedSignals:
+                description: expectedSignals state what an observer should report.
+                  Closed observational vocabulary.
+                items:
+                  enum:
+                  - namespace_assessed
+                  - workload_observed
+                  type: string
+                maxItems: 2
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              observationWindow:
+                description: |-
+                  observationWindow is the recipe-owned evidence-completeness window for runs of this
+                  recipe, serialized as a duration string. Absent means the operator-configured
+                  ObservationWindow default applies. The spec-level CEL rule is the wire validation
+                  because metav1.Duration carries no CRD format marker: positive and at most 24 hours.
+                maxLength: 64
+                type: string
+              operations:
+                description: operations is the v2 mutation declaration list. Forbidden
+                  in v1, required non-empty in v2.
+                items:
+                  description: |-
+                    RecipeOperation is one mutation-domain operation entry. Type vocabulary and per-type
+                    parameter semantics are owned by the operation registry; this schema validates shape and
+                    bounds only, and the reconciler denies unknown operation IDs fail-closed before any side
+                    effect.
+                  properties:
+                    parameters:
+                      description: |-
+                        parameters is the per-type flat parameter list, present but possibly empty. Entries are
+                        bounded name/value pairs: nested-open JSON cannot satisfy the bounded-extension-field
+                        requirement, and the operation registry owns typed decoding of values fail-closed.
+                      items:
+                        description: |-
+                          Parameter is one flat name/value pair: the bounded replacement for the open parameters map
+                          The operation registry owns typed decoding of value, fail-closed.
+                        properties:
+                          name:
+                            maxLength: 64
+                            minLength: 1
+                            pattern: ^[A-Za-z][A-Za-z0-9_.-]*$
+                            type: string
+                          value:
+                            maxLength: 1024
+                            type: string
+                        required:
+                        - name
+                        - value
+                        type: object
+                      maxItems: 32
+                      type: array
+                      x-kubernetes-list-map-keys:
+                      - name
+                      x-kubernetes-list-type: map
+                    type:
+                      description: type is the operation type token.
+                      maxLength: 64
+                      pattern: ^[a-z][a-z0-9_]{0,63}$
+                      type: string
+                  required:
+                  - parameters
+                  - type
+                  type: object
+                maxItems: 64
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: atomic
+              preconditions:
+                description: |-
+                  preconditions state what must already be true. Closed observational vocabulary shared by
+                  both version domains.
+                items:
+                  enum:
+                  - namespace_exists
+                  - workload_present
+                  type: string
+                maxItems: 2
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              requiredCapabilities:
+                description: |-
+                  requiredCapabilities names the provider evidence kinds needed. Closed observational
+                  vocabulary; may be empty.
+                items:
+                  enum:
+                  - entity_topology
+                  - vulnerability_findings
+                  - runtime_events
+                  - logs
+                  - traces
+                  - problems
+                  type: string
+                maxItems: 6
+                minItems: 0
+                type: array
+                x-kubernetes-list-type: set
+              risk:
+                description: |-
+                  risk is a lowercase snake-case risk token. v1 pins it to read_only; the exact mutation
+                  risk vocabulary and ordering are owned by the operation registry, not this schema.
+                maxLength: 64
+                pattern: ^[a-z][a-z0-9_]{0,63}$
+                type: string
+              targetSelector:
+                description: targetSelector declares the eligible namespaces.
+                properties:
+                  namespaces:
+                    items:
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                      type: string
+                    maxItems: 64
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: set
+                required:
+                - namespaces
+                type: object
+              trustedOperation:
+                description: |-
+                  trustedOperation is the v1 single-operation declaration, exactly assess_namespace in v1
+                  and forbidden in v2, where the operations list is the only declaration mechanism.
+                maxLength: 64
+                pattern: ^[a-z][a-z0-9_]{0,63}$
+                type: string
+              version:
+                description: version is the recipe document version-domain string,
+                  not the CRD apiVersion.
+                enum:
+                - validation-recipe/v1
+                - validation-recipe/v2
+                type: string
+            required:
+            - cleanup
+            - evidenceRequirements
+            - expectedSignals
+            - preconditions
+            - requiredCapabilities
+            - risk
+            - targetSelector
+            - version
+            type: object
+            x-kubernetes-validations:
+            - message: validation-recipe/v1 requires risk read_only, trustedOperation
+                assess_namespace, cleanup none, and forbids operations and budgets
+              rule: self.version != 'validation-recipe/v1' || (self.risk == 'read_only'
+                && has(self.trustedOperation) && self.trustedOperation == 'assess_namespace'
+                && self.cleanup == 'none' && !has(self.operations) && !has(self.budgets))
+            - message: validation-recipe/v2 requires operations and budgets and forbids
+                trustedOperation
+              rule: self.version != 'validation-recipe/v2' || (!has(self.trustedOperation)
+                && has(self.operations) && has(self.budgets))
+            - message: spec is immutable
+              rule: self == oldSelf
+            - message: observationWindow must be a positive duration of at most 24
+                hours
+              rule: '!has(self.observationWindow) || (duration(self.observationWindow)
+                > duration(''0s'') && duration(self.observationWindow) <= duration(''24h''))'
+          status:
+            description: ValidationRecipeStatus carries the uniform minimal lifecycle
+              status.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

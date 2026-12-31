@@ -1,0 +1,370 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: runrecoveryrecords.validation.kimera.dev
+spec:
+  group: validation.kimera.dev
+  names:
+    kind: RunRecoveryRecord
+    listKind: RunRecoveryRecordList
+    plural: runrecoveryrecords
+    shortNames:
+    - rrr
+    singular: runrecoveryrecord
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          RunRecoveryRecord is the durable external attestation and completion record for guarded
+          break-glass finalizer removal. It is cluster-scoped so evidence survives namespace removal.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              RunRecoveryRecordSpec is the immutable operator attestation. Admission binds actor to the
+              authenticated creator; spec immutability makes recreation the only correction path.
+            properties:
+              actor:
+                maxLength: 256
+                minLength: 1
+                type: string
+              reason:
+                maxLength: 1024
+                minLength: 1
+                type: string
+              recoverySteps:
+                items:
+                  maxLength: 512
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: atomic
+              runRef:
+                description: RecoveryRunRef identifies the deletion-pending ValidationRun
+                  exactly.
+                properties:
+                  name:
+                    maxLength: 253
+                    minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                    type: string
+                  namespace:
+                    maxLength: 63
+                    minLength: 1
+                    pattern: ^[0-9a-z]([-a-z0-9]{0,61}[a-z0-9])?$
+                    type: string
+                  uid:
+                    maxLength: 36
+                    pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                    type: string
+                required:
+                - name
+                - namespace
+                - uid
+                type: object
+            required:
+            - actor
+            - reason
+            - recoverySteps
+            - runRef
+            type: object
+            x-kubernetes-validations:
+            - message: spec is immutable
+              rule: self == oldSelf
+          status:
+            description: |-
+              RunRecoveryRecordStatus is controller-written completion evidence. Empty residuals are
+              representable: the written field distinguishes evidence-of-absence from absence-of-evidence.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    Condition is the bounded replacement for metav1.Condition. Member bounds are structural and
+                    reproduce the hand-authored evidence strictness exactly: type and reason at most 128
+                    characters, message at most 2048, reason alphanumeric, lastTransitionTime bounded. Wire
+                    serialization is identical to metav1.Condition. The apimeta helper library operates on
+                    metav1.Condition and does not apply here; reconcilers manage entries directly.
+                  properties:
+                    lastTransitionTime:
+                      description: lastTransitionTime is the bounded RFC 3339 transition
+                        timestamp.
+                      format: date-time
+                      maxLength: 32
+                      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                      type: string
+                    message:
+                      maxLength: 2048
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: reason is the machine-readable alphanumeric CamelCase
+                        reason.
+                      maxLength: 128
+                      minLength: 1
+                      pattern: ^[A-Za-z][A-Za-z0-9]*$
+                      type: string
+                    status:
+                      description: ConditionStatus is the condition truth vocabulary,
+                        identical to metav1.ConditionStatus.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type is the qualified condition name in the upstream
+                        metav1 shape, tightened to 128.
+                      maxLength: 128
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              finalizerRemovalStartedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              finalizerRemovedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              observedGeneration:
+                format: int64
+                minimum: 0
+                type: integer
+              operationEvidence:
+                items:
+                  description: |-
+                    RecoveryOperationEvidence is one copied operation-evidence row. It carries typed receipt
+                    facts verbatim and never fabricates object shape: a nil-object operation or a missing
+                    output object yields an object-free row with its reconstruction classification.
+                  properties:
+                    operationId:
+                      maxLength: 36
+                      minLength: 36
+                      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                      type: string
+                    operationType:
+                      maxLength: 64
+                      pattern: ^[a-z][a-z0-9_]*$
+                      type: string
+                    outputObjectKey:
+                      maxLength: 106
+                      type: string
+                    receiptDigest:
+                      maxLength: 128
+                      type: string
+                    receiptState:
+                      enum:
+                      - intent-recorded
+                      - applied
+                      - failed
+                      - cleanup-verified
+                      type: string
+                    reconstruction:
+                      description: RecoveryReconstruction is the closed per-receipt
+                        reconstruction taxonomy.
+                      enum:
+                      - object-identity-reconstructed
+                      - not-applicable-nil-object
+                      - unreconstructable-plan-step
+                      - unreconstructable-operation-type
+                      - unreconstructable-parameters
+                      - unreconstructable-prepare
+                      - unreconstructable-unbound-receipt
+                      - unreconstructable-recipe
+                      type: string
+                    result:
+                      maxLength: 255
+                      type: string
+                    targetUid:
+                      maxLength: 255
+                      type: string
+                  required:
+                  - operationId
+                  - receiptState
+                  - reconstruction
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - operationId
+                x-kubernetes-list-type: map
+              persistedAt:
+                description: |-
+                  Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
+                  The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                  metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
+                  length of a date-time because format conversion types it as timestamp — so the bound lives
+                  on an owned string type instead. The format marker keeps CEL comparison semantics; the
+                  pattern pins the RFC 3339 shape. 32 characters covers nanosecond precision with a zone.
+                format: date-time
+                maxLength: 32
+                pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$
+                type: string
+              quarantineRefs:
+                items:
+                  maxLength: 253
+                  minLength: 1
+                  type: string
+                maxItems: 72
+                type: array
+                x-kubernetes-list-type: set
+              refusalReason:
+                maxLength: 512
+                minLength: 1
+                type: string
+              residuals:
+                items:
+                  description: |-
+                    RecoveryResidual is one controller-copied residual evidence entry. Namespace and UID are
+                    optional because unresolved evidence can describe a cluster-scoped or never-created object.
+                  properties:
+                    apiVersion:
+                      maxLength: 64
+                      minLength: 1
+                      type: string
+                    kind:
+                      maxLength: 128
+                      minLength: 1
+                      type: string
+                    name:
+                      maxLength: 253
+                      minLength: 1
+                      type: string
+                    namespace:
+                      maxLength: 63
+                      pattern: ^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$
+                      type: string
+                    note:
+                      maxLength: 256
+                      type: string
+                    objectKey:
+                      description: objectKey is the stable deduplication key chosen
+                        by the controller.
+                      maxLength: 1024
+                      minLength: 1
+                      type: string
+                    uid:
+                      maxLength: 36
+                      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                      type: string
+                  required:
+                  - apiVersion
+                  - kind
+                  - name
+                  - objectKey
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - objectKey
+                x-kubernetes-list-type: map
+              state:
+                description: RecoveryRecordState is the controller-owned break-glass
+                  processing state.
+                enum:
+                - Pending
+                - Refused
+                - Recorded
+                - FinalizerRemoved
+                - Superseded
+                type: string
+              supersedeReason:
+                description: RecoverySupersedeReason is the closed Superseded taxonomy.
+                enum:
+                - run-left-manual-recovery
+                - run-not-deletion-pending
+                - run-absent-before-removal
+                - legacy-evidence-unmapped
+                type: string
+            required:
+            - residuals
+            - state
+            type: object
+            x-kubernetes-validations:
+            - message: Refused requires refusalReason
+              rule: self.state != 'Refused' || has(self.refusalReason)
+            - message: refusalReason is present only when state is Refused
+              rule: '!has(self.refusalReason) || self.state == ''Refused'''
+            - message: Superseded requires supersedeReason
+              rule: self.state != 'Superseded' || has(self.supersedeReason)
+            - message: supersedeReason is present only when state is Superseded
+              rule: '!has(self.supersedeReason) || self.state == ''Superseded'''
+            - message: persistedAt is present only after residual persistence
+              rule: '!has(self.persistedAt) || (self.state in [''Recorded'', ''FinalizerRemoved'',
+                ''Superseded''])'
+            - message: Recorded and FinalizerRemoved require persistedAt
+              rule: (self.state != 'Recorded' && self.state != 'FinalizerRemoved')
+                || has(self.persistedAt)
+            - message: Superseded requires persistedAt except for pre-cutover legacy
+                evidence
+              rule: self.state != 'Superseded' || has(self.persistedAt) || (has(self.supersedeReason)
+                && self.supersedeReason == 'legacy-evidence-unmapped')
+            - message: finalizerRemovalStartedAt is present only after evidence persistence
+              rule: '!has(self.finalizerRemovalStartedAt) || (self.state in [''Recorded'',
+                ''FinalizerRemoved'', ''Superseded''])'
+            - message: finalizerRemovalStartedAt requires persistedAt
+              rule: '!has(self.finalizerRemovalStartedAt) || has(self.persistedAt)'
+            - message: finalizerRemovedAt is present only when state is FinalizerRemoved
+              rule: '!has(self.finalizerRemovedAt) || self.state == ''FinalizerRemoved'''
+            - message: FinalizerRemoved requires finalizerRemovedAt
+              rule: self.state != 'FinalizerRemoved' || has(self.finalizerRemovedAt)
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

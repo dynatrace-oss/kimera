@@ -1,0 +1,12 @@
+apiVersion: evidence.kimera.dev/v1alpha1
+kind: ProviderBinding
+metadata:
+  name: dynatrace-production
+  namespace: kimera-system
+spec:
+  owner: security-validation-team
+  provider: dynatrace
+  source: https://dynatrace.example.com/api/v2/settings/objects
+  manifest:
+    ref: signed-manifest://dynatrace/production-binding
+    digest: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"

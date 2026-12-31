@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kimera-operator
+  namespace: kimera-system
+spec:
+  # Two replicas run. Leader election keeps one active and one on standby.
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kimera-operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kimera-operator
+    spec:
+      serviceAccountName: kimera-controller
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: operator
+          image: ghcr.io/dynatrace-oss/kimera-controller:VERSION
+          imagePullPolicy: IfNotPresent
+          env:
+            # Required; the operator exits when unset (config.go:117).
+            - name: KIMERA_TRUST_BUNDLE_PATH
+              value: /etc/kimera/trust/bundle.json
+          ports:
+            - name: metrics
+              containerPort: 8443
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: trust-bundle
+              mountPath: /etc/kimera/trust
+              readOnly: true
+            - name: service-account-credentials
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      volumes:
+        - name: trust-bundle
+          configMap:
+            name: kimera-trust-bundle
+            items:
+              - key: bundle.json
+                path: bundle.json
+        - name: service-account-credentials
+          projected:
+            defaultMode: 0644
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt

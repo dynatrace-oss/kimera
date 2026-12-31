@@ -1,0 +1,125 @@
+{
+  "api_calls": [
+    {
+      "api": "networking",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_network_policy"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "--dry-run",
+        "revert"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] Reverting 2 recorded operation(s)...\n[INFO] DRY RUN: Would delete NetworkPolicy ledger-ingress\n"
+    }
+  ],
+  "journal": {
+    "operations": [
+      {
+        "action": "apply",
+        "applied_at": "<timestamp>",
+        "bundle_ref": null,
+        "cleanup_of": null,
+        "digest": null,
+        "exploit_type": "applied-resources",
+        "failed_at": null,
+        "intent_at": "<timestamp>",
+        "operation_class": "experiment",
+        "operation_id": "<uuid>",
+        "result": "applied",
+        "run_id": "<uuid>",
+        "state": "applied",
+        "target": {
+          "api_version": null,
+          "kind": null,
+          "name": null,
+          "namespace": "payments",
+          "resource_version": null,
+          "scope": null,
+          "uid": null
+        },
+        "verified_at": null
+      },
+      {
+        "action": "apply",
+        "applied_at": "<timestamp>",
+        "bundle_ref": null,
+        "cleanup_of": null,
+        "digest": null,
+        "exploit_type": "applied-resources",
+        "failed_at": null,
+        "intent_at": "<timestamp>",
+        "operation_class": "experiment",
+        "operation_id": "<uuid>",
+        "result": "applied",
+        "run_id": "<uuid>",
+        "state": "applied",
+        "target": {
+          "api_version": null,
+          "kind": null,
+          "name": null,
+          "namespace": "payments",
+          "resource_version": null,
+          "scope": null,
+          "uid": null
+        },
+        "verified_at": null
+      },
+      {
+        "action": "apply",
+        "applied_at": "<timestamp>",
+        "bundle_ref": null,
+        "cleanup_of": null,
+        "digest": null,
+        "exploit_type": "applied-resources",
+        "failed_at": null,
+        "intent_at": "<timestamp>",
+        "operation_class": "experiment",
+        "operation_id": "<uuid>",
+        "result": "applied",
+        "run_id": "<uuid>",
+        "state": "applied",
+        "target": {
+          "api_version": null,
+          "kind": null,
+          "name": null,
+          "namespace": "billing",
+          "resource_version": null,
+          "scope": null,
+          "uid": null
+        },
+        "verified_at": null
+      }
+    ],
+    "runs": [
+      {
+        "manual_recovery": false,
+        "namespace": "payments",
+        "run_id": "<uuid>",
+        "started_at": "<timestamp>"
+      },
+      {
+        "manual_recovery": false,
+        "namespace": "payments",
+        "run_id": "<uuid>",
+        "started_at": "<timestamp>"
+      },
+      {
+        "manual_recovery": false,
+        "namespace": "billing",
+        "run_id": "<uuid>",
+        "started_at": "<timestamp>"
+      }
+    ],
+    "version": 3
+  }
+}

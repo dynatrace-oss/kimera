@@ -1,0 +1,765 @@
+{
+ "schemaVersion": "kimera-kindharness/settle-evidence/v1",
+ "selected": "1m30s",
+ "previousPin": "1m30s",
+ "minors": {
+  "1.30": {
+   "rawEvidenceSHA256": "cce56f32ad1df9814b9d8dd744f92cc9a402bb4f6a43a1fc014fca47c0b6183c",
+   "platform": {
+    "hostOS": "darwin",
+    "hostArch": "arm64",
+    "cpuCount": 0,
+    "loadAverage": "",
+    "dockerServerVersion": "29.5.2",
+    "rootless": false,
+    "runtimeClass": "colima",
+    "nodeImage": "kindest/node:v1.30.4@sha256:976ea815844d5fa93be213437e3ff5754cd599b040946b5cca43ca45c2047114",
+    "kindVersion": "v0.33.0"
+   },
+   "digests": {
+    "admissionInventoryDigest": "25717cfe84c069a807f9f77575347bf5aee7abde4c17ea7976e4c471b5197e8d",
+    "controllerWriteInventoryDigest": "1b3e2922c62ef60cebf21ab6684f0fd1e273404056c6082910218bb50e3d6e85",
+    "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391",
+    "clientGoModuleContentDigest": "6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328",
+    "controllerRuntimeModuleContentDigest": "4d1e40c47a6f0b7d766dfc89356899d299187cb87021d135413c726cae6856c9",
+    "apiServerModuleContentDigest": "aa213c670f863ec9bc1a88066a554375db88d4df3d7c4a1e503314509d7d503c"
+   },
+   "shapes": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12",
+    "W13",
+    "W14",
+    "W15",
+    "W16",
+    "W17"
+   ],
+   "trials": [
+    {
+     "trialId": "mad7716da-130-s00-a1",
+     "slot": 0,
+     "noisy": false,
+     "assignedShapes": [
+      "W01",
+      "W02",
+      "W03"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 440240875,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s01-a1",
+     "slot": 1,
+     "noisy": false,
+     "assignedShapes": [
+      "W04",
+      "W05",
+      "W06"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 46925792,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s02-a1",
+     "slot": 2,
+     "noisy": false,
+     "assignedShapes": [
+      "W07",
+      "W08",
+      "W09"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 273137375,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s03-a1",
+     "slot": 3,
+     "noisy": false,
+     "assignedShapes": [
+      "W10",
+      "W11",
+      "W12"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 409590875,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s04-a1",
+     "slot": 4,
+     "noisy": false,
+     "assignedShapes": [
+      "W13",
+      "W14",
+      "W15"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 406706750,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s05-a1",
+     "slot": 5,
+     "noisy": false,
+     "assignedShapes": [
+      "W16",
+      "W17",
+      "W01"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 385606667,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s06-a1",
+     "slot": 6,
+     "noisy": false,
+     "assignedShapes": [
+      "W02",
+      "W03",
+      "W04"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 5401354416,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s07-a1",
+     "slot": 7,
+     "noisy": false,
+     "assignedShapes": [
+      "W05",
+      "W06",
+      "W07"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 387903084,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s08-a1",
+     "slot": 8,
+     "noisy": false,
+     "assignedShapes": [
+      "W08",
+      "W09",
+      "W10"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 285619875,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s09-a1",
+     "slot": 9,
+     "noisy": false,
+     "assignedShapes": [
+      "W11",
+      "W12",
+      "W13"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 256749333,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s10-a1",
+     "slot": 10,
+     "noisy": false,
+     "assignedShapes": [
+      "W14",
+      "W15",
+      "W16"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 288197167,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s11-a1",
+     "slot": 11,
+     "noisy": false,
+     "assignedShapes": [
+      "W17",
+      "W01",
+      "W02"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 292022166,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s12-a1",
+     "slot": 12,
+     "noisy": true,
+     "assignedShapes": [
+      "W01",
+      "W02",
+      "W03"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 132124791,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s13-a1",
+     "slot": 13,
+     "noisy": true,
+     "assignedShapes": [
+      "W04",
+      "W05",
+      "W06"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 5000121083,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s14-a1",
+     "slot": 14,
+     "noisy": true,
+     "assignedShapes": [
+      "W07",
+      "W08",
+      "W09"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 283154584,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s15-a1",
+     "slot": 15,
+     "noisy": true,
+     "assignedShapes": [
+      "W10",
+      "W11",
+      "W12"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 268561583,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s16-a1",
+     "slot": 16,
+     "noisy": true,
+     "assignedShapes": [
+      "W13",
+      "W14",
+      "W15"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 252262333,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s17-a1",
+     "slot": 17,
+     "noisy": true,
+     "assignedShapes": [
+      "W16",
+      "W17",
+      "W01"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 634050583,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s18-a1",
+     "slot": 18,
+     "noisy": true,
+     "assignedShapes": [
+      "W02",
+      "W03",
+      "W04"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 260785375,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s19-a1",
+     "slot": 19,
+     "noisy": true,
+     "assignedShapes": [
+      "W05",
+      "W06",
+      "W07"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 603125417,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s20-a1",
+     "slot": 20,
+     "noisy": true,
+     "assignedShapes": [
+      "W08",
+      "W09",
+      "W10"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 344306250,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s21-a1",
+     "slot": 21,
+     "noisy": true,
+     "assignedShapes": [
+      "W11",
+      "W12",
+      "W13"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 293992083,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s22-a1",
+     "slot": 22,
+     "noisy": true,
+     "assignedShapes": [
+      "W14",
+      "W15",
+      "W16"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 399442584,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    },
+    {
+     "trialId": "mad7716da-130-s23-a1",
+     "slot": 23,
+     "noisy": true,
+     "assignedShapes": [
+      "W17",
+      "W01",
+      "W02"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 133748833,
+     "admissionLiveInventoryDigest": "9172189308d7d9316510c525ebdc813fa306d16fb186a53f2116857b7cadb391"
+    }
+   ]
+  },
+  "1.35": {
+   "rawEvidenceSHA256": "c146ca9da656633deb3426423c1ac541bfcea8bec7912339af3a3c89db4cecdb",
+   "platform": {
+    "hostOS": "darwin",
+    "hostArch": "arm64",
+    "cpuCount": 0,
+    "loadAverage": "",
+    "dockerServerVersion": "29.5.2",
+    "rootless": false,
+    "runtimeClass": "colima",
+    "nodeImage": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+    "kindVersion": "v0.33.0"
+   },
+   "digests": {
+    "admissionInventoryDigest": "25717cfe84c069a807f9f77575347bf5aee7abde4c17ea7976e4c471b5197e8d",
+    "controllerWriteInventoryDigest": "1b3e2922c62ef60cebf21ab6684f0fd1e273404056c6082910218bb50e3d6e85",
+    "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce",
+    "clientGoModuleContentDigest": "6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328",
+    "controllerRuntimeModuleContentDigest": "4d1e40c47a6f0b7d766dfc89356899d299187cb87021d135413c726cae6856c9",
+    "apiServerModuleContentDigest": "aa213c670f863ec9bc1a88066a554375db88d4df3d7c4a1e503314509d7d503c"
+   },
+   "shapes": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10",
+    "W11",
+    "W12",
+    "W13",
+    "W14",
+    "W15",
+    "W16",
+    "W17"
+   ],
+   "trials": [
+    {
+     "trialId": "m804e1a0b-135-s00-a1",
+     "slot": 0,
+     "noisy": false,
+     "assignedShapes": [
+      "W01",
+      "W02",
+      "W03"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 517247542,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s01-a1",
+     "slot": 1,
+     "noisy": false,
+     "assignedShapes": [
+      "W04",
+      "W05",
+      "W06"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 108088625,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s02-a1",
+     "slot": 2,
+     "noisy": false,
+     "assignedShapes": [
+      "W07",
+      "W08",
+      "W09"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 395018875,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s03-a1",
+     "slot": 3,
+     "noisy": false,
+     "assignedShapes": [
+      "W10",
+      "W11",
+      "W12"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 1172525042,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s04-a1",
+     "slot": 4,
+     "noisy": false,
+     "assignedShapes": [
+      "W13",
+      "W14",
+      "W15"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 275804167,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s05-a1",
+     "slot": 5,
+     "noisy": false,
+     "assignedShapes": [
+      "W16",
+      "W17",
+      "W01"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 749893458,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s06-a1",
+     "slot": 6,
+     "noisy": false,
+     "assignedShapes": [
+      "W02",
+      "W03",
+      "W04"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 115498750,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s07-a1",
+     "slot": 7,
+     "noisy": false,
+     "assignedShapes": [
+      "W05",
+      "W06",
+      "W07"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 575767834,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s08-a1",
+     "slot": 8,
+     "noisy": false,
+     "assignedShapes": [
+      "W08",
+      "W09",
+      "W10"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 346936958,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s09-a1",
+     "slot": 9,
+     "noisy": false,
+     "assignedShapes": [
+      "W11",
+      "W12",
+      "W13"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 263374875,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s10-a1",
+     "slot": 10,
+     "noisy": false,
+     "assignedShapes": [
+      "W14",
+      "W15",
+      "W16"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 328704458,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s11-a1",
+     "slot": 11,
+     "noisy": false,
+     "assignedShapes": [
+      "W17",
+      "W01",
+      "W02"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 926948291,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s12-a1",
+     "slot": 12,
+     "noisy": true,
+     "assignedShapes": [
+      "W01",
+      "W02",
+      "W03"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 285820209,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s13-a1",
+     "slot": 13,
+     "noisy": true,
+     "assignedShapes": [
+      "W04",
+      "W05",
+      "W06"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 1074782834,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s14-a1",
+     "slot": 14,
+     "noisy": true,
+     "assignedShapes": [
+      "W07",
+      "W08",
+      "W09"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 93064167,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s15-a1",
+     "slot": 15,
+     "noisy": true,
+     "assignedShapes": [
+      "W10",
+      "W11",
+      "W12"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 219576209,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s16-a1",
+     "slot": 16,
+     "noisy": true,
+     "assignedShapes": [
+      "W13",
+      "W14",
+      "W15"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 285127667,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s17-a1",
+     "slot": 17,
+     "noisy": true,
+     "assignedShapes": [
+      "W16",
+      "W17",
+      "W01"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 448187375,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s18-a1",
+     "slot": 18,
+     "noisy": true,
+     "assignedShapes": [
+      "W02",
+      "W03",
+      "W04"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 225041750,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s19-a1",
+     "slot": 19,
+     "noisy": true,
+     "assignedShapes": [
+      "W05",
+      "W06",
+      "W07"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 121841334,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s20-a1",
+     "slot": 20,
+     "noisy": true,
+     "assignedShapes": [
+      "W08",
+      "W09",
+      "W10"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 70609000,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s21-a1",
+     "slot": 21,
+     "noisy": true,
+     "assignedShapes": [
+      "W11",
+      "W12",
+      "W13"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 125413542,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s22-a1",
+     "slot": 22,
+     "noisy": true,
+     "assignedShapes": [
+      "W14",
+      "W15",
+      "W16"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 959862875,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    },
+    {
+     "trialId": "m804e1a0b-135-s23-a1",
+     "slot": 23,
+     "noisy": true,
+     "assignedShapes": [
+      "W17",
+      "W01",
+      "W02"
+     ],
+     "protocolValid": true,
+     "rightCensored": false,
+     "pinInputNanos": 6100512750,
+     "admissionLiveInventoryDigest": "a3d4240e85ba88ab932b8a5044d6e59cacf3b7e5c560d71923f00f31f7e5a9ce"
+    }
+   ]
+  }
+ }
+}

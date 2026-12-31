@@ -1329,6 +1329,8 @@ version = "0.4.6"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "cryptography" },
+    { name = "httpx2" },
     { name = "jsonpatch" },
     { name = "kubernetes" },
     { name = "pydantic" },
@@ -1342,8 +1344,14 @@ dependencies = [
 all = [
     { name = "anthropic" },
     { name = "jinja2" },
+    { name = "jsonschema" },
     { name = "litellm" },
     { name = "mcp", extra = ["cli"] },
+    { name = "rfc3339-validator" },
+]
+kev = [
+    { name = "jsonschema" },
+    { name = "rfc3339-validator" },
 ]
 litellm = [
     { name = "litellm" },
@@ -1366,6 +1374,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "types-jsonschema" },
     { name = "types-pyyaml" },
 ]
 
@@ -1373,19 +1382,23 @@ dev = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'llm'", specifier = ">=1.4.0" },
     { name = "click", specifier = ">=8.3.3" },
+    { name = "cryptography", specifier = ">=50.0" },
+    { name = "httpx2", specifier = ">=2.12.0,<3" },
     { name = "jinja2", marker = "extra == 'llm'", specifier = ">=3.1.0" },
     { name = "jsonpatch", specifier = ">=1.33" },
-    { name = "kimera", extras = ["llm", "mcp-server", "litellm"], marker = "extra == 'all'" },
+    { name = "jsonschema", marker = "extra == 'kev'", specifier = ">=4.26.0,<5" },
+    { name = "kimera", extras = ["llm", "mcp-server", "litellm", "kev"], marker = "extra == 'all'" },
     { name = "kubernetes", specifier = ">=36.0.3" },
     { name = "litellm", marker = "extra == 'litellm'", specifier = ">=1.100.0,<1.113.0" },
     { name = "mcp", extras = ["cli"], marker = "extra == 'mcp-server'", specifier = ">=2.2.0,<3" },
     { name = "pydantic", specifier = ">=2.0.0,<3" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "rfc3339-validator", marker = "extra == 'kev'", specifier = ">=0.1.4,<1" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "tabulate", specifier = ">=0.9.0" },
 ]
-provides-extras = ["llm", "mcp-server", "litellm", "all"]
+provides-extras = ["llm", "mcp-server", "litellm", "kev", "all"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1397,6 +1410,7 @@ dev = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.16.6" },
+    { name = "types-jsonschema" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20260906" },
 ]
 
@@ -2850,6 +2864,18 @@ wheels = [
 ]
 
 [[package]]
+name = "rfc3339-validator"
+version = "0.1.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "six" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/28/ea/a9387748e2d111c3c2b275ba970b735e04e15cdb1eb30693b6b5708c4dbd/rfc3339_validator-0.1.4.tar.gz", hash = "sha256:138a2abdf93304ad60530167e51d2dfb9549521a836871b88d7f4695d0022f6b", size = 5513, upload-time = "2021-05-12T16:37:54.178Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7b/44/4e421b96b67b2daff264473f7465db72fbdf36a07e05494f50300cc7b0c6/rfc3339_validator-0.1.4-py2.py3-none-any.whl", hash = "sha256:24f6ec1eda14ef823da9e36ec7113124b39c04d50a4d3d3a3c2859577e7791fa", size = 3490, upload-time = "2021-05-12T16:37:52.536Z" },
+]
+
+[[package]]
 name = "rich"
 version = "15.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3328,6 +3354,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e4/51/9aed62104cea109b820bbd6c14245af756112017d309da813ef107d42e7e/typer-0.25.1.tar.gz", hash = "sha256:9616eb8853a09ffeabab1698952f33c6f29ffdbceb4eaeecf571880e8d7664cc", size = 122276, upload-time = "2026-04-30T19:32:16.964Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3f/f9/2b3ff4e56e5fa7debfaf9eb135d0da96f3e9a1d5b27222223c7296336e5f/typer-0.25.1-py3-none-any.whl", hash = "sha256:75caa44ed46a03fb2dab8808753ffacdbfea88495e74c85a28c5eefcf5f39c89", size = 58409, upload-time = "2026-04-30T19:32:18.271Z" },
+]
+
+[[package]]
+name = "types-jsonschema"
+version = "4.26.0.20261006"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "referencing" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/29/d2/1f742605f5a6d39f993134885b8de41c98af606871d3ebddaf3e776bd1eb/types_jsonschema-4.26.0.20261006.tar.gz", hash = "sha256:3eb7db61b6819d40addfdaac7173e749071a7d4a9a4394f0c844598ec84b2500", size = 16843, upload-time = "2026-10-06T08:16:07.318Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8b/a0/4f2e3c0dc3d5cad958006f2e0307065cc8fe4fbf0393ff0b69d55ee9bbe5/types_jsonschema-4.26.0.20261006-py3-none-any.whl", hash = "sha256:29301f4e65e3928540cdf5e23ad716e38bb0c0b416a48dada213edd3d70206ec", size = 16113, upload-time = "2026-10-06T08:16:06.355Z" },
 ]
 
 [[package]]

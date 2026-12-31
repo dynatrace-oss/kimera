@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "run_id": "00000000-0000-0000-0000-000000000010",
+  "cluster_uid": "00000000-0000-0000-0000-000000000001",
+  "namespace_uid": "00000000-0000-0000-0000-000000000002",
+  "profile_digest": "__PROFILE_DIGEST__",
+  "creator_username": "system:serviceaccount:example:example",
+  "opened_at": "2026-01-01T00:00:00Z"
+}

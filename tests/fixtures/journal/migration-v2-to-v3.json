@@ -1,0 +1,88 @@
+{
+  "version": 3,
+  "runs": [
+    {
+      "run_id": "00000000-0000-4000-8000-000000000201",
+      "namespace": "example",
+      "started_at": "2026-01-01T00:00:00Z",
+      "manual_recovery": false
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "00000000-0000-4000-8000-000000000202",
+      "run_id": "00000000-0000-4000-8000-000000000201",
+      "action": "make_vulnerable",
+      "exploit_type": "privileged-containers",
+      "target": {
+        "api_version": "apps/v1",
+        "kind": "Deployment",
+        "name": "example-deployment",
+        "namespace": "example",
+        "scope": "namespaced",
+        "uid": "00000000-0000-0000-0000-000000000301",
+        "resource_version": "41"
+      },
+      "operation_class": "experiment",
+      "cleanup_of": null,
+      "state": "applied",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "revision-2",
+      "bundle_ref": null,
+      "intent_at": "2026-01-01T00:00:00Z",
+      "applied_at": "2026-01-01T00:00:02Z",
+      "failed_at": null,
+      "verified_at": null
+    },
+    {
+      "operation_id": "00000000-0000-4000-8000-000000000203",
+      "run_id": "00000000-0000-4000-8000-000000000201",
+      "action": "apply",
+      "exploit_type": "apply",
+      "target": {
+        "api_version": null,
+        "kind": null,
+        "name": null,
+        "namespace": "example",
+        "scope": null,
+        "uid": null,
+        "resource_version": null
+      },
+      "operation_class": "experiment",
+      "cleanup_of": null,
+      "state": "in_progress",
+      "digest": null,
+      "result": null,
+      "bundle_ref": null,
+      "intent_at": "2026-01-01T00:01:00Z",
+      "applied_at": null,
+      "failed_at": null,
+      "verified_at": null
+    },
+    {
+      "operation_id": "00000000-0000-4000-8000-000000000204",
+      "run_id": "00000000-0000-4000-8000-000000000201",
+      "action": "make_vulnerable",
+      "exploit_type": "rbac-abuse",
+      "target": {
+        "api_version": null,
+        "kind": null,
+        "name": null,
+        "namespace": "example",
+        "scope": null,
+        "uid": null,
+        "resource_version": null
+      },
+      "operation_class": "experiment",
+      "cleanup_of": null,
+      "state": "failed",
+      "digest": null,
+      "result": "role creation rejected",
+      "bundle_ref": null,
+      "intent_at": "2026-01-01T00:02:00Z",
+      "applied_at": null,
+      "failed_at": "2026-01-01T00:02:03Z",
+      "verified_at": null
+    }
+  ]
+}

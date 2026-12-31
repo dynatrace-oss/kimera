@@ -1,0 +1,96 @@
+---
+type PageMetadata = {
+  title: string;
+  audience: string;
+  prerequisites: string[];
+  risk: string;
+  expected_result: string;
+  cleanup: string;
+};
+
+const data = Astro.locals.starlightRoute.entry.data as PageMetadata;
+---
+
+<h1 id="_top">{data.title}</h1>
+
+<section class="page-metadata" aria-label="Page metadata">
+  <dl>
+    <div>
+      <dt>Audience</dt>
+      <dd>{data.audience}</dd>
+    </div>
+    <div>
+      <dt>Prerequisites</dt>
+      <dd>
+        <ul>
+          {data.prerequisites.map((item) => <li>{item}</li>)}
+        </ul>
+      </dd>
+    </div>
+    <div>
+      <dt>Risk level</dt>
+      <dd>{data.risk}</dd>
+    </div>
+    <div>
+      <dt>Expected result</dt>
+      <dd>{data.expected_result}</dd>
+    </div>
+    <div>
+      <dt>Cleanup</dt>
+      <dd>{data.cleanup}</dd>
+    </div>
+  </dl>
+</section>
+
+<style>
+  @layer starlight.core {
+    h1 {
+      margin-top: 1rem;
+      font-size: var(--sl-text-h1);
+      line-height: var(--sl-line-height-headings);
+      font-weight: 600;
+      color: var(--sl-color-white);
+    }
+
+    .page-metadata {
+      margin: 1.25rem 0 2rem;
+      border: 1px solid var(--sl-color-gray-5);
+      border-left: 4px solid var(--sl-color-accent);
+      border-radius: 0.5rem;
+      background: var(--sl-color-gray-6);
+      padding: 0.875rem 1rem;
+    }
+
+    .page-metadata dl {
+      display: grid;
+      gap: 0.75rem;
+      margin: 0;
+    }
+
+    .page-metadata div {
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .page-metadata dt {
+      color: var(--sl-color-text-accent);
+      font-size: var(--sl-text-xs);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .page-metadata dd {
+      margin: 0;
+    }
+
+    .page-metadata ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+
+    .page-metadata li + li {
+      margin-top: 0.15rem;
+    }
+  }
+</style>

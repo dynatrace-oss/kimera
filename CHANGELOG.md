@@ -7,6 +7,163 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added leader election to the operator through the `kimera-controller-leader` Lease in `kimera-system`, released on shutdown, and the `--client-qps` and `--client-burst` flags (`KIMERA_CLIENT_QPS`, `KIMERA_CLIENT_BURST`) bounding the Kubernetes client rate Two operator replicas run with a PodDisruptionBudget, and leader election keeps one active.
+- Added runtime-copied install manifests plus explicit `--drill-malformed-manifest` and `--drill-image-load-failure` drill options to `harnessctl create`
+- Added the hermetic kind integration harness: `harnessctl` lifecycle with dedicated kubeconfig, digest-pinned kind and node images, per-node image digests, reaper, sweep and residue verification; operator install with credential closure; kind behavioral rows; the `auditcompare` audit-log comparator; `make test-kind-*` targets and the `Kind harness` workflow; a controller write inventory (`harnessctl inventory-writes`) and a measured audit settle wait (`harnessctl measure-settle`, reproducible from tracked evidence with `harnessctl verify-settle-pin`).
+- Added [`controller/internal/simulate`](docs/architecture/simulate.md) to report the access a remediation plan needs, with sorted non-empty lists in its JSON response
+- Added the `controller/approval/issuer` library to sign approval receipts with a bounded lifetime and in-process key revocation, documented in [approval issuer](docs/architecture/approval-issuer.md)
+- Added the plan reconciler in `controller/internal/planreconcile` and the resume rules in `planresume`, documented in [operator reconcilers](docs/architecture/operator-reconcilers.md). The operator manager does not wire them yet
+- Added the sandboxed runner Job profile in `controller/internal/sandbox`, egress destinations in `controller/internal/egress`, and the `kimera-probe/v1` request and response protocol with its executor, documented in [probe runner](docs/architecture/probe-runner.md)
+- Added `tools/rollback-drill.sh` and the [rollback drill](docs/release/rollback-drill.md) to run the CLI baseline suite against the `rollback/pre-operator-release` tag
+- Added the dual-run migration gate report in `tools/dualrun/gate.py` ([report](docs/release/migration-gate-report.md))
+- Added the `release-controller` workflow, a goreleaser configuration and a controller changelog for `controller/vX.Y.Z` tags, with build provenance attestation and an [SBOM and provenance guide](docs/release/sbom-provenance.md)
+- Added a `docs-check` CI job that requires every documentation code fence to be marked `executed` or `illustrative`
+- Added the typed operation registry `controller/operations/registry.v1.json` with strict document parsing, frozen vocabularies and risk ordering for `assess_namespace`, `permission_probe` and `admission_dry_run`
+- Added typed parameter decoding, safe-integer bounds, invocation and plan-step digest computation with RFC 8785 canonicalization in `controller/operations`
+- Added the assertion engine and canonical operation-output builder in `controller/operations/assert` with typed legacy verdict and provider observation adapters
+- Added the `OperationOutput` CRD as the bounded immutable execution-output channel with exactly four required spec fields and no status subresource
+- Added machine-owned terminal fields `terminalCause`, `fixedCompletionOutcome` and `cleanupFailure` to `ValidationRun` status with root-scoped CEL transition ratcheting
+- Added optional `observationWindow` to `ValidationRecipe` with CEL duration bounds and `observation_window` to the recipe document contract with canonical digest spelling
+- Added the deterministic create-or-classify `OperationOutput` writer in `controller/operations/opoutwrite` with exact-match adoption and typed foreign classification
+- Added semantic registry validation in `controller/operations/registry.go` enforcing all 35 document invariants including mutation-authority consistency, verb hard denials, cleanup cross-field rules and executable-registry-v1 runner, egress and preexisting-mutation rejections
+- Added pure recipe and run-and-recipe validation in `controller/operations/admission.go` with closed static denial tokens, typed parameter decoding, budget lowering, operator ceilings and the 56-operation receipt reserve
+- Added positional plan-step digest binding in `controller/internal/runplan` deriving controller access requirements from registry verbs and scanner rows from target-side owned object kinds
+- Added the registry-driven residual scanner in `controller/internal/runexec` listing exactly the owned object kinds declared by bound plan entries
+- Added the machine-owned terminal-fact write points, exact reason-to-cause mapping and write-once `cleanupFailure` composition in `controller/internal/runreconcile`
+- Added the bounded upgrade migration backfilling terminal evidence from exact legacy condition forms with checked-in fixtures for all four recovery-passage shapes
+- Added the `assess_namespace` and `permission_probe` operation handlers with exact fact independence, typed unavailable/error/indecisive classification and structured evidence references in `controller/operations/handlers`
+- Added the `admission_dry_run` handler with the seven fixed admission case templates, SSAR preflight, attribution control and bracket reviews; the unsafe case is never sent after a rejected control
+- Added the explicit handler factory table and closed production binding in `controller/operations/binding` with no init registration and no global mutable registry
+- Added the operation executor adapter and closed production composition in `controller/internal/runexec` and `cmd/operator`; the intent-recorded recovery leg never re-executes
+- Added the generated operation-registry ValidatingAdmissionPolicy and binding in `controller/config/admission` through `cmd/opregistrygen` with exact matrix-parity proof before any artifact write
+- Added the `admission-probe-dry-run-exemption` match condition to the runner admission policy, exempting only controller-issued nonpersisting CREATE probes carrying the probe marker
+- Added the deterministic Go metadata projection in `controller/operations/projection.go` and the generated frozen Python read-only mirror in `src/kimera/domain/operation_registry.py` with byte-exact cross-language equality
+- Added the machine-readable migration coverage contract in `tests/audit/operation_registry_migration_decisions.json` with 235 rows audited against the execution migration matrix
+- Added the exploit execution migration matrix and static drift audit in `tests/audit/`, classifying 157 legacy execution-surface rows by migration target with independent lexical agreement
+- Added zero-silence unresolved rows for visible `command` or `args` vector assembly, ConfigMap data, and legacy Helm scanner or MCP embedded argv
+- Added zero-silence rows for JSON Patch vector element and append paths, Python patch operations, declarative vector fields, positional constructors, and indirect probe construction
+- Added the execution-surface threat analysis at `docs/security/execution-surface-threat-analysis.md` recording residual risk for each migration target
+- Added the [migration sequence](docs/architecture/migration-sequence.md) fixing the vertical-slice conversion order, per-slice contract tests and the rollback procedure
+- Added the [dual-run harness](tools/dualrun/) running the legacy-surface fixtures through legacy and Go paths with field-level difference reports
+- Added frozen versioned CRD/API, CLI/MCP output and Dynatrace provider contract snapshots under `tests/dualrun/contracts/` with drift detection
+- Added the [deprecation plan](docs/architecture/deprecation-plan.md) and [compatibility matrix](docs/architecture/compatibility-matrix.md) classifying contract versus removal behaviors
+- Added the annotated rollback tag `rollback/pre-operator-release` marking v0.4.5 as the migration rollback point
+- Added a task-oriented documentation hierarchy with page-level audience, prerequisite, risk, expected-result and cleanup metadata
+- Added public documentation routers, `CITATION.cff`, issue forms and a pull request template
+- Added the [lifecycle CRD APIs](docs/architecture/lifecycle-api.md) `ValidationRecipe`, `ValidationRun`, `ValidationApproval`, `ApprovalNonce` and `RemediationPlan` with generated deepcopy, structural schemas and CEL transition rules
+- Added bounded inline evidence metadata to `EvidenceBundle`: content hashes, schema versions, provider references, retention and redaction status
+- Added the `controller/approval` receipt verifier with strict RFC 7515 payload, timestamp grammar and trust-bundle parsing, key revocation and single-use nonce consumption
+- Added [signed experiment approval documentation](docs/security/environment-guard-runbook.md#signed-experiment-approval) covering artifact issuance, key custody, rotation, revocation, expiry, failure classes, and replay residual
+- Added the [CLI baseline regression suite](tests/baseline/) characterizing offline assess, generate, apply, revert and rollback behavior as migration evidence
+- Added [Go engineering checks](docs/development/go-standards.md) with pinned toolchain verification, offline envtest assets and advisory vulnerability scanning
+- Added [environment guard operator documentation](docs/security/environment-guard-runbook.md) for the approved `--environment-profile` contract, covering exact preflight, verified recovery, manual state loss, external drift, and cleanup-evidence limits
+- Added [`recipe.Verify`](docs/architecture/recipe-contract.md) to compare a read-only assessment recipe and its concrete namespace plan against two expected digests offline
+- Added [`ProviderBinding` and `EvidenceBundle`](docs/architecture/evidence-api.md) as namespaced passive evidence projections with bounded structural schemas and `/status`
+- Added [`read_export`](docs/architecture/tetragon.md) to read local Tetragon JSON events with native process identity and explicit coverage gaps
+- Added [`read_relevancy`](docs/architecture/kubescape.md) to distinguish Kubescape filtered workload matches from image findings and report learning coverage for observed files
+- Added [`read_falco_events`](docs/architecture/falco.md) to read retained Falco alerts by Pod UID and event time and report gaps in file coverage
+- Added [`assess_multi_provider`](docs/architecture/finding-evidence.md#compare-independently-collected-evidence) to compare saved image and provider observations with scoped coverage, validity and conflicting claims
+- Added [`kimera-evidence-mcp`](docs/architecture/evidence-reader.md) to read redacted findings, evidence and workload context from one saved assessment without contacting a provider
+- Added [`RemediationProposal`](docs/architecture/remediation-proposal.md) to compare provider advice for a workload revision and retain its evidence, conflicts, uncertainties and review plans
+- Added [`assess_findings`](docs/architecture/finding-evidence.md) to explain Trivy image findings with matched container observations, supplied declarations, KEV membership and optional EPSS scores
+- Added [`join_workload_findings`](docs/architecture/trivy-importer.md#join-observations-at-a-cutoff) to report registry digest matches and the latest observation time in each finding's scope at a specified cutoff
+- Added [`enrich_kev`](docs/architecture/kev.md) in `kimera[kev]` and `kimera[all]` to check Trivy findings against a cached CISA catalog and retain its provenance
+- Added [`enrich_epss`](docs/architecture/epss.md) for offline daily EPSS scores on Trivy findings, with dated provenance and comparisons within a model version
+- Added [`import_trivy_report`](docs/architecture/trivy-importer.md) for offline Trivy 0.70.0 image and Kubernetes findings with database provenance and digest-based container matches
+- Added `evaluate_exposure` to report Pod networking, Service selection and container security declarations, with `UNKNOWN` for missing evidence
+- Added bounded Dynatrace evidence reads for vulnerability findings, Kubernetes events, problems, logs and trace spans
+- Added `resolve_entity` to match container observations to Dynatrace entities and report ambiguous matches with their supporting records
+- Added `ProviderRegistry` to report available, missing required and missing optional capabilities for an exact provider and environment
+- Added `EvidenceGraph` and a PostgreSQL schema to associate provider observations with specific workload revisions and versioned evidence objects
+- Added `kimera.domain.workload_identity.WorkloadIdentity` to record each container’s declared image, runtime image ID and observation time, with a registry digest only for pullable runtime references
+- Added a versioned operation journal with run and operation identity, atomic writes and crash reconciliation, plus a [migration contract](docs/architecture/journal-migration.md) to ValidationRun receipts
+- Added the [operator RBAC permission matrix](docs/architecture/permission-matrix.md) at `controller/config/rbac/permission-matrix.yaml` with generated ClusterRoles, namespace-scoped RoleBindings, runner ServiceAccounts and a regeneration diff in `tools/go-checks.sh`
+- Added the `kimera-runner-admission` ValidatingAdmissionPolicy constraining controller-written and run-labeled Pods and Jobs to approved runner ServiceAccounts, digest-pinned images, both run labels and probe security defaults
+- Added the `kimera-run-deletion` ValidatingAdmissionPolicy restricting controller deletion of Pods and Jobs to run-labeled objects
+- Added the `controller/permdeny` permission-denial classifier translating apiserver forbidden responses into the `PermissionsVerified=False` blocked condition with reason `RBACDenied` and a bounded requeue
+- Added the experimental `kimera-operator` ValidationRun reconciler with durable operation receipts, approval consumption, permission preflights, serial execution and verified cleanup
+- Added ValidationRun reconciliation states and the production executor boundary to the lifecycle architecture documentation
+- Added ValidationRun `suspend` gating suppressing forward side effects, including approval-nonce consumption and operation execution, while failure classification, deadline and cancellation still route through cleanup
+- Added `TargetQuarantine`, `EmergencyControl` and `RunRecoveryRecord` cluster-scoped lifecycle APIs with generated schemas, admission policies, samples and RBAC rows
+- Added ValidationRun cleanup finalization, deletion-driven cleanup routing and guarded finalizer removal
+- Added exact target-lock leases and a width-bounded global mutation semaphore serializing mutation authority
+- Added target quarantine after unproven cleanup, manual-recovery resume through T19 and the `CleanupFailed` outcome ceiling
+- Added cluster-wide forward-mutation suspension through the configured `EmergencyControl` object
+- Added Kubernetes API circuit breaking in the operator transport with fast-fail open state and bounded half-open probes
+- Added guarded break-glass recovery through operator-created `RunRecoveryRecord` attestation, residual persistence, quarantine assurance and finalizer removal
+- Added ApprovalNonce retention deletion through `--approval-nonce-retention` with UID-preconditioned deletes and malformed-expiry retention
+- Added the [operator recovery runbook](docs/security/operator-recovery-runbook.md) covering deletion, manual recovery, break-glass, quarantine lift and uninstall posture
+
+### Changed
+
+- Changed the `rbacgen` and `opregistrygen` admission policy generators to spell out the server-defaulted `matchPolicy`, `namespaceSelector`, `objectSelector` and rule `scope`, so each applied policy equals its live object
+- Changed `README.md` into a concise capability router with release status, compatibility limits, a verified quickstart and an authorized lab boundary
+- Changed documentation navigation to tutorial, how-to, reference and explanation sections with redirects from previous routes
+- Changed `ValidationRun` targets to the nested exact-target shape: `target.namespaces` keyed by name with up to 8 exact workload UIDs per namespace, so a workload outside a declared target namespace is unrepresentable
+- Changed operation receipt digests to positional plan-step digests binding the ordinal, removing duplicate-content rejection while repeated byte-identical operations stay distinct plan steps
+- Changed approval risk ordering to consume the frozen registry `riskorder` ordering instead of a local table; unknown risk tokens remain rejected closed
+- Changed `ValidationRun` and `RunRecoveryRecord` status persistence to presence-aware merge patches with optimistic-lock conflict retry; full-object status replacement is absent from both writers
+- Changed terminal-evidence fact assembly to read the machine-owned status fields instead of scanning condition reason text outside the bounded upgrade migration
+
+### Removed
+
+- Removed the hand-authored `deploy/crds/` evidence CRDs; generated `controller/config/crd/bases/` is the only CRD source
+
+### Fixed
+
+- Fixed operator watch streams ending at the breaker call timeout; a watch now gets the timeout only while waiting for response headers
+- Fixed a clean checkout missing `scripts/gen_cli_mcp_reference.py`, which `.gitignore` excluded; the CLI and MCP reference test now runs in CI
+- Fixed MCP tool descriptions in the output contract differing on Python 3.13, which strips docstring indentation; the contract now pins them with indentation removed
+- Fixed `make go-provision` leaving module-cache gaps that made the offline Go checks fail with `module lookup disabled by GOPROXY=off`; it now runs `go mod download all`
+- Fixed the simulation response encoding an empty namespace list as JSON `null` instead of `[]`
+- Corrected container image, Kubernetes compatibility, PyPI package and planned operator claims across user documentation
+- Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
+- Corrected the maximal ValidationRun status measurement in lifecycle documentation to the 104,228-byte envtest fixture
+- Corrected the environment guard runbook key-loading example passing `password` as a keyword argument, which credential scanners flag as a password assignment; the example now passes it positionally
+- Fixed the kind harness minting 300-second TokenRequests, which every supported minor rejects below 600 seconds
+- Fixed the run-deletion activation canary failing on `run-deletion RBAC not visible`: the harness admin client now impersonates the controller identity through `system:masters`, since the controller holds no `batch/jobs` delete grant by design
+- Fixed `TestAdmissionProbeExemptionPersistingDenied` building a Pod that the runner admission policy rejected on its labels before the image-digest rule; the fixture now carries the run and operation labels and an approved runner ServiceAccount
+- Fixed the exemption rows expecting the image-digest denial, which the runner policy never reports for a Pod without run labels; the ledger now expects the run-label message the policy returns first
+- Removed the `admission-run-deletion-activation` ledger entry and `runDeletionCause`: the impersonated delete is audited as the admin user, so the comparator cannot match it to the controller identity
+- Fixed an unreadable journal state file being overwritten on the next save: it is now moved aside to `<name>.corrupt`
+- Fixed a journal holding 1000 operations rejecting new cleanup intents: settled operations are now dropped first
+- Fixed `kimera revert --dry-run` reconciling the journal, and an unreadable cluster aborting `kimera revert`: the operation is assumed applied and the rollback still runs
+- Fixed run recovery deleting an object recreated under the same name: the delete now requires the journal UID
+
+### Security
+
+- Restricted finalizer removal and break-glass record creation to exact identities through ValidatingAdmissionPolicy
+- Passed the host and port to the probe prelude `bash -c` TCP fallback as positional arguments, which closes a shell-injection splice.
+- Restricted mutation resumption after cleanup failure behind durable exact-target quarantine
+- Added optional signed experiment approval for guarded profiles, verifying compact Ed25519 artifacts before opening runs and rejecting replayed nonces
+- Added `--approval` and `KIMERA_APPROVAL` for operator-controlled artifact selection; MCP tool arguments cannot select the artifact or trusted keys
+- Restricted CLI persisted mutations to explicit `--environment-profile` admission, with guarded recovery through `kimera revert` and manual closure through `complete-manual-recovery`
+- Fixed `--dry-run` still permitting mutation through `exploit`, `technique`, `rollback`, and `validate-control`; those paths now preview locally or skip object-writing probes
+- Restricted CLI `assess` and MCP `assess_target` to one read-only assessment per request in a namespace with a valid Kubernetes name
+- Restricted every CLI and MCP mutation path to the closed local admission policy, denying malformed or unknown operations before any cluster write
+- Restricted the controller identity to matrix-declared permissions, with envtest proof at Kubernetes 1.35.0 and 1.30.3 that wildcard verbs, Secret list/watch, cluster-RBAC mutation, bind/escalate/impersonate, TokenRequest creation, node mutation and webhook/CRD mutation are denied
+- Restricted experiment runner identities to per-class namespace-scoped permissions, with zero Kubernetes API access for the connectivity, boundary and measurement classes
+- Restricted run-labeled workload authorship to the controller ServiceAccount, with a Pod-only exemption for `system:serviceaccount:kube-system:job-controller` and `system:kube-controller-manager` and Job template-label closure proven at Kubernetes 1.35.0 and 1.30.3
+- Restricted production ValidationRun execution to an empty closed executor registry until typed operation handlers land
+- Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
+- Restricted the operator informer cache to the operator namespace with missing-informer failure, matching the namespace-scoped generated RoleBinding
+- Fixed approval receipts with fractional-second expiry reading back as consumption mismatches after nonce consumption; the nonce record now persists nanosecond-precision expiry
+- Fixed executor permission failures entering retry windows without evidence; they now carry typed operation evidence, and evidence-less permission failures fail closed as contract violations
+- Fixed cleanup-discovered foreign objects entering manual recovery without durable identity evidence; the foreign object reference is now persisted in representative residual receipts before the transition
+- Fixed evidence-less executor permission failures at the initial prepare and execute boundaries entering retry paths; every executor boundary now enforces the typed-evidence contract
+- Restricted permission operation evidence to operations naming a non-empty verb and resource; invalid evidence never produces the `RBACDenied` blocked condition and fails closed as a contract violation
+- Fixed foreign-object references with empty kind, name or UID producing residual evidence; invalid references now fail closed as executor contract violations
+- Fixed a transient status-write failure during cleanup-discovered foreign evidence silently discarding manual-recovery escalation; the original receipt advance, blocking condition and structural decision now commit in one atomic status write after idempotent residual synthesis
+- Restricted ValidationRun preparation to 56 effective planned operations so 8 receipt slots remain for representative foreign-residual evidence
+- Restricted ValidationRun outcome mutation after durable cleanup verification by freezing the pending outcome in that status write
+- Restricted ValidationRun approval reconstruction to the typed `ApprovalNonce` consumption record, denying status-only consumption evidence as authority
+- Restricted ValidationRun operation preparation so policy-denied or definitely invalid operation shapes fail terminally without retry
+- Fixed ValidationRun cleanup retrying preparation forever in an absent target namespace; absence of the namespace is positive proof of object absence and verifies cleanup in place
+- Fixed a deletion, deadline or cancellation arriving during post-cleanup verification trapping the run in `Cleaning` with proven residue; the post-cleanup structural-failure edge now takes precedence and funnels to `ManualRecoveryRequired`
+- Fixed substituted or deleted journaled output evidence completing the run as `Succeeded`; concluded inconclusive evidence now weights failure-class in the frozen outcome without writing a terminal cause
+
 ## [0.4.6] - 2026-12-11
 
 ### Changed

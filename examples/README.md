@@ -26,21 +26,19 @@ scanner.assess_all_services(["my-deployment"])
 **Run the example:**
 
 ```bash
-python examples/basic_usage.py
+uv run python examples/basic_usage.py
 ```
 
 ## Prerequisites
 
-- Python 3.13+
+- Python 3.11+
 - kubectl configured with cluster access
-- Kimera installed (see installation methods below)
+- Kimera installed with `uv sync`
 
 ## Running Examples
 
 1. **Ensure cluster access**: `kubectl cluster-info`
-2. **Install dependencies**:
-   - With uv: `uv sync`
-   - With pip: `pip install -e .`
-3. **Run examples**: `python examples/basic_usage.py`
+2. **Install dependencies**: `uv sync`
+3. **Run examples**: `uv run python examples/basic_usage.py`
 
 Warning: Only run on test clusters you own or have permission to modify.

@@ -1,0 +1,84 @@
+{
+  "api_calls": [
+    {
+      "api": "networking",
+      "args": [],
+      "kwargs": {
+        "body": {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "metadata": {
+            "labels": {
+              "app.kubernetes.io/managed-by": "kimera"
+            },
+            "name": "ledger-ingress",
+            "namespace": "payments"
+          },
+          "spec": {
+            "podSelector": {
+              "matchLabels": {
+                "app": "ledger"
+              }
+            },
+            "policyTypes": [
+              "Ingress"
+            ]
+          }
+        },
+        "namespace": "payments"
+      },
+      "method": "create_namespaced_network_policy"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "apply",
+        "kimera-remediations.yaml"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] Injected app.kubernetes.io/managed-by: kimera on ledger-ingress\n[SUCCESS] Created NetworkPolicy ledger-ingress in payments\n[SUCCESS] Applied 1/1 resources from kimera-remediations.yaml\n"
+    }
+  ],
+  "journal": {
+    "operations": [
+      {
+        "action": "apply",
+        "applied_at": "<timestamp>",
+        "bundle_ref": null,
+        "cleanup_of": null,
+        "digest": null,
+        "exploit_type": "applied-resources",
+        "failed_at": null,
+        "intent_at": "<timestamp>",
+        "operation_class": "experiment",
+        "operation_id": "<uuid>",
+        "result": "applied",
+        "run_id": "<uuid>",
+        "state": "applied",
+        "target": {
+          "api_version": null,
+          "kind": null,
+          "name": null,
+          "namespace": "payments",
+          "resource_version": null,
+          "scope": null,
+          "uid": null
+        },
+        "verified_at": null
+      }
+    ],
+    "runs": [
+      {
+        "manual_recovery": false,
+        "namespace": "payments",
+        "run_id": "<uuid>",
+        "started_at": "<timestamp>"
+      }
+    ],
+    "version": 3
+  }
+}

@@ -1,0 +1,4 @@
+FROM scratch
+COPY /kimera-probe /probe
+USER 65532
+ENTRYPOINT ["/probe"]

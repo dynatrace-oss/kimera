@@ -1,0 +1,326 @@
+{
+  "vectors": [
+    {
+      "name": "inventory-west",
+      "recipe": {
+        "version": "validation-recipe/v1",
+        "preconditions": [
+          "namespace_exists"
+        ],
+        "target_selector": {
+          "namespaces": [
+            "audit-west",
+            "audit-east"
+          ]
+        },
+        "risk": "read_only",
+        "trusted_operation": "assess_namespace",
+        "expected_signals": [
+          "namespace_assessed"
+        ],
+        "evidence_requirements": [
+          "observation_reference"
+        ],
+        "cleanup": "none",
+        "required_capabilities": [
+          "entity_topology"
+        ]
+      },
+      "plan": {
+        "version": "assessment-plan/v1",
+        "request": {
+          "operation": "assess_namespace",
+          "namespace": "audit-west",
+          "budget": {
+            "operations": 1,
+            "mutations": 0
+          }
+        }
+      },
+      "digests": {
+        "recipe": "f207346002817820662ba63628b0bfc3de70cb529efc5b5de49d5bef5243402f",
+        "plan": "2975e534adb6ad2e9916399bc4205dcfe250271e8abf65fe0c8c3121af54d016"
+      }
+    },
+    {
+      "name": "inventory-east",
+      "recipe": {
+        "version": "validation-recipe/v1",
+        "preconditions": [
+          "namespace_exists"
+        ],
+        "target_selector": {
+          "namespaces": [
+            "audit-west",
+            "audit-east"
+          ]
+        },
+        "risk": "read_only",
+        "trusted_operation": "assess_namespace",
+        "expected_signals": [
+          "namespace_assessed"
+        ],
+        "evidence_requirements": [
+          "observation_reference"
+        ],
+        "cleanup": "none",
+        "required_capabilities": [
+          "entity_topology"
+        ]
+      },
+      "plan": {
+        "version": "assessment-plan/v1",
+        "request": {
+          "operation": "assess_namespace",
+          "namespace": "audit-east",
+          "budget": {
+            "operations": 1,
+            "mutations": 0
+          }
+        }
+      },
+      "digests": {
+        "recipe": "f207346002817820662ba63628b0bfc3de70cb529efc5b5de49d5bef5243402f",
+        "plan": "131165fc29554c6b4f967ea13027050ed8d3adcacb1a01dc64f77161fd58a31e"
+      }
+    },
+    {
+      "name": "workload-evidence-west",
+      "recipe": {
+        "version": "validation-recipe/v1",
+        "preconditions": [
+          "workload_present",
+          "namespace_exists"
+        ],
+        "target_selector": {
+          "namespaces": [
+            "audit-west",
+            "audit-east"
+          ]
+        },
+        "risk": "read_only",
+        "trusted_operation": "assess_namespace",
+        "expected_signals": [
+          "workload_observed",
+          "namespace_assessed"
+        ],
+        "evidence_requirements": [
+          "observation_reference",
+          "bundle_reference"
+        ],
+        "cleanup": "none",
+        "required_capabilities": [
+          "runtime_events",
+          "entity_topology"
+        ]
+      },
+      "plan": {
+        "version": "assessment-plan/v1",
+        "request": {
+          "operation": "assess_namespace",
+          "namespace": "audit-west",
+          "budget": {
+            "operations": 1,
+            "mutations": 0
+          }
+        }
+      },
+      "digests": {
+        "recipe": "f08430f90920e8c337ccec21061833598674995893813fcfe32f42b624a7a498",
+        "plan": "2975e534adb6ad2e9916399bc4205dcfe250271e8abf65fe0c8c3121af54d016"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown-operation",
+      "document": "recipe",
+      "path": [
+        "trusted_operation"
+      ],
+      "value": "other"
+    },
+    {
+      "name": "unknown-capability",
+      "document": "recipe",
+      "path": [
+        "required_capabilities"
+      ],
+      "value": [
+        "unsupported"
+      ]
+    },
+    {
+      "name": "write-capability",
+      "document": "recipe",
+      "path": [
+        "required_capabilities"
+      ],
+      "value": [
+        "write_back"
+      ]
+    },
+    {
+      "name": "query-capability",
+      "document": "recipe",
+      "path": [
+        "required_capabilities"
+      ],
+      "value": [
+        "query"
+      ]
+    },
+    {
+      "name": "query-field",
+      "document": "recipe",
+      "path": [
+        "query"
+      ],
+      "value": "fetch logs"
+    },
+    {
+      "name": "nested-query",
+      "document": "recipe",
+      "path": [
+        "target_selector",
+        "dql"
+      ],
+      "value": "fetch logs"
+    },
+    {
+      "name": "query-in-signal",
+      "document": "recipe",
+      "path": [
+        "expected_signals"
+      ],
+      "value": [
+        "fetch logs"
+      ]
+    },
+    {
+      "name": "query-in-namespace",
+      "document": "recipe",
+      "path": [
+        "target_selector",
+        "namespaces"
+      ],
+      "value": [
+        "fetch logs"
+      ]
+    },
+    {
+      "name": "unknown-plan-operation",
+      "document": "plan",
+      "path": [
+        "request",
+        "operation"
+      ],
+      "value": "other"
+    },
+    {
+      "name": "empty-selector",
+      "document": "recipe",
+      "path": [
+        "target_selector",
+        "namespaces"
+      ],
+      "value": []
+    },
+    {
+      "name": "duplicate-set",
+      "document": "recipe",
+      "path": [
+        "expected_signals"
+      ],
+      "value": [
+        "namespace_assessed",
+        "namespace_assessed"
+      ]
+    },
+    {
+      "name": "null-namespace",
+      "document": "plan",
+      "path": [
+        "request",
+        "namespace"
+      ],
+      "value": null
+    },
+    {
+      "name": "newline-namespace",
+      "document": "plan",
+      "path": [
+        "request",
+        "namespace"
+      ],
+      "value": "audit-west\n"
+    },
+    {
+      "name": "oversize-namespace",
+      "document": "plan",
+      "path": [
+        "request",
+        "namespace"
+      ],
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "budget-extension",
+      "document": "plan",
+      "path": [
+        "request",
+        "budget",
+        "extra"
+      ],
+      "value": 0
+    },
+    {
+      "name": "additional-operation",
+      "document": "plan",
+      "path": [
+        "request",
+        "budget",
+        "operations"
+      ],
+      "value": 2
+    },
+    {
+      "name": "nonzero-mutations",
+      "document": "plan",
+      "path": [
+        "request",
+        "budget",
+        "mutations"
+      ],
+      "value": 1
+    },
+    {
+      "name": "boolean-budget",
+      "document": "plan",
+      "path": [
+        "request",
+        "budget",
+        "operations"
+      ],
+      "value": true
+    },
+    {
+      "name": "wrong-version",
+      "document": "recipe",
+      "path": [
+        "version"
+      ],
+      "value": "validation-recipe/v2"
+    },
+    {
+      "name": "array-instead-of-selector",
+      "document": "recipe",
+      "path": [
+        "target_selector"
+      ],
+      "value": [
+        "audit-west"
+      ]
+    }
+  ]
+}

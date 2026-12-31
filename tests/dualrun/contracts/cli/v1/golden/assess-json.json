@@ -1,0 +1,34 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    },
+    {
+      "api": "networking",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_network_policy"
+    }
+  ],
+  "error": null,
+  "files": {},
+  "invocations": [
+    {
+      "args": [
+        "assess",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588    \u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588\u2588\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588\u2588   \u2588\u2588\u2588\u2588\u2588\u2588  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\n\u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588  \u2588\u2588  \u2588\u2588 \u2588\u2588      \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n\u2588\u2588   \u2588\u2588 \u2588\u2588 \u2588\u2588      \u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588   \u2588\u2588 \u2588\u2588   \u2588\u2588\n  Kubernetes Security Testing Framework\n  Namespace: payments\n\n",
+      "stdout": "{\n  \"namespace\": \"payments\",\n  \"workloads_scanned\": 1,\n  \"findings\": [\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"missing_capabilities_drop\",\n      \"severity\": \"medium\",\n      \"title\": \"Capabilities not dropped\",\n      \"detail\": \"Container does not drop any capabilities\",\n      \"evidence\": \"\",\n      \"remediation\": \"Add securityContext.capabilities.drop: ['ALL']\",\n      \"technique\": {\n        \"mitre_id\": \"T1611\",\n        \"mitre_name\": \"Escape to Host\",\n        \"cis_controls\": [\n          \"5.2.7\"\n        ]\n      }\n    },\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"privilege_escalation\",\n      \"severity\": \"high\",\n      \"title\": \"Privilege escalation not disabled\",\n      \"detail\": \"allowPrivilegeEscalation is not explicitly set to false\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set securityContext.allowPrivilegeEscalation: false\",\n      \"technique\": {\n        \"mitre_id\": \"T1068\",\n        \"mitre_name\": \"Exploitation for Privilege Escalation\",\n        \"cis_controls\": [\n          \"5.2.5\"\n        ]\n      }\n    },\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"missing_run_as_non_root\",\n      \"severity\": \"medium\",\n      \"title\": \"runAsNonRoot not enforced\",\n      \"detail\": \"Neither container nor pod security context sets runAsNonRoot: true\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set securityContext.runAsNonRoot: true\",\n      \"technique\": {\n        \"mitre_id\": \"T1068\",\n        \"mitre_name\": \"Exploitation for Privilege Escalation\",\n        \"cis_controls\": [\n          \"5.2.6\"\n        ]\n      }\n    },\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"writable_root_filesystem\",\n      \"severity\": \"medium\",\n      \"title\": \"Root filesystem is writable\",\n      \"detail\": \"\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set securityContext.readOnlyRootFilesystem: true\",\n      \"technique\": {\n        \"mitre_id\": \"T1611\",\n        \"mitre_name\": \"Escape to Host\",\n        \"cis_controls\": [\n          \"5.2.8\"\n        ]\n      }\n    },\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"missing_seccomp\",\n      \"severity\": \"low\",\n      \"title\": \"No seccomp profile set\",\n      \"detail\": \"\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set securityContext.seccompProfile.type: RuntimeDefault\",\n      \"technique\": {\n        \"mitre_id\": \"T1611\",\n        \"mitre_name\": \"Escape to Host\",\n        \"cis_controls\": []\n      }\n    },\n    {\n      \"target\": \"ledger/worker\",\n      \"check_id\": \"missing_resource_limits\",\n      \"severity\": \"high\",\n      \"title\": \"No resource limits set\",\n      \"detail\": \"Container has no CPU or memory limits, enabling resource exhaustion\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set resources.limits.cpu and resources.limits.memory\",\n      \"technique\": {\n        \"mitre_id\": \"T1499\",\n        \"mitre_name\": \"Endpoint Denial of Service\",\n        \"cis_controls\": [\n          \"5.4.1\"\n        ]\n      }\n    },\n    {\n      \"target\": \"ledger (default)\",\n      \"check_id\": \"sa_token_automounted\",\n      \"severity\": \"medium\",\n      \"title\": \"SA token auto-mounted\",\n      \"detail\": \"Service account token is automatically mounted into pods\",\n      \"evidence\": \"\",\n      \"remediation\": \"Set automountServiceAccountToken: false unless required\",\n      \"technique\": {\n        \"mitre_id\": \"T1528\",\n        \"mitre_name\": \"Steal Application Access Token\",\n        \"cis_controls\": [\n          \"5.1.6\"\n        ]\n      }\n    },\n    {\n      \"target\": \"payments\",\n      \"check_id\": \"no_network_policies\",\n      \"severity\": \"high\",\n      \"title\": \"No NetworkPolicies in namespace\",\n      \"detail\": \"All pods can communicate freely with any other pod\",\n      \"evidence\": \"\",\n      \"remediation\": \"Create a default-deny NetworkPolicy and explicit allow rules\",\n      \"technique\": {\n        \"mitre_id\": \"T1046\",\n        \"mitre_name\": \"Network Service Discovery\",\n        \"cis_controls\": [\n          \"5.3.2\"\n        ]\n      }\n    }\n  ],\n  \"summary\": \"1 workloads scanned, 8 findings (3 high, 1 low, 4 medium)\"\n}\n"
+    }
+  ],
+  "journal": null
+}

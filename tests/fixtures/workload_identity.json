@@ -1,0 +1,94 @@
+{
+  "base": {
+    "cluster": "inventory-west",
+    "namespace": "payments",
+    "workload_kind": "Deployment",
+    "workload_name": "ledger",
+    "workload_uid": "b9ac8b98-e027-4b52-85b1-cf2fd4197490",
+    "pod_name": "ledger-7d994d86bf-t4d6j",
+    "pod_uid": "ec217555-5607-46f8-bff3-c4196402e8eb",
+    "container_name": "ledger",
+    "observed_at": "2026-10-28T09:00:00+01:00",
+    "declared_image": "inventory.example/payments/ledger:stable"
+  },
+  "observations": {
+    "ledger": {
+      "fields": {"image_id": "inventory.example/payments/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+      "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sidecar": {
+      "fields": {
+        "container_name": "journal",
+        "declared_image": "inventory.example/payments/journal:v1",
+        "image_id": "docker-pullable://inventory.example/payments/journal@sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      "digest": "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "later": {
+      "fields": {
+        "observed_at": "2026-10-28T09:12:30Z",
+        "image_id": "inventory.example/payments/ledger@sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      "digest": "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+  },
+  "replacement_uids": {
+    "workload_uid": "103b178a-8da5-4832-834e-0b10cc271b95",
+    "pod_uid": "caac17f4-ea74-4dcf-afaa-1aed017c1433"
+  },
+  "invalid_fields": {
+    "cluster": "",
+    "namespace": "  ",
+    "workload_kind": "",
+    "workload_name": "\t",
+    "workload_uid": "",
+    "pod_name": "",
+    "pod_uid": "  ",
+    "container_name": "",
+    "declared_image": "",
+    "observed_at": "2026-10-28T09:00:00"
+  },
+  "pinned_image": "inventory.example/payments/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "unknown_digest": null,
+  "absent_digest": {
+    "absent": null,
+    "empty": "",
+    "tag": "inventory.example/payments/ledger:stable",
+    "bare_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bare_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "opaque": "containerd://sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "other_scheme": "https://inventory.example/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "no_repository": "@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "empty_path_component": "inventory.example//ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "uppercase_path": "inventory.example/Ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bad_repository_separator": "payments/ledger___old@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bad_port": "registry.example:dev/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bad_ipv6": "[a:b:c]:443/ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "empty_tag": "ledger:@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "short_sha256": "ledger@sha256:ba7816bf8f01cfea414140de5dae2223",
+    "short_sha384": "ledger@sha384:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "short_sha512": "ledger@sha512:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "non_hex": "ledger@sha256:g3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "uppercase_hex": "ledger@sha256:E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "unrecognised_algorithm": "ledger@not-a-hash:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trailing_whitespace": "ledger@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
+  },
+  "pullable_image_id": {
+    "familiar_name": {
+      "fields": {"image_id": "busybox@sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+      "digest": "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "namespace_and_tag": {
+      "fields": {"image_id": "team__blue/ledger--v2:RC_1.2@sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+      "digest": "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "registry_port_sha384": {
+      "fields": {"image_id": "docker-pullable://REGISTRY.example:5443/team/payments/ledger@sha384:38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"},
+      "digest": "sha384:38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+    },
+    "ipv6_sha512": {
+      "fields": {"image_id": "[2001:db8::1]:5000/team/ledger@sha512:cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"},
+      "digest": "sha512:cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+    }
+  }
+}

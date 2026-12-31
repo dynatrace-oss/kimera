@@ -1,0 +1,88 @@
+name: Release controller
+
+on:
+  push:
+    tags: ["controller/v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: controller/go.mod
+          cache-dependency-path: controller/go.sum
+      - run: make go-provision
+      - run: make go-check
+
+  release:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: controller/go.mod
+          cache-dependency-path: controller/go.sum
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - name: Derive version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#controller/v}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          # The runner-local tag gives GoReleaser a plain semver; it is never pushed.
+          git tag "v$version"
+          echo "GORELEASER_CURRENT_TAG=v$version" >> "$GITHUB_ENV"
+      - name: Build install manifest and CRD schema tarball
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/release-assets"
+          mkdir -p "$assets"
+          cd controller/config
+          for f in crd/bases/*.yaml admission/*.yaml rbac/clusterrole*.yaml rbac/clusterrolebinding*.yaml \
+                   rbac/rolebinding*.yaml rbac/serviceaccount*.yaml rbac/networkpolicy*.yaml \
+                   manager/deployment*.yaml; do
+            printf -- '---\n'
+            sed "s|kimera-controller:VERSION|kimera-controller:$VERSION|" "$f"
+          done > "$assets/install.yaml"
+          tar -czf "$assets/crd-schemas.tar.gz" -C crd bases
+          echo "RELEASE_ASSETS=$assets" >> "$GITHUB_ENV"
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --clean
+          workdir: controller
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            controller/dist/*.tar.gz
+            controller/dist/checksums.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          flags=(--verify-tag --latest=false --generate-notes --title "Controller $VERSION")
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" \
+            controller/dist/checksums.txt controller/dist/checksums.txt.sigstore.json \
+            controller/dist/*.tar.gz controller/dist/*.spdx.json \
+            "$RELEASE_ASSETS/install.yaml" "$RELEASE_ASSETS/crd-schemas.tar.gz"

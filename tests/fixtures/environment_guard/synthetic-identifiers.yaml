@@ -1,0 +1,83 @@
+schema_version: 1
+documentation_reservations:
+  invalid_dns_names: true
+  test_net_ipv4: true
+  sequential_zero_uuids: true
+approved:
+  tenant_origins:
+    - "https://example.invalid"
+  cluster_uids:
+    - "00000000-0000-0000-0000-000000000001"
+  namespace_uids:
+    - "00000000-0000-0000-0000-000000000002"
+  object_uids:
+    - "00000000-0000-0000-0000-000000000101"
+    - "00000000-0000-0000-0000-000000000201"
+    - "00000000-0000-0000-0000-000000000301"
+    - "00000000-0000-0000-0000-000000000401"
+    - "00000000-0000-0000-0000-000000000501"
+    - "00000000-0000-0000-0000-000000000030"
+    - "00000000-0000-0000-0000-000000000100"
+  run_ids:
+    - "00000000-0000-0000-0000-000000000010"
+    - "00000000-0000-0000-0000-000000000020"
+    - "00000000-0000-4000-8000-000000000201"
+  operation_ids:
+    - "00000000-0000-0000-0000-000000000100"
+    - "00000000-0000-0000-0000-000000000101"
+    - "00000000-0000-0000-0000-000000000200"
+    - "00000000-0000-0000-0000-000000000201"
+    - "00000000-0000-4000-8000-000000000202"
+    - "00000000-0000-4000-8000-000000000203"
+    - "00000000-0000-4000-8000-000000000204"
+  caller_usernames:
+    - "system:serviceaccount:example:example"
+    - "system:serviceaccount:example:other"
+    - "system:serviceaccount:example:example-operator"
+  caller_groups:
+    - "example-operators"
+  caller_extra_keys:
+    - "example.com/principal"
+  caller_extra_values:
+    - "example-principal"
+    - "example-principal-alt"
+  contexts:
+    - "example-context"
+  cluster_names:
+    - "example-cluster"
+  namespace_names:
+    - "example"
+    - "other-namespace"
+  kubeconfig_paths:
+    - "/tmp/kimera-example-kubeconfig"
+  state_directories:
+    - "/tmp/kimera-example-state"
+  token_environment_variables:
+    - "KIMERA_EXAMPLE_DT_TOKEN"
+  token_placeholders:
+    - "example-token"
+  account_placeholders:
+    - "arn:aws:iam::000000000000:role/example"
+  entity_ids:
+    - "KUBERNETES_CLUSTER-000000000001"
+    - "KUBERNETES_CLUSTER-000000000003"
+    - "CLOUD_APPLICATION_NAMESPACE-000000000002"
+    - "CLOUD_APPLICATION_NAMESPACE-000000000003"
+  network_controls:
+    - "169.254.169.254"
+    - "203.0.113.0/24"
+  digest_placeholders:
+    - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    - "__PROFILE_DIGEST__"
+  approval_public_keys:
+    - "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  approval_key_fingerprints:
+    - "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+    - "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  approval_artifact_digests:
+    - "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  approval_nonces:
+    - "approval-nonce-00000001"
+    - "approval-nonce-00000002"
+    - "approval-nonce-00000003"
+    - "approval-nonce-00000004"

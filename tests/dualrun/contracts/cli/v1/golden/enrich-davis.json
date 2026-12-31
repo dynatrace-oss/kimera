@@ -1,0 +1,68 @@
+{
+  "api_calls": [
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_deployment"
+    },
+    {
+      "api": "apps",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_stateful_set"
+    },
+    {
+      "api": "core",
+      "args": [
+        "payments"
+      ],
+      "kwargs": {},
+      "method": "list_namespaced_service"
+    },
+    {
+      "api": "enrichment",
+      "args": [],
+      "kwargs": {
+        "model": "offline",
+        "strategy_name": "davis"
+      },
+      "method": "constructor"
+    },
+    {
+      "api": "enrichment",
+      "args": [],
+      "kwargs": {
+        "cluster_name": "",
+        "exploit_type": "missing-network-policies",
+        "namespace": "payments"
+      },
+      "method": "fetch"
+    }
+  ],
+  "error": null,
+  "files": {
+    "kimera-remediations.yaml": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: ledger-ingress\nspec:\n  podSelector:\n    matchLabels:\n      app: ledger\n  policyTypes: [Ingress]"
+  },
+  "invocations": [
+    {
+      "args": [
+        "generate",
+        "--enrich",
+        "dynatrace",
+        "--model",
+        "offline",
+        "--enrich-strategy",
+        "davis"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[INFO] Remediation scope: namespace\n[INFO] Calling offline to generate missing-network-policies remediations...\n[SUCCESS] Generated remediations written to kimera-remediations.yaml\n\nPreview:\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: ledger-ingress\nspec:\n  podSelector:\n    matchLabels:\n      app: ledger\n  policyTypes: [Ingress]\n\nRe-run with --apply to apply, or use: kimera apply kimera-remediations.yaml\n"
+    }
+  ],
+  "journal": null
+}

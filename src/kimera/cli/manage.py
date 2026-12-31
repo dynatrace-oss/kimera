@@ -12,15 +12,30 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from collections.abc import Callable
+
 import click
 
 from ..container.assessment.scanner import SecurityScanner
-from ..container.core.journal import clear_all, pending_operations, record_operation
+from ..container.core.journal import (
+    cleanup_matching,
+    pending_operations,
+    reconcile,
+    record_applied,
+    record_failed,
+    record_intent,
+)
 from ..container.core.k8s_client import K8sClient
 from ..container.core.k8s_meta import meta_name
 from ..container.core.logger import SecurityLogger, console
 from ..container.resource_applier import ResourceApplier
-from . import EXPLOITS, REGISTRY, _resolve_services
+from ..core import policy
+from ..domain.journal import OperationRecord
+from . import EXPLOIT_FAMILY, EXPLOITS, REGISTRY, _require_mutation, _resolve_services
+from .environment import execute_guarded_recovery, exploit_kwargs
+from .recovery import emit_recovery_result
+from .rollback import rollback as rollback
+from .rollback import rollback_original as rollback_original
 
 
 @click.command()
@@ -32,6 +47,13 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
     logger = ctx.obj["logger"]
     k8s = ctx.obj["k8s"]
 
+    recovery_runtime = ctx.obj.get("recovery_runtime")
+    if recovery_runtime is not None:
+        if exploit_type:
+            raise click.ClickException("guarded recovery is run-scoped and rejects exploit types")
+        emit_recovery_result(ctx, execute_guarded_recovery(recovery_runtime))
+        return
+
     if exploit_type:
         if exploit_type not in EXPLOITS:
             logger.error(f"Unknown exploit type: {exploit_type}")
@@ -42,8 +64,17 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
             logger.error(f"No service mapping found for {exploit_type}")
             return
 
+        family = EXPLOIT_FAMILY.get(exploit_type)
+        if family is not None and not config.dry_run:
+            _require_mutation(family, config.namespace, 1)
+
         exploit_class = EXPLOITS[exploit_type]
-        exploit_instance = exploit_class(k8s, service, logger)
+        exploit_instance = exploit_class(
+            k8s,
+            service,
+            logger,
+            **exploit_kwargs(ctx, exploit_type),
+        )
         exploit_instance.revert(dry_run=config.dry_run)
         return
 
@@ -54,60 +85,47 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
 
     logger.info(f"Reverting {len(ops)} recorded operation(s)...")
 
+    if not config.dry_run:
+        reconcile(_observer(k8s, logger))
+
+    counts: dict[str, int] = {}
+    for op in ops:
+        family = (
+            policy.MUTATE_NETWORK_POLICY
+            if op.action == "apply"
+            else EXPLOIT_FAMILY.get(op.exploit_type)
+        )
+        if family is not None:
+            counts[family] = counts.get(family, 0) + 1
+    if not config.dry_run:
+        for family, count in counts.items():
+            _require_mutation(family, config.namespace, count)
+
     seen: set[tuple[str, str]] = set()
     for op in ops:
-        key = (op["exploit_type"], op["service"])
+        key = (op.exploit_type, op.service)
         if key in seen:
             continue
         seen.add(key)
 
-        action = op.get("action", "make_vulnerable")
-        et = op["exploit_type"]
-        svc = op["service"]
-
-        if action == "apply":
+        if op.action == "apply":
             _revert_applied_resources(k8s, logger, config.namespace, config.dry_run)
-        elif et in REGISTRY:
-            entry = REGISTRY[et]
-            exploit_instance = entry.cls(k8s, svc, logger)
+            if not config.dry_run:
+                cleanup_matching(op.exploit_type, op.service, config.namespace)
+        elif op.exploit_type in REGISTRY:
+            entry = REGISTRY[op.exploit_type]
+            exploit_instance = entry.cls(
+                k8s,
+                op.service,
+                logger,
+                **exploit_kwargs(ctx, op.exploit_type),
+            )
             exploit_instance.revert(dry_run=config.dry_run)
         else:
-            logger.warning(f"Unknown exploit type in journal: {et}")
+            logger.warning(f"Unknown exploit type in journal: {op.exploit_type}")
 
     if not config.dry_run:
-        clear_all()
         logger.success("All operations reverted")
-
-
-@click.command()
-@click.argument("service", required=False)
-@click.option("--revision", "-r", type=int, help="Rollback to specific revision")
-@click.pass_context
-def rollback(ctx: click.Context, service: str | None, revision: int | None) -> None:
-    """Rollback deployment to a previous revision."""
-    config = ctx.obj["config"]
-    k8s = ctx.obj["k8s"]
-
-    if service:
-        k8s.rollback_deployment(service, revision)
-    else:
-        services = _resolve_services(config, k8s)
-        for svc in services:
-            k8s.rollback_deployment(svc, revision)
-
-
-@click.command()
-@click.pass_context
-def rollback_original(ctx: click.Context) -> None:
-    """Rollback all services to original version (revision 1)."""
-    config = ctx.obj["config"]
-    logger = ctx.obj["logger"]
-    k8s = ctx.obj["k8s"]
-
-    logger.info("Rolling back all services to original versions...")
-    services = _resolve_services(config, k8s)
-    for service in services:
-        k8s.rollback_deployment(service, revision=1)
 
 
 @click.command()
@@ -153,11 +171,28 @@ def apply_resources(ctx: click.Context, file: str) -> None:
     logger = ctx.obj["logger"]
     k8s = ctx.obj["k8s"]
 
-    applier = ResourceApplier(k8s, logger)
+    applier = ResourceApplier(
+        k8s,
+        logger,
+        mutation_writer=ctx.obj.get("mutation_writer")
+        if ctx.obj.get("environment_guarded")
+        else None,
+        run_id=ctx.obj.get("run_id"),
+    )
+    if not config.dry_run:
+        _require_mutation(policy.MUTATE_NETWORK_POLICY, config.namespace, 1)
+    operation_id = (
+        record_intent("apply", "applied-resources", str(file), config.namespace)
+        if not config.dry_run and not ctx.obj.get("environment_guarded")
+        else None
+    )
     applied, _ = applier.apply_from_file(file, config.namespace, dry_run=config.dry_run)
 
-    if applied > 0 and not config.dry_run:
-        record_operation("apply", "applied-resources", str(file), config.namespace)
+    if operation_id is not None:
+        if applied > 0:
+            record_applied(operation_id, "applied")
+        else:
+            record_failed(operation_id, "no resources applied")
 
 
 def _revert_applied_resources(
@@ -170,10 +205,10 @@ def _revert_applied_resources(
 
     policies = k8s.list_network_policies(namespace)
     removed = 0
-    for policy in policies:
-        labels = (policy.metadata.labels if policy.metadata else None) or {}
+    for netpol in policies:
+        labels = (netpol.metadata.labels if netpol.metadata else None) or {}
         if labels.get(TOOLKIT_LABEL) == TOOLKIT_LABEL_VALUE:
-            name = meta_name(policy.metadata)
+            name = meta_name(netpol.metadata)
             if dry_run:
                 logger.info(f"DRY RUN: Would delete NetworkPolicy {name}")
             else:
@@ -184,3 +219,31 @@ def _revert_applied_resources(
         logger.info("No toolkit-managed resources found to remove")
     elif not dry_run:
         logger.success(f"Removed {removed} toolkit-managed resources")
+
+
+def _observer(k8s: K8sClient, logger: SecurityLogger) -> Callable[[OperationRecord], bool]:
+    """Observe whether a recorded operation's change is present in the cluster."""
+    from ..container.resource_applier import TOOLKIT_LABEL, TOOLKIT_LABEL_VALUE
+
+    def present(operation: OperationRecord) -> bool:
+        if operation.action == "apply":
+            policies = k8s.list_network_policies(operation.namespace)
+            return any(
+                ((policy.metadata.labels if policy.metadata else None) or {}).get(TOOLKIT_LABEL)
+                == TOOLKIT_LABEL_VALUE
+                for policy in policies
+            )
+        entry = REGISTRY.get(operation.exploit_type)
+        if entry is None:
+            return False
+        return bool(entry.cls(k8s, operation.service).check_vulnerability())
+
+    def present_or_assumed(operation: OperationRecord) -> bool:
+        # An unreadable cluster state counts as applied so revert still attempts the rollback.
+        try:
+            return present(operation)
+        except Exception:
+            logger.warning(f"Could not observe {operation.exploit_type}; assuming it was applied")
+            return True
+
+    return present_or_assumed

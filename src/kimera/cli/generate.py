@@ -22,15 +22,17 @@ from ..container.core.exceptions import (
     ProviderError,
     ProviderNotConfiguredError,
 )
-from ..container.core.journal import record_operation
+from ..container.core.journal import record_applied, record_failed, record_intent
 from ..container.core.logger import console
 from ..container.remediations.exploit_findings import FindingsDocument
 from ..container.remediations.exploit_findings import load as load_findings
 from ..container.remediations.finding_scope import NAMESPACE_SCOPE, TARGETED_SCOPE
 from ..container.resource_applier import ResourceApplier
+from ..core import policy
 from ..core.enrichment import EnrichmentProvider
 from ..core.llm import DEFAULT_MODEL
 from . import REGISTRY as _REGISTRY
+from . import _require_mutation
 from .prompts import confirm
 
 REGISTRY: ExploitRegistry = _REGISTRY
@@ -184,17 +186,36 @@ def generate(
             logger.info("Cancelled")
             return
 
-    applier = ResourceApplier(k8s, logger)
+    applier = ResourceApplier(
+        k8s,
+        logger,
+        mutation_writer=ctx.obj.get("mutation_writer")
+        if ctx.obj.get("environment_guarded")
+        else None,
+        run_id=ctx.obj.get("run_id"),
+    )
+
+    family = policy.MUTATE_DEPLOYMENT if mode == "exploit" else policy.MUTATE_NETWORK_POLICY
+    if not config.dry_run:
+        _require_mutation(family, config.namespace, 1)
+
+    op_action = "make_vulnerable" if mode == "exploit" else "apply"
+    operation_id = (
+        record_intent(op_action, exploit_type, output, config.namespace)
+        if not config.dry_run and not ctx.obj.get("environment_guarded")
+        else None
+    )
 
     if mode == "exploit":
         applied, _ = applier.apply_exploit_patches(output, config.namespace, dry_run=config.dry_run)
-        op_action = "make_vulnerable"
     else:
         applied, _ = applier.apply_from_file(output, config.namespace, dry_run=config.dry_run)
-        op_action = "apply"
 
-    if applied > 0 and not config.dry_run:
-        record_operation(op_action, exploit_type, output, config.namespace)
+    if operation_id is not None:
+        if applied > 0:
+            record_applied(operation_id, "applied")
+        else:
+            record_failed(operation_id, "no resources applied")
 
 
 def _resolve_scope(

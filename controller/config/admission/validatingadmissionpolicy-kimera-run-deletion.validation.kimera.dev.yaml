@@ -1,0 +1,33 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kimera-run-deletion.validation.kimera.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+    - apiGroups:
+      - ""
+      apiVersions:
+      - v1
+      operations:
+      - DELETE
+      resources:
+      - pods
+      scope: '*'
+    - apiGroups:
+      - batch
+      apiVersions:
+      - v1
+      operations:
+      - DELETE
+      resources:
+      - jobs
+      scope: '*'
+  validations:
+  - expression: request.userInfo.username != 'system:serviceaccount:kimera-system:kimera-controller'
+      || (has(oldObject.metadata.labels) && 'kimera.dev/run-id' in oldObject.metadata.labels)
+    message: the controller may delete only run-labeled pods and jobs

@@ -24,6 +24,18 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 o*/
+!controller/cmd/operator/
+!controller/cmd/operator/**
+!controller/cmd/opregistrygen/
+!controller/cmd/opregistrygen/**
+!controller/internal/operatorconfig/
+!controller/internal/operatorconfig/**
+!controller/operations/
+!controller/operations/**
+# Compiled go-build accident binaries at the controller root are never deliverables.
+/controller/operator
+/controller/opregistrygen
+/controller/rbacgen
 *.egg
 MANIFEST
 
@@ -76,7 +88,8 @@ Thumbs.db
 logs/
 
 # Temporary files
-tmp/*
+/tmp/*
+!/tmp/README.md
 temp/*
 
 # coverage reports
@@ -87,6 +100,7 @@ scripts/*
 !scripts/release.sh
 !scripts/release_selftest.sh
 !scripts/gen_technique_catalog.py
+!scripts/gen_cli_mcp_reference.py
 docs/infra/
 
 # Experiment scaffolding — environment-specific, holds tenant/cluster identifiers

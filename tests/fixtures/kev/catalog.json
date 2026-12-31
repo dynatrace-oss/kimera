@@ -1,0 +1,17 @@
+{
+  "catalogVersion": "2001.02.03",
+  "dateReleased": "2001-02-03T13:14:15.123456789Z",
+  "count": 1,
+  "vulnerabilities": [{
+    "cveID": "CVE-2000-9999999999",
+    "vendorProject": "Example",
+    "product": "Synthetic package",
+    "vulnerabilityName": "Synthetic advisory title",
+    "dateAdded": "2001-02-03",
+    "shortDescription": "Synthetic advisory description",
+    "requiredAction": "Synthetic advisory action",
+    "dueDate": "2001-02-28",
+    "notes": "Synthetic advisory note",
+    "cwes": ["CWE-123"]
+  }]
+}

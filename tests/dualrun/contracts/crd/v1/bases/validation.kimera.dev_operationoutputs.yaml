@@ -1,0 +1,96 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: operationoutputs.validation.kimera.dev
+spec:
+  group: validation.kimera.dev
+  names:
+    kind: OperationOutput
+    listKind: OperationOutputList
+    plural: operationoutputs
+    shortNames:
+    - opout
+    singular: operationoutput
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          OperationOutput is the bounded execution-output channel: at most one immutable object per
+          operation instance in the operator namespace. It is persistent evidence infrastructure, not
+          target mutation, not a primary experiment object and not target-side residue. It carries no
+          status subresource because nothing ever updates it after creation.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              OperationOutputSpec is the controller-authored execution evidence manifest. Exactly four
+              required fields are representable: no object specifications, no secret values, no raw logs.
+              The spec-wide immutability rule makes recreation the only correction path, and the writer
+              protocol never performs an update.
+            properties:
+              operationId:
+                description: |-
+                  operationId is the operation-instance identity the receipt wire format carries
+                  as operation_id: exactly 36 lowercase UUID characters with hyphens, never the type token.
+                maxLength: 36
+                minLength: 36
+                pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+                type: string
+              output:
+                description: |-
+                  output is the canonical operation-output/v1 document as a nonempty string of at most
+                  16,384 characters, preserving the exact canonical bytes covered by outputDigest.
+                maxLength: 16384
+                minLength: 1
+                type: string
+              outputDigest:
+                description: |-
+                  outputDigest is exactly 64 lowercase hexadecimal characters: the SHA-256 of the canonical
+                  output bytes.
+                maxLength: 64
+                minLength: 64
+                pattern: ^[0-9a-f]{64}$
+                type: string
+              runUid:
+                description: |-
+                  runUid is the UID of the owning ValidationRun object: exactly 36 lowercase UUID
+                  characters with hyphens.
+                maxLength: 36
+                minLength: 36
+                pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+                type: string
+            required:
+            - operationId
+            - output
+            - outputDigest
+            - runUid
+            type: object
+            x-kubernetes-validations:
+            - message: spec is immutable
+              rule: self == oldSelf
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true

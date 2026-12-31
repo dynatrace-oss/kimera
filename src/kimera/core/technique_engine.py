@@ -15,6 +15,8 @@
 import logging
 from typing import Any
 
+from kimera.domain.mutation import MutationWriter
+
 from ..container.core.k8s_client import K8sClient
 from ..container.make_vulnerable.base import _marker_matches
 from ..container.make_vulnerable.probe_runner import ProbeRunner
@@ -36,6 +38,7 @@ def execute_technique(
     target_pod: str | None = None,
     params: dict[str, Any] | None = None,
     dry_run: bool = False,
+    mutation_writer: MutationWriter | None = None,
 ) -> TechniqueResult:
     """Execute a technique from the registry against a target.
 
@@ -70,7 +73,7 @@ def execute_technique(
         if dry_run:
             _describe_api_technique(technique, result)
         else:
-            execute_api_technique(k8s, technique, result)
+            execute_api_technique(k8s, technique, result, mutation_writer=mutation_writer)
     else:
         result.evidence = [f"Unknown execution mode: {technique.mode}"]
 
