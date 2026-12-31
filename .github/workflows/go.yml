@@ -1,6 +1,8 @@
 name: Go controller
 
 on:
+  push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "19 6 * * 1"
@@ -9,8 +11,37 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Decide whether Go checks apply
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          relevant=false
+          if [ "$EVENT" = "schedule" ] || ! files=$(git diff --name-only "$BASE" "$HEAD"); then
+            relevant=true
+          else
+            while IFS= read -r f; do
+              case "$f" in
+                "") ;;
+                controller/*|tools/go-checks.sh|Makefile|.github/workflows/go.yml|go.mod|go.sum|*/go.mod|*/go.sum) relevant=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   check:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,7 +53,8 @@ jobs:
       - run: make go-check
 
   advisory:
-    if: github.event_name == 'schedule'
+    needs: changes
+    if: github.event_name == 'schedule' && needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,3 +64,22 @@ jobs:
           cache-dependency-path: controller/go.sum
       - run: make go-provision
       - run: make go-advisory
+
+  required:
+    name: go-required
+    if: always()
+    needs: [changes, check, advisory]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check job results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHECK: ${{ needs.check.result }}
+          ADVISORY: ${{ needs.advisory.result }}
+        run: |
+          for result in "$CHANGES" "$CHECK" "$ADVISORY"; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "Job result: $result"; exit 1 ;;
+            esac
+          done

@@ -9,7 +9,37 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Decide whether harness checks apply
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          relevant=false
+          if [ "$EVENT" = "schedule" ] || ! files=$(git diff --name-only "$BASE" "$HEAD"); then
+            relevant=true
+          else
+            while IFS= read -r f; do
+              case "$f" in
+                "") ;;
+                controller/*|tools/go-checks.sh|Makefile|.github/workflows/kind-harness.yml|go.mod|go.sum|*/go.mod|*/go.sum) relevant=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   kind:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -44,3 +74,21 @@ jobs:
           name: kind-harness-${{ matrix.kube-version }}
           path: tmp/kind-harness-runtime/*/artifacts/**
           if-no-files-found: warn
+
+  required:
+    name: harness-required
+    if: always()
+    needs: [changes, kind]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check job results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          KIND: ${{ needs.kind.result }}
+        run: |
+          for result in "$CHANGES" "$KIND"; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "Job result: $result"; exit 1 ;;
+            esac
+          done
