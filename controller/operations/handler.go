@@ -57,7 +57,7 @@ const (
 )
 
 // Observation is the handler primary-object observation. It never carries measurement facts:
-// track decision 12 requires synchronous measurement in Execute, so the stored output object
+// synchronous measurement in Execute is required, so the stored output object
 // is the only measurement-recovery channel.
 type Observation struct {
 	Disposition   ObservationDisposition

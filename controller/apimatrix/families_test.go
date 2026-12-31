@@ -692,7 +692,7 @@ func testPlanStatus(t *testing.T, admin, ordinary, statusWriter caller, write fu
 		expect []string
 	}
 	cases := []statusCase{
-		// remediationResult is the closed verification vocabulary of task list line 276,
+		// remediationResult is the closed verification vocabulary,
 		// separate from the lifecycle outcome.
 		{"result-outside", obj{"phase": "Verifying", "remediationResult": "bogus"}, []string{"status.remediationResult"}},
 		{"result-lowercase", obj{"phase": "Verifying", "remediationResult": "verified"}, []string{"status.remediationResult"}},
@@ -1230,6 +1230,11 @@ func testExamples(t *testing.T, admin caller, write func(obj), root string) {
 	}{
 		{"validationrecipe-v1.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-read-only"},
 		{"validationrecipe-v2.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-baseline"},
+		{"validationrecipe-limits.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-limits"},
+		{"validationrecipe-hostns.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-hostns"},
+		{"validationrecipe-privileged-container.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-privileged-container"},
+		{"validationrecipe-dangerous-capabilities.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-dangerous-capabilities"},
+		{"validationrecipe-networkpolicy.yaml", "validation.kimera.dev", "validationrecipes", true, "assess-namespace-networkpolicy-inventory"},
 		{"validationrun.yaml", "validation.kimera.dev", "validationruns", false, "run-unguard-baseline"},
 		{"validationapproval.yaml", "validation.kimera.dev", "validationapprovals", false, "appr-9f86d081884c7d659a2feaa0c55ad015a3bf4f1b"},
 		{"approvalnonce.yaml", "validation.kimera.dev", "approvalnonces", true, "nonce-e7bc5b9860cef1b9a50093fdd8f93ea87bb9c0a836f4c5a32ee08bc59f31d601"},

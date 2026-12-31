@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -15,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/dynatrace-oss/kimera/controller/internal/kubeerr"
+	"github.com/dynatrace-oss/kimera/controller/internal/sandbox"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
 
@@ -31,8 +33,7 @@ type JobSpec struct {
 	OperationID             string
 	ServiceAccountClass     string
 	Image                   string
-	Command                 []string
-	Args                    []string
+	Profile                 sandbox.Profile
 	Env                     []corev1.EnvVar
 	Volumes                 []corev1.Volume
 	VolumeMounts            []corev1.VolumeMount
@@ -61,7 +62,7 @@ func (m *JobMachine) BuildJob(spec JobSpec) (*batchv1.Job, error) {
 		return nil, err
 	}
 	account := m.serviceAccounts[spec.ServiceAccountClass]
-	automount := spec.ServiceAccountClass == "api-observer"
+	automount := spec.Profile.NeedsToken
 	runLabels := map[string]string{LabelRunID: spec.RunUID, LabelOperationID: spec.OperationID}
 	deadline := spec.ActiveDeadlineSeconds
 	ttl := spec.TTLSecondsAfterFinished
@@ -93,8 +94,7 @@ func (m *JobMachine) BuildJob(spec JobSpec) (*batchv1.Job, error) {
 					Containers: []corev1.Container{{
 						Name:            "runner",
 						Image:           spec.Image,
-						Command:         append([]string(nil), spec.Command...),
-						Args:            append([]string(nil), spec.Args...),
+						Command:         spec.Profile.Argv(),
 						Env:             copyEnv(spec.Env),
 						VolumeMounts:    copyVolumeMounts(spec.VolumeMounts),
 						Resources:       *spec.Resources.DeepCopy(),
@@ -113,6 +113,9 @@ func validateJobSpec(spec JobSpec, serviceAccounts map[string]string) error {
 	}
 	if _, ok := serviceAccounts[spec.ServiceAccountClass]; !ok {
 		return fmt.Errorf("build runner job: unapproved runner service account class")
+	}
+	if err := spec.Profile.Validate(); err != nil {
+		return fmt.Errorf("build runner job: %w", err)
 	}
 	if !digestImage.MatchString(spec.Image) {
 		return fmt.Errorf("build runner job: image is not pinned by sha256 digest")
@@ -149,8 +152,8 @@ func validateJobSpec(spec JobSpec, serviceAccounts map[string]string) error {
 				if source.Secret != nil {
 					return fmt.Errorf("build runner job: projected secret sources are not approved")
 				}
-				if source.ServiceAccountToken != nil && spec.ServiceAccountClass != "api-observer" {
-					return fmt.Errorf("build runner job: projected service-account token requires an API runner class")
+				if source.ServiceAccountToken != nil && !spec.Profile.NeedsToken {
+					return fmt.Errorf("build runner job: projected service-account token requires a profile that needs it")
 				}
 			}
 		}
@@ -159,6 +162,9 @@ func validateJobSpec(spec JobSpec, serviceAccounts map[string]string) error {
 	for _, mount := range spec.VolumeMounts {
 		if !volumeNames[mount.Name] {
 			return fmt.Errorf("build runner job: volume mount references an undeclared volume")
+		}
+		if !slices.Contains(spec.Profile.WritablePaths, mount.MountPath) {
+			return fmt.Errorf("build runner job: volume mount path is outside the profile")
 		}
 	}
 	return nil

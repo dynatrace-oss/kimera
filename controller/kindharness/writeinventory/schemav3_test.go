@@ -83,8 +83,8 @@ func TestSchemaV3CheckedInManifestValidation(t *testing.T) {
 			}
 		}
 	}
-	if continuous != 17 {
-		t.Errorf("pre-merge continuous entries = %d, want 17", continuous)
+	if continuous != 18 {
+		t.Errorf("pre-merge continuous entries = %d, want 18", continuous)
 	}
 }
 

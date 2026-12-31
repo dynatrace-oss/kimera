@@ -97,7 +97,7 @@ func (h *envMeasurementHandler) executions() int {
 }
 
 // envFixtureEntry is the coherent nil-object fixture entry. Job and Pod owned kinds are
-// scanner-fixture declarations only: no track-end operation creates target objects, and the
+// scanner-fixture declarations only: no executable operation creates target objects, and the
 // post-cleanup scanner lists exactly these kinds for foreign run-labeled residue.
 func envFixtureEntry(operationType string) operations.Entry {
 	return operations.Entry{
@@ -431,7 +431,7 @@ func envOperationDigest(t *testing.T, h *envReconcileHarness) string {
 }
 
 // countOperationOutputs lists the OperationOutput evidence objects of the operator
-// namespace: the output-channel execution evidence of the track-end model.
+// namespace: the output-channel execution evidence of the executable-operation model.
 func countOperationOutputs(t *testing.T, c client.Client) int {
 	t.Helper()
 	outputs := &validationv1alpha1.OperationOutputList{}
@@ -815,7 +815,7 @@ func TestEnvtestDeletedOutputIsEvidenceDenial(t *testing.T) {
 }
 
 // TestEnvtestCleanupForeignResidualPersistsEvidence is the v1 migration of the replacement
-// foreign-evidence oracle: track-end operations create no target objects, so foreign residue
+// foreign-evidence oracle: executable operations create no target objects, so foreign residue
 // is a run-labeled object no operation ever created. Cleanup never deletes it, the receipt
 // journal stays byte-immutable and the run funnels to manual recovery with typed evidence.
 func TestEnvtestCleanupForeignResidualPersistsEvidence(t *testing.T) {

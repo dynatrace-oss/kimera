@@ -17,15 +17,17 @@ func TestExactBindingConstruction(t *testing.T) {
 		t.Fatalf("construct: %v", err)
 	}
 	types := registry.OperationTypes()
-	want := []string{"admission_dry_run", "assess_namespace", "permission_probe"}
+	want := []string{"admission_dry_run", "assess_namespace", "host_namespace_assessment", "limits_assessment", "permission_probe"}
 	if !slices.Equal(types, want) {
 		t.Fatalf("operation types %v, want exactly %v", types, want)
 	}
-	// Exact correspondence between the three immutable entries and concrete handlers.
+	// Exact correspondence between the five immutable entries and concrete handlers.
 	expectations := map[string]any{
-		"assess_namespace":  &handlers.AssessNamespaceHandler{},
-		"permission_probe":  &handlers.PermissionProbeHandler{},
-		"admission_dry_run": &handlers.AdmissionDryRunHandler{},
+		"assess_namespace":          &handlers.AssessNamespaceHandler{},
+		"permission_probe":          &handlers.PermissionProbeHandler{},
+		"admission_dry_run":         &handlers.AdmissionDryRunHandler{},
+		"limits_assessment":         &handlers.LimitsAssessmentHandler{},
+		"host_namespace_assessment": &handlers.HostNamespaceAssessmentHandler{},
 	}
 	for operationType, wantType := range expectations {
 		handler, ok := registry.Handler(operationType)
@@ -43,6 +45,14 @@ func TestExactBindingConstruction(t *testing.T) {
 			}
 		case *handlers.AdmissionDryRunHandler:
 			if _, ok := handler.(*handlers.AdmissionDryRunHandler); !ok {
+				t.Fatalf("%q bound to %T", operationType, handler)
+			}
+		case *handlers.LimitsAssessmentHandler:
+			if _, ok := handler.(*handlers.LimitsAssessmentHandler); !ok {
+				t.Fatalf("%q bound to %T", operationType, handler)
+			}
+		case *handlers.HostNamespaceAssessmentHandler:
+			if _, ok := handler.(*handlers.HostNamespaceAssessmentHandler); !ok {
 				t.Fatalf("%q bound to %T", operationType, handler)
 			}
 		}
@@ -123,8 +133,8 @@ func TestTableCoversEmbeddedRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(document.Entries) != 3 {
-		t.Fatalf("embedded registry carries %d entries, want exactly 3", len(document.Entries))
+	if len(document.Entries) != 5 {
+		t.Fatalf("embedded registry carries %d entries, want exactly 5", len(document.Entries))
 	}
 	if len(handlers.Table()) != len(document.Entries) {
 		t.Fatalf("table carries %d factories for %d entries", len(handlers.Table()), len(document.Entries))

@@ -397,7 +397,7 @@ func namespaceIdentity(managed []operatorconfig.NamespaceIdentity, name string) 
 }
 
 // quarantineFailureEvidence reads the machine-owned cleanup failure fact, exactly as the
-// manual-recovery track does. Condition display text is never evidence.
+// manual-recovery path does. Condition display text is never evidence.
 func quarantineFailureEvidence(status *validationv1alpha1.ValidationRunStatus) (validationv1alpha1.QuarantineFailureClass, string) {
 	if status.CleanupFailure == nil {
 		return validationv1alpha1.QuarantineFailureVerificationIncomplete, "verification-incomplete/legacy-evidence-unmapped"

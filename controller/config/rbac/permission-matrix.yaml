@@ -1,11 +1,9 @@
 # Canonical RBAC permission matrix for the Kimera operator, schema kimera-rbac-matrix/v1.
 #
-# Binding inputs: task list TICKET (lines 691-701 and 313-321), rbac-design-decisions.md
-# B1-B10, rbac-matrix-seed.md, reconciler-design-decisions.md R9. This file is the single
-# source of truth: the kubebuilder marker packages, the generated RBAC manifests, the
+# Binding inputs: rbac-design-decisions.md B1-B10, rbac-matrix-seed.md, reconciler-design-decisions.md R9.
+# This file is the single source of truth: the kubebuilder marker packages, the generated RBAC manifests, the
 # ValidatingAdmissionPolicy runner allowlist and the human permission document are all
-# generated from it and the generation diff is enforced in the go gate. TICKET consumes
-# this file for the audit-log comparison.
+# generated from it and the generation diff is enforced in the go gate.
 #
 # Logical scope vocabulary: cluster (cluster-scoped binding), operator-namespace (the
 # operator residence namespace), managed-namespaces (deployment-configured target
@@ -78,7 +76,7 @@ controller:
       concern: ApprovalNonce retention deletion, tightly separated so it can be unbound independently
       rules:
         - concern: ApprovalNonce retention delete
-          note: only expired-plus-retention records may be deleted; retention is operator configuration owned by TICKET
+          note: only expired-plus-retention records may be deleted; retention is operator configuration
           apiGroups: [validation.kimera.dev]
           resources: [approvalnonces]
           verbs: [delete]
@@ -128,12 +126,12 @@ controller:
           resources: [events]
           verbs: [create, patch]
         - concern: Leader election leases
-          note: TICKET owns the mechanism
+          note: the operator owns the mechanism
           apiGroups: [coordination.k8s.io]
           resources: [leases]
           verbs: [create, get, update]
         - concern: Mutation semaphore slots
-          note: slot acquisition, holder-state takeover, width scan and release; TICKET owns the mechanism and no lease path updates a Lease
+          note: slot acquisition, holder-state takeover, width scan and release; no lease path updates a Lease
           apiGroups: [coordination.k8s.io]
           resources: [leases]
           verbs: [create, get, list, delete]
@@ -142,7 +140,7 @@ controller:
       concern: Run-owned workloads, target observation and target locks in each managed namespace
       rules:
         - concern: Dry-run admission measurement
-          note: server-side dry-run Pod CREATE is the track-end admission measurement; RBAC cannot scope to dry-run requests, so the real-create verb is the minimum representable grant; no other Pod verb has a track-end consumer
+          note: server-side dry-run Pod CREATE is the admission measurement; RBAC cannot scope to dry-run requests, so the real-create verb is the minimum representable grant; no other Pod verb has an admission consumer
           apiGroups: [""]
           resources: [pods]
           verbs: [create]
@@ -164,7 +162,7 @@ controller:
           resources: [events]
           verbs: [create, patch]
         - concern: Target lock leases
-          note: TICKET owns the mechanism; list is required by the cross-scope create-then-verify scan and residual sweep, and no lease path updates a Lease
+          note: list is required by the cross-scope create-then-verify scan and residual sweep, and no lease path updates a Lease
           apiGroups: [coordination.k8s.io]
           resources: [leases]
           verbs: [create, get, list, delete]
@@ -201,15 +199,15 @@ runners:
             verbs: [get, list]
   - class: connectivity-probe
     apiAccess: none
-    concern: Fixed-entrypoint connectivity checks; reports through pod logs
+    concern: Fixed-entrypoint connectivity checks; reports through the termination log
     roles: []
   - class: boundary-probe
     apiAccess: none
-    concern: File-boundary, capability and process checks; reports through pod logs
+    concern: File-boundary, capability and process checks; reports through the termination log
     roles: []
   - class: measurement
     apiAccess: none
-    concern: HTTP and TCP measurement probes; reports through pod logs
+    concern: HTTP and TCP measurement probes; reports through the termination log
     roles: []
 reserved:
   - identity: kimera-controller
@@ -223,7 +221,7 @@ reserved:
     scope: managed-namespaces
     apiGroups: []
     resources: []
-    note: slot held for the TICKET operation registry; per-operation minimal verbs only, never wildcards; not in the runner allowlist until declared
+    note: slot held for the operation registry; per-operation minimal verbs only, never wildcards; not in the runner allowlist until declared
 hardDenials:
   - slug: no-wildcard-verbs-or-resources
     description: No rule may use a wildcard verb, resource or API group.

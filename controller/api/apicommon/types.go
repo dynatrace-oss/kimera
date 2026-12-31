@@ -1,7 +1,7 @@
 package apicommon
 
 // Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
-// The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+// The bound is the mechanism here: controller-gen rejects MaxLength markers on
 // metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
 // length of a date-time because format conversion types it as timestamp — so the bound lives
 // on an owned string type instead. The format marker keeps CEL comparison semantics; the
@@ -48,7 +48,7 @@ type Condition struct {
 }
 
 // Parameter is one flat name/value pair: the bounded replacement for the open parameters map
-// (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+// The operation registry owns typed decoding of value, fail-closed.
 type Parameter struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=64

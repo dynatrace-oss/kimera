@@ -90,7 +90,7 @@ spec:
               cleanup:
                 description: |-
                   cleanup is the cleanup strategy token: exactly none in v1, a lowercase snake-case token in
-                  v2 whose exact vocabulary is owned by the TICKET registry.
+                  v2 whose exact vocabulary is owned by the operation registry.
                 maxLength: 64
                 pattern: ^[a-z][a-z0-9_]{0,63}$
                 type: string
@@ -132,20 +132,19 @@ spec:
                 items:
                   description: |-
                     RecipeOperation is one mutation-domain operation entry. Type vocabulary and per-type
-                    parameter semantics are owned by the TICKET registry; this schema validates shape and
+                    parameter semantics are owned by the operation registry; this schema validates shape and
                     bounds only, and the reconciler denies unknown operation IDs fail-closed before any side
                     effect.
                   properties:
                     parameters:
                       description: |-
                         parameters is the per-type flat parameter list, present but possibly empty. Entries are
-                        bounded name/value pairs (amendment A2.4): nested-open JSON cannot satisfy the
-                        bounded-extension-field requirement, and the TICKET registry owns typed decoding of
-                        values fail-closed.
+                        bounded name/value pairs: nested-open JSON cannot satisfy the bounded-extension-field
+                        requirement, and the operation registry owns typed decoding of values fail-closed.
                       items:
                         description: |-
                           Parameter is one flat name/value pair: the bounded replacement for the open parameters map
-                          (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+                          The operation registry owns typed decoding of value, fail-closed.
                         properties:
                           name:
                             maxLength: 64
@@ -210,7 +209,7 @@ spec:
               risk:
                 description: |-
                   risk is a lowercase snake-case risk token. v1 pins it to read_only; the exact mutation
-                  risk vocabulary and ordering are owned by the TICKET registry, not this schema.
+                  risk vocabulary and ordering are owned by the operation registry, not this schema.
                 maxLength: 64
                 pattern: ^[a-z][a-z0-9_]{0,63}$
                 type: string

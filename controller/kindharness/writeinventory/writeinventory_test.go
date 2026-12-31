@@ -101,8 +101,8 @@ func TestFrameworkActivationPositiveControls(t *testing.T) {
 	const main = "cmd/operator/main.go"
 	t.Run("leader election", func(t *testing.T) {
 		overlay := map[string]string{main: patched(t, main,
-			"LeaderElection:         false,",
-			"LeaderElection: true, LeaderElectionNamespace: \"kimera-system\", LeaderElectionID: \"kimera-leader\",")}
+			"LeaderElectionID:              leaderElectionID,",
+			"LeaderElectionID: \"kimera-leader\",")}
 		result, err := analyzeFixture(t, overlay)
 		if err != nil {
 			t.Fatalf("active leader election fixture: %v", err)
@@ -143,8 +143,8 @@ func TestFrameworkActivationPositiveControls(t *testing.T) {
 
 	t.Run("client wire options", func(t *testing.T) {
 		overlay := map[string]string{main: patched(t, main,
-			"LeaderElection:         false,",
-			"LeaderElection: false, Client: client.Options{FieldOwner: \"kimera-controller\", FieldValidation: \"Strict\"},")}
+			"LeaderElection:                true,",
+			"LeaderElection:                true, Client: client.Options{FieldOwner: \"kimera-controller\", FieldValidation: \"Strict\"},")}
 		result, err := analyzeFixture(t, overlay)
 		if err != nil {
 			t.Fatalf("client wire fixture: %v", err)
@@ -194,6 +194,10 @@ func TestGenerateInventory(t *testing.T) {
 		"W15 update " + v + " targetquarantines status " + cl,
 		"W16 update " + v + " validationapprovals status namespaced absent " + ks,
 		"W17 update " + v + " validationruns  namespaced absent " + ks,
+		"W18 update coordination.k8s.io leases  namespaced absent " + ks,
+		" create  events  namespaced absent kimera-system/kimera-controller-leader.",
+		" create coordination.k8s.io leases  namespaced absent " + ks,
+		" patch  events  namespaced absent kimera-system/kimera-controller-leader.",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("active entries:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -217,7 +221,7 @@ func TestGenerateInventory(t *testing.T) {
 
 func TestActiveFrameworkWritesMaterializeExactlyOnce(t *testing.T) {
 	const main = "cmd/operator/main.go"
-	source := patched(t, main, "LeaderElection:         false,", "LeaderElection: true,\nLeaderElectionNamespace: \"kimera-system\",\nLeaderElectionID: \"kimera-leader\",")
+	source := patched(t, main, "LeaderElectionID:              leaderElectionID,", "LeaderElectionID: \"kimera-leader\",")
 	analysis, err := analyzeFixture(t, map[string]string{main: source})
 	if err != nil {
 		t.Fatal(err)
@@ -388,10 +392,14 @@ func TestWriteCandidateCensusControl(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		entries, err := analyze(fixtureTree(t, nil), mustSurface(t))
+		all, err := analyze(fixtureTree(t, nil), mustSurface(t))
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Generate compares the census with direct writes only; framework writes cite module sources.
+		entries := slices.DeleteFunc(slices.Clone(all), func(e Entry) bool {
+			return slices.ContainsFunc(e.Sources, func(source string) bool { return strings.HasPrefix(source, "pkg/") })
+		})
 		controlIndex := slices.IndexFunc(entries, func(e Entry) bool { return e.Verb == "create" && e.Resource == "selfsubjectaccessreviews" })
 		if controlIndex < 0 {
 			t.Fatal("entries lack the SSAR control shape")
@@ -410,9 +418,9 @@ func TestWriteCandidateCensusControl(t *testing.T) {
 
 func TestFrameworkActivationInventoryControl(t *testing.T) {
 	const main = "cmd/operator/main.go"
-	const election = "LeaderElection:         false,"
+	const election = "LeaderElection:                true,"
 	cases := []struct{ name, old, replacement, want string }{
-		{"leader election without dimensions", election, "LeaderElection: true,", "LeaderElection"},
+		{"leader election without dimensions", election + "\n\t\t" + "LeaderElectionID:              leaderElectionID,\n\t\tLeaderElectionNamespace:       leaderElectionNamespace,", "LeaderElection: true,", "LeaderElection"},
 		{"unknown metrics filter", "SecureServing: true}", "SecureServing: true, FilterProvider: unknownMetricsFilter}", "prohibited construct http.Client"},
 		{"extra handlers", "SecureServing: true}", "SecureServing: true, ExtraHandlers: map[string]http.Handler{\"/x\": http.NotFoundHandler()}}", "prohibited construct http"},
 		{"event broadcaster", election, election + "\nEventBroadcaster: record.NewBroadcaster(),", "manager option EventBroadcaster"},
@@ -438,7 +446,7 @@ func TestFrameworkActivationInventoryControl(t *testing.T) {
 	}
 
 	passCases := []struct{ name, old, replacement string }{
-		{"inactive election identity is projection input", election, election + "\nLeaderElectionID: \"x\","},
+		{"inactive election identity is projection input", election + "\n\t\tLeaderElectionID:              leaderElectionID,", "LeaderElection: false,\nLeaderElectionID: \"x\","},
 		{"nil metrics filter", "SecureServing: true}", "SecureServing: true, FilterProvider: nil}"},
 		{"nil extra handlers", "SecureServing: true}", "SecureServing: true, ExtraHandlers: nil}"},
 		{"nil cache informer seam", "ReaderFailOnMissingInformer: true,", "ReaderFailOnMissingInformer: true, NewInformer: nil,"},

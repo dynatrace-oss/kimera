@@ -29,6 +29,7 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/internal/kubeerr"
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
 	"github.com/dynatrace-oss/kimera/controller/internal/runplan"
+	"github.com/dynatrace-oss/kimera/controller/internal/sandbox"
 	"github.com/dynatrace-oss/kimera/controller/operations"
 	"github.com/dynatrace-oss/kimera/controller/permdeny"
 )
@@ -1508,7 +1509,7 @@ func seamJobSpecForInput(input runexec.OperationInput) runexec.JobSpec {
 		OperationID:             input.OperationID,
 		ServiceAccountClass:     "measurement",
 		Image:                   "example.com/probe@sha256:" + strings.Repeat("a", 64),
-		Command:                 []string{"/probe"},
+		Profile:                 sandbox.Profile{Class: sandbox.ExecutorFixedProbe, Entrypoint: "probe", TimeoutSeconds: 300},
 		ActiveDeadlineSeconds:   300,
 		TTLSecondsAfterFinished: 60,
 		BackoffLimit:            0,

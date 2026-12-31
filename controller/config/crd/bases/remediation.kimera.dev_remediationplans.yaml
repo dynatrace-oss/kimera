@@ -42,8 +42,8 @@ spec:
             type: object
           spec:
             description: |-
-              RemediationPlanSpec carries every mandatory task list surface as bounded inline structure
-              (amendment A2.3). Exactly one of changeSet or gitopsRef is the change material; change
+              RemediationPlanSpec carries every mandatory plan surface as bounded inline structure.
+              Exactly one of changeSet or gitopsRef is the change material; change
               material is immutable and can neither be added nor removed after creation.
             properties:
               approvalRef:
@@ -63,14 +63,13 @@ spec:
                   two change-material forms.'
                 items:
                   description: |-
-                    ChangeSetEntry is one typed change. parameters is the flat bounded name/value list of
-                    amendment A2.4, present but possibly empty; the TICKET registry owns typed decoding
-                    fail-closed.
+                    ChangeSetEntry is one typed change. parameters is the flat bounded name/value list,
+                    present but possibly empty; the operation registry owns typed decoding fail-closed.
                   properties:
                     kind:
                       description: |-
                         ChangeKind is the closed change-set vocabulary of v1alpha1, mirroring the toolkit's proven
-                        write primitives. TICKET/H own its revision.
+                        write primitives.
                       enum:
                       - PatchDeployment
                       - CreateOwnedObject
@@ -81,7 +80,7 @@ spec:
                       items:
                         description: |-
                           Parameter is one flat name/value pair: the bounded replacement for the open parameters map
-                          (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+                          The operation registry owns typed decoding of value, fail-closed.
                         properties:
                           name:
                             maxLength: 64
@@ -203,14 +202,13 @@ spec:
                   changeSet:
                     items:
                       description: |-
-                        ChangeSetEntry is one typed change. parameters is the flat bounded name/value list of
-                        amendment A2.4, present but possibly empty; the TICKET registry owns typed decoding
-                        fail-closed.
+                        ChangeSetEntry is one typed change. parameters is the flat bounded name/value list,
+                        present but possibly empty; the operation registry owns typed decoding fail-closed.
                       properties:
                         kind:
                           description: |-
                             ChangeKind is the closed change-set vocabulary of v1alpha1, mirroring the toolkit's proven
-                            write primitives. TICKET/H own its revision.
+                            write primitives.
                           enum:
                           - PatchDeployment
                           - CreateOwnedObject
@@ -221,7 +219,7 @@ spec:
                           items:
                             description: |-
                               Parameter is one flat name/value pair: the bounded replacement for the open parameters map
-                              (amendment A2.4). The TICKET operation registry owns typed decoding of value, fail-closed.
+                              The operation registry owns typed decoding of value, fail-closed.
                             properties:
                               name:
                                 maxLength: 64
@@ -325,7 +323,7 @@ spec:
                       expiresAt:
                         description: |-
                           Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
-                          The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                          The bound is the mechanism here: controller-gen rejects MaxLength markers on
                           metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
                           length of a date-time because format conversion types it as timestamp — so the bound lives
                           on an owned string type instead. The format marker keeps CEL comparison semantics; the
@@ -337,7 +335,7 @@ spec:
                       notBefore:
                         description: |-
                           Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
-                          The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                          The bound is the mechanism here: controller-gen rejects MaxLength markers on
                           metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
                           length of a date-time because format conversion types it as timestamp — so the bound lives
                           on an owned string type instead. The format marker keeps CEL comparison semantics; the
@@ -363,7 +361,7 @@ spec:
                   expiresAt:
                     description: |-
                       Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
-                      The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                      The bound is the mechanism here: controller-gen rejects MaxLength markers on
                       metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
                       length of a date-time because format conversion types it as timestamp — so the bound lives
                       on an owned string type instead. The format marker keeps CEL comparison semantics; the
@@ -375,7 +373,7 @@ spec:
                   notBefore:
                     description: |-
                       Timestamp is an RFC 3339 timestamp wire-identical to metav1.Time but structurally bounded.
-                      The bound is the mechanism for amendment A2.4: controller-gen rejects MaxLength markers on
+                      The bound is the mechanism here: controller-gen rejects MaxLength markers on
                       metav1.Time ("must apply maxlength to a textual value"), and CEL cannot measure the wire
                       length of a date-time because format conversion types it as timestamp — so the bound lives
                       on an owned string type instead. The format marker keeps CEL comparison semantics; the
@@ -503,7 +501,7 @@ spec:
                 type: string
               remediationResult:
                 description: |-
-                  RemediationResult is the verification verdict vocabulary of task list line 276, separate
+                  RemediationResult is the verification verdict vocabulary, separate
                   from the lifecycle outcome enum. Absent-or-NEEDS_REVIEW until verification.
                 enum:
                 - NEEDS_REVIEW

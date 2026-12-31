@@ -1,9 +1,9 @@
 // Package permdeny carries the permission-denial classifier of rbac-design-decisions.md B5:
 // it translates a Kubernetes forbidden response into the explicit blocked-condition contract —
 // condition type PermissionsVerified, reason RBACDenied, a static message naming the verb,
-// resource and scope, and a bounded long requeue rather than a hot retry. TICKET wires it
-// into the reconciler state machine and must not duplicate the classification or backoff
-// policy (reconciler-design-decisions.md R9). The package is a pure library: no network, no
+// resource and scope, and a bounded long requeue rather than a hot retry. The reconciler state
+// machine wires it in and must not duplicate the classification or backoff policy
+// (reconciler-design-decisions.md R9). The package is a pure library: no network, no
 // clients, no logging.
 //
 // The classifier never parses server message text: the caller supplies the operation it
@@ -17,7 +17,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
-// Condition type and reason vocabulary of the blocked contract. TICKET writes these into
+// Condition type and reason vocabulary of the blocked contract. The reconciler writes these into
 // the ValidationRun status conditions when a classify result is blocked.
 const (
 	ConditionType = "PermissionsVerified"

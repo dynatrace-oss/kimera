@@ -197,7 +197,7 @@ func NewVerifier(bundleJSON []byte, nonces NonceLookup, clock func() time.Time) 
 // window, nonce-not-consumed, receipt-not-revoked, binding equality. Any
 // failure is a denial wrapping one dimension sentinel; success returns the
 // grant. Verification is pure computation plus the single nonce lookup: no
-// network, no mutation, no wall-clock reads.
+// network and no mutation. The injected clock supplies the time.
 func (v *Verifier) Verify(ctx context.Context, receipt string, run RunFacts) (*Grant, error) {
 	parsed, err := parseReceipt(receipt)
 	if err != nil {
@@ -360,7 +360,7 @@ func sameUIDSet(signed, expected []string) bool {
 	return slices.Equal(a, b)
 }
 
-// checkRiskOrdering delegates to the single TICKET operation-registry implementation of
+// checkRiskOrdering delegates to the single operation-registry implementation of
 // the frozen O1 total order. Unknown or unranked tokens on either side are denied; the
 // approval package never imports handler code or the registry document.
 func checkRiskOrdering(permitted, recipe string) error {

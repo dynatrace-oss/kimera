@@ -88,5 +88,5 @@ def size_ok:
       and .controls.unboundAccepted and .controls.unboundPruned and .controls.server and .controls.installs
       and .controls.rbacStatusNoCreate and .controls.rbacOrdinaryNoStatus
       and .controls.wrongAttributionDetected
-      and (.controls.acceptKinds == 7) and (.controls.exampleCount == 8)))
+      and (.controls.acceptKinds == 7) and (.controls.exampleCount == 13)))
 )

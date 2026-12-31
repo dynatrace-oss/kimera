@@ -36,7 +36,7 @@ type ValidationRecipeSpec struct {
 	TargetSelector RecipeTargetSelector `json:"targetSelector"`
 
 	// risk is a lowercase snake-case risk token. v1 pins it to read_only; the exact mutation
-	// risk vocabulary and ordering are owned by the TICKET registry, not this schema.
+	// risk vocabulary and ordering are owned by the operation registry, not this schema.
 	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_]{0,63}$`
 	// +kubebuilder:validation:MaxLength=64
 	Risk string `json:"risk"`
@@ -63,7 +63,7 @@ type ValidationRecipeSpec struct {
 	EvidenceRequirements []string `json:"evidenceRequirements"`
 
 	// cleanup is the cleanup strategy token: exactly none in v1, a lowercase snake-case token in
-	// v2 whose exact vocabulary is owned by the TICKET registry.
+	// v2 whose exact vocabulary is owned by the operation registry.
 	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_]{0,63}$`
 	// +kubebuilder:validation:MaxLength=64
 	Cleanup string `json:"cleanup"`
@@ -109,7 +109,7 @@ type RecipeTargetSelector struct {
 }
 
 // RecipeOperation is one mutation-domain operation entry. Type vocabulary and per-type
-// parameter semantics are owned by the TICKET registry; this schema validates shape and
+// parameter semantics are owned by the operation registry; this schema validates shape and
 // bounds only, and the reconciler denies unknown operation IDs fail-closed before any side
 // effect.
 type RecipeOperation struct {
@@ -119,9 +119,8 @@ type RecipeOperation struct {
 	Type string `json:"type"`
 
 	// parameters is the per-type flat parameter list, present but possibly empty. Entries are
-	// bounded name/value pairs (amendment A2.4): nested-open JSON cannot satisfy the
-	// bounded-extension-field requirement, and the TICKET registry owns typed decoding of
-	// values fail-closed.
+	// bounded name/value pairs: nested-open JSON cannot satisfy the bounded-extension-field
+	// requirement, and the operation registry owns typed decoding of values fail-closed.
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:MaxItems=32

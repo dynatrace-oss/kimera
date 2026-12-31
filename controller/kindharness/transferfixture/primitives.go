@@ -14,6 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/dynatrace-oss/kimera/controller/internal/runexec"
+	"github.com/dynatrace-oss/kimera/controller/internal/sandbox"
 	"github.com/dynatrace-oss/kimera/controller/kindharness/harnesskit"
 )
 
@@ -40,10 +41,10 @@ type ClusterClients struct {
 }
 
 // NewJobSpec builds the production-shaped Job input used by the transferred primitive rows.
-func NewJobSpec(class, image, runUID, operationID string, args ...string) runexec.JobSpec {
+func NewJobSpec(class, image, runUID, operationID string) runexec.JobSpec {
 	return runexec.JobSpec{
 		Namespace: UnguardNamespace, RunUID: runUID, OperationID: operationID, ServiceAccountClass: class, Image: image,
-		Command: []string{"/probe"}, Args: args, Resources: harnesskit.Resources(),
+		Profile: sandbox.Profile{Class: sandbox.ExecutorFixedProbe, Entrypoint: "probe", TimeoutSeconds: 120}, Resources: harnesskit.Resources(),
 		ActiveDeadlineSeconds: 120, TTLSecondsAfterFinished: 3600,
 	}
 }

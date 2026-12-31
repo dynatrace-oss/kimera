@@ -21,10 +21,12 @@ spec:
       scope: '*'
   validations:
   - expression: '!has(object.spec.operations) || object.spec.operations.all(op, op.type
-      in [''admission_dry_run'', ''assess_namespace'', ''permission_probe''])'
+      in [''admission_dry_run'', ''assess_namespace'', ''host_namespace_assessment'',
+      ''limits_assessment'', ''permission_probe''])'
     message: spec.operations entries must name operation IDs of the embedded executable
       registry
   - expression: '!has(object.spec.trustedOperation) || object.spec.trustedOperation
-      in [''admission_dry_run'', ''assess_namespace'', ''permission_probe'']'
+      in [''admission_dry_run'', ''assess_namespace'', ''host_namespace_assessment'',
+      ''limits_assessment'', ''permission_probe'']'
     message: spec.trustedOperation must name an operation ID of the embedded executable
       registry

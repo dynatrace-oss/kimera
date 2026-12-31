@@ -29,6 +29,30 @@ jobs:
         with:
           path: docs
 
+  # Separate from build: withastro/action builds and stages the Pages artifact that deploy consumes.
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.23.4
+
+      - run: make docs-check
+
+      - name: Check Markdown links
+        run: |
+          for f in README.md $(find docs/src/content/docs -type f -name '*.md' | sort); do
+            npx --yes markdown-link-check@3.15.0 --quiet -c .github/markdown-link-check.json --projectBaseUrl "$PWD" "$f"
+          done
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: docs-preview
+          path: docs/dist
+          if-no-files-found: error
+
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

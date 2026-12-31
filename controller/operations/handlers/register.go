@@ -35,5 +35,17 @@ func Table() []Factory {
 				return NewAdmissionDryRunHandler(client)
 			},
 		},
+		{
+			OperationType: "limits_assessment",
+			New: func(client kubernetes.Interface) operations.Handler {
+				return NewLimitsAssessmentHandler(client)
+			},
+		},
+		{
+			OperationType: "host_namespace_assessment",
+			New: func(client kubernetes.Interface) operations.Handler {
+				return NewHostNamespaceAssessmentHandler(client)
+			},
+		},
 	}
 }

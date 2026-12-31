@@ -570,6 +570,12 @@ func neverExecuted(status *validationv1alpha1.ValidationRunStatus) bool {
 	return fixed && outcome != validationv1alpha1.OutcomeCleanupFailed && len(status.Receipts) == 0
 }
 
+// reachedExecution reports whether the run recorded receipts or an execution condition.
+func reachedExecution(status *validationv1alpha1.ValidationRunStatus) bool {
+	_, executed := getCondition(status, ConditionExecutionComplete)
+	return executed || len(status.Receipts) != 0
+}
+
 func managedTarget(config operatorconfig.Config, target validationv1alpha1.RunTarget) validationv1alpha1.RunTarget {
 	managed := validationv1alpha1.RunTarget{}
 	for _, namespace := range target.Namespaces {
@@ -600,8 +606,9 @@ func (r *Reconciler) scanPostCleanupResidue(ctx context.Context, run *validation
 	if err != nil {
 		return nil, fmt.Errorf("scan post-cleanup residue: %w", err)
 	}
-	// A plan that cannot bind leaves the owned-kind set unknown, so a clean union scan proves nothing.
-	if planErr != nil && len(scanned) == 0 {
+	// A run that reached execution with an unbindable plan has an unknown owned-kind set, so a clean
+	// union scan proves nothing. A run that failed before execution touched no target.
+	if planErr != nil && len(scanned) == 0 && reachedExecution(&run.Status) {
 		return nil, fmt.Errorf("scan post-cleanup residue: %w", planErr)
 	}
 	objects := make([]runObjectReference, 0, len(scanned))

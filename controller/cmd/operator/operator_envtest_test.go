@@ -12,6 +12,7 @@ import (
 	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
+	coordinationv1 "k8s.io/api/coordination/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -128,6 +129,7 @@ func TestEnvtestOperatorManagerClosedProductionRegistry(t *testing.T) {
 			// controller-runtime keeps controller names process-global after a stopped test manager.
 			options := managerOptions(scheme, cfg.OperatorNamespace)
 			options.Controller = ctrlconfig.Controller{SkipNameValidation: &skipNameValidation}
+			options.LeaderElection = false
 			mgr, err := ctrl.NewManager(env.Config, options)
 			if err != nil {
 				t.Fatal(err)
@@ -317,6 +319,7 @@ func TestEnvtestEmergencyControlWatchRetriggerSuspendedRun(t *testing.T) {
 			skipNameValidation := true
 			options := managerOptions(scheme, cfg.OperatorNamespace)
 			options.Controller = ctrlconfig.Controller{SkipNameValidation: &skipNameValidation}
+			options.LeaderElection = false
 			mgr, err := ctrl.NewManager(env.Config, options)
 			if err != nil {
 				t.Fatal(err)
@@ -379,5 +382,76 @@ func TestEnvtestEmergencyControlWatchRetriggerSuspendedRun(t *testing.T) {
 				t.Fatal("EmergencyControl update did not retrigger the suspended run")
 			}
 		})
+	}
+}
+
+func TestEnvtestLeaderElectionHandsOffOnRelease(t *testing.T) {
+	const leaseNamespace = "kimera-system"
+	env, _ := testenv.StartAPI(t, testenv.Versions[0], []string{testenv.CRDBases(t)})
+	c, err := client.New(env.Config, client.Options{Scheme: operatorEnvScheme(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := c.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: leaseNamespace}}); err != nil {
+		t.Fatal(err)
+	}
+	scheme, err := buildScheme()
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := func() (ctrl.Manager, context.CancelFunc, chan error) {
+		options := managerOptions(scheme, leaseNamespace)
+		options.Metrics.BindAddress = "0"
+		options.HealthProbeBindAddress = "0"
+		mgr, err := ctrl.NewManager(env.Config, options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		managerCtx, cancel := context.WithCancel(ctx)
+		done := make(chan error, 1)
+		go func() { done <- mgr.Start(managerCtx) }()
+		return mgr, cancel, done
+	}
+	holder := func() string {
+		lease := &coordinationv1.Lease{}
+		if err := c.Get(ctx, client.ObjectKey{Namespace: leaseNamespace, Name: leaderElectionID}, lease); err != nil || lease.Spec.HolderIdentity == nil {
+			return ""
+		}
+		return *lease.Spec.HolderIdentity
+	}
+	first, cancelFirst, firstDone := start()
+	select {
+	case <-first.Elected():
+	case <-time.After(30 * time.Second):
+		t.Fatal("first manager never became leader")
+	}
+	firstHolder := holder()
+	if firstHolder == "" {
+		t.Fatal("lease has no holder after election")
+	}
+	second, cancelSecond, secondDone := start()
+	defer func() {
+		cancelSecond()
+		if err := <-secondDone; err != nil {
+			t.Errorf("second manager exit: %v", err)
+		}
+	}()
+	select {
+	case <-second.Elected():
+		t.Fatal("second manager became leader while the first holds the lease")
+	case <-time.After(5 * time.Second):
+	}
+	cancelFirst()
+	if err := <-firstDone; err != nil {
+		t.Fatalf("first manager exit: %v", err)
+	}
+	select {
+	case <-second.Elected():
+	case <-time.After(30 * time.Second):
+		t.Fatal("second manager never took over after the first released the lease")
+	}
+	if got := holder(); got == "" || got == firstHolder {
+		t.Fatalf("lease holder %q after handoff, first was %q", got, firstHolder)
 	}
 }

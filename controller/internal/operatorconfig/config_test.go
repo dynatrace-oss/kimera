@@ -1,6 +1,7 @@
 package operatorconfig
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +32,8 @@ func validConfig() Config {
 		BreakerCallTimeout:      10 * time.Second,
 		ApprovalNonceRetention:  168 * time.Hour,
 		TrustBundlePath:         "/etc/kimera/trust-bundle.json",
+		ClientQPS:               20,
+		ClientBurst:             30,
 		RunnerServiceAccounts: map[string]string{
 			"api-observer": "kimera-runner-api-observer",
 		},
@@ -175,6 +178,27 @@ func TestValidateRejectsIncompleteOrAmbiguousConfig(t *testing.T) {
 			},
 			want: "runner",
 		},
+		{
+			name: "client qps not finite",
+			mutate: func(c *Config) {
+				c.ClientQPS = float32(math.NaN())
+			},
+			want: "client qps",
+		},
+		{
+			name: "client qps above maximum",
+			mutate: func(c *Config) {
+				c.ClientQPS = maxClientQPS + 1
+			},
+			want: "client qps",
+		},
+		{
+			name: "client burst zero",
+			mutate: func(c *Config) {
+				c.ClientBurst = 0
+			},
+			want: "client burst",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -253,5 +277,44 @@ func TestLoadRejectsMalformedPairs(t *testing.T) {
 	_, err := Load(nil, func(key string) string { return env[key] })
 	if err == nil || !strings.Contains(err.Error(), "managed namespace") {
 		t.Fatalf("got %v, want managed namespace pair rejection", err)
+	}
+}
+
+func TestLoadClientRateDefaults(t *testing.T) {
+	env := map[string]string{
+		"KIMERA_OPERATOR_NAMESPACE":      "kimera-system",
+		"KIMERA_CLUSTER_UID":             "11111111-1111-4111-8111-111111111111",
+		"KIMERA_MANAGED_NAMESPACES":      "unguard=22222222-2222-4222-8222-222222222222",
+		"KIMERA_APPROVAL_AWAIT_TIMEOUT":  "10m",
+		"KIMERA_CLEANUP_RETRY_WINDOW":    "5m",
+		"KIMERA_OBSERVATION_WINDOW":      "2m",
+		"KIMERA_TRUST_BUNDLE_PATH":       "/bundle.json",
+		"KIMERA_MAX_OPERATIONS":          "4",
+		"KIMERA_MAX_MUTATIONS":           "2",
+		"KIMERA_MAX_WALL_CLOCK_SECONDS":  "900",
+		"KIMERA_MAX_CONCURRENCY":         "1",
+		"KIMERA_RUNNER_SERVICE_ACCOUNTS": "api-observer=kimera-runner-api-observer",
+	}
+	getenv := func(key string) string { return env[key] }
+
+	cfg, err := Load(nil, getenv)
+	if err != nil {
+		t.Fatalf("load defaults: %v", err)
+	}
+	if cfg.ClientQPS != 5 || cfg.ClientBurst != 10 {
+		t.Fatalf("client defaults = %v/%d", cfg.ClientQPS, cfg.ClientBurst)
+	}
+
+	env["KIMERA_CLIENT_QPS"] = "50"
+	env["KIMERA_CLIENT_BURST"] = "75"
+	cfg, err = Load([]string{"--client-burst", "80"}, getenv)
+	if err != nil {
+		t.Fatalf("load overrides: %v", err)
+	}
+	if cfg.ClientQPS != 50 || cfg.ClientBurst != 80 {
+		t.Fatalf("client overrides = %v/%d", cfg.ClientQPS, cfg.ClientBurst)
+	}
+	if _, err := Load([]string{"--client-qps", "fast"}, getenv); err == nil {
+		t.Fatal("non-numeric client qps accepted")
 	}
 }

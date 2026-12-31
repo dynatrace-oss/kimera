@@ -1,6 +1,6 @@
 // Package approvaltest is the test-only signer and trust-bundle factory for
 // the approval receipt family. It exists for tests of the verifier and for
-// future receipt-issuing consumers (TICKET). Key material is generated at
+// future receipt-issuing consumers. Key material is generated at
 // test runtime: no private keys exist in tracked fixtures, and this package
 // must never be imported outside test code.
 package approvaltest

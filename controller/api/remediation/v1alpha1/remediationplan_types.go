@@ -26,7 +26,7 @@ type PlanTargetRef struct {
 }
 
 // ChangeKind is the closed change-set vocabulary of v1alpha1, mirroring the toolkit's proven
-// write primitives. TICKET/H own its revision.
+// write primitives.
 type ChangeKind string
 
 // Change-set kinds.
@@ -37,9 +37,8 @@ const (
 	ChangePatchNamespaceLabels ChangeKind = "PatchNamespaceLabels"
 )
 
-// ChangeSetEntry is one typed change. parameters is the flat bounded name/value list of
-// amendment A2.4, present but possibly empty; the TICKET registry owns typed decoding
-// fail-closed.
+// ChangeSetEntry is one typed change. parameters is the flat bounded name/value list,
+// present but possibly empty; the operation registry owns typed decoding fail-closed.
 type ChangeSetEntry struct {
 	// +kubebuilder:validation:Enum=PatchDeployment;CreateOwnedObject;DeleteOwnedObject;PatchNamespaceLabels
 	Kind ChangeKind `json:"kind"`
@@ -86,7 +85,7 @@ type OwnershipEntry struct {
 	Resolution string `json:"resolution"`
 }
 
-// BaselineName is the closed health-baseline vocabulary, mirroring the TICKET capture list.
+// BaselineName is the closed health-baseline vocabulary, mirroring the capture list.
 type BaselineName string
 
 // Health baselines.
@@ -131,8 +130,8 @@ type VerificationCriteria struct {
 	Window VerificationWindow `json:"window"`
 }
 
-// RemediationPlanSpec carries every mandatory task list surface as bounded inline structure
-// (amendment A2.3). Exactly one of changeSet or gitopsRef is the change material; change
+// RemediationPlanSpec carries every mandatory plan surface as bounded inline structure.
+// Exactly one of changeSet or gitopsRef is the change material; change
 // material is immutable and can neither be added nor removed after creation.
 //
 // +kubebuilder:validation:XValidation:rule="has(self.changeSet) != has(self.gitopsRef)",message="exactly one of changeSet or gitopsRef is required"
@@ -233,7 +232,7 @@ const (
 	PlanOutcomeCleanupFailed PlanOutcome = "CleanupFailed"
 )
 
-// RemediationResult is the verification verdict vocabulary of task list line 276, separate
+// RemediationResult is the verification verdict vocabulary, separate
 // from the lifecycle outcome enum. Absent-or-NEEDS_REVIEW until verification.
 type RemediationResult string
 

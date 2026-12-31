@@ -42,7 +42,7 @@ func treePlan(t *testing.T) Plan {
 
 func TestPlanFromCheckedInInventory(t *testing.T) {
 	plan := treePlan(t)
-	if len(plan.Shapes) != 17 {
+	if len(plan.Shapes) != 18 {
 		t.Fatalf("shapes %v", plan.Shapes)
 	}
 	slots, err := Schedule(plan.Shapes)

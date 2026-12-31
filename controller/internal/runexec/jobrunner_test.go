@@ -3,6 +3,7 @@ package runexec
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,6 +18,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+
+	"github.com/dynatrace-oss/kimera/controller/internal/sandbox"
 )
 
 const (
@@ -52,8 +55,7 @@ func validJobSpec() JobSpec {
 		OperationID:             jobTestOpUID,
 		ServiceAccountClass:     "measurement",
 		Image:                   "example.com/probe@sha256:" + strings.Repeat("a", 64),
-		Command:                 []string{"/probe"},
-		Args:                    []string{"--mode", "observe"},
+		Profile:                 sandbox.Profile{Class: sandbox.ExecutorFixedProbe, Entrypoint: "probe", TimeoutSeconds: 300},
 		ActiveDeadlineSeconds:   300,
 		TTLSecondsAfterFinished: 60,
 		BackoffLimit:            0,
@@ -74,6 +76,41 @@ func buildValidJob(t *testing.T) *batchv1.Job {
 		t.Fatalf("build job: %v", err)
 	}
 	return job
+}
+
+func TestJobBuilderUsesProfileEntrypointOnly(t *testing.T) {
+	container := buildValidJob(t).Spec.Template.Spec.Containers[0]
+	if !slices.Equal(container.Command, []string{"/probe"}) || len(container.Args) != 0 {
+		t.Fatalf("command = %v args = %v, want [/probe] and no args", container.Command, container.Args)
+	}
+}
+
+func TestJobBuilderDeniesPrivilegeEscalation(t *testing.T) {
+	security := buildValidJob(t).Spec.Template.Spec.Containers[0].SecurityContext
+	if security == nil || security.AllowPrivilegeEscalation == nil || *security.AllowPrivilegeEscalation {
+		t.Fatalf("security context = %+v, want allowPrivilegeEscalation false", security)
+	}
+}
+
+func TestJobBuilderTokenOnlyWhenProfileRequires(t *testing.T) {
+	machine := NewJobMachine(nil, nil, runnerAccounts())
+	spec := validJobSpec()
+	spec.ServiceAccountClass = "api-observer"
+	job, err := machine.BuildJob(spec)
+	if err != nil {
+		t.Fatalf("build job without token: %v", err)
+	}
+	if job.Spec.Template.Spec.AutomountServiceAccountToken == nil || *job.Spec.Template.Spec.AutomountServiceAccountToken {
+		t.Fatal("automount set without profile NeedsToken")
+	}
+	spec.Profile.NeedsToken = true
+	job, err = machine.BuildJob(spec)
+	if err != nil {
+		t.Fatalf("build job with token: %v", err)
+	}
+	if job.Spec.Template.Spec.AutomountServiceAccountToken == nil || !*job.Spec.Template.Spec.AutomountServiceAccountToken {
+		t.Fatal("automount not set with profile NeedsToken")
+	}
 }
 
 func TestPrepareJobAbsentNamespaceIsDefiniteNamespaceAbsent(t *testing.T) {

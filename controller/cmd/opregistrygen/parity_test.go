@@ -9,16 +9,16 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/operations"
 )
 
-func laneEndMatrix(t *testing.T) *rbacgen.Matrix {
+func closedMatrix(t *testing.T) *rbacgen.Matrix {
 	t.Helper()
 	m, err := rbacgen.ParseMatrix("../../config/rbac/permission-matrix.yaml")
 	if err != nil {
-		t.Fatalf("parse track-end matrix: %v", err)
+		t.Fatalf("parse closed matrix: %v", err)
 	}
 	return m
 }
 
-func laneEndRegistry(t *testing.T) *operations.Document {
+func closedRegistry(t *testing.T) *operations.Document {
 	t.Helper()
 	doc, err := operations.LoadEmbedded()
 	if err != nil {
@@ -157,9 +157,9 @@ func managedRole(t *testing.T, m *rbacgen.Matrix) *rbacgen.Role {
 	return nil
 }
 
-func TestParityLaneEndRegistryPasses(t *testing.T) {
-	for _, err := range checkParity(laneEndRegistry(t), laneEndMatrix(t)) {
-		t.Errorf("track-end parity: %v", err)
+func TestParityClosedRegistryPasses(t *testing.T) {
+	for _, err := range checkParity(closedRegistry(t), closedMatrix(t)) {
+		t.Errorf("closed parity: %v", err)
 	}
 }
 
@@ -313,17 +313,17 @@ func mutateFixtureRegistryClusterScope(t *testing.T) *operations.Document {
 	return doc
 }
 
-func TestParityDormantJobsRowRejectedAtLaneEnd(t *testing.T) {
-	// The track-end registry has no runner entry, so any controller batch/jobs row is
+func TestParityDormantJobsRowRejectedWhenClosed(t *testing.T) {
+	// The closed registry has no runner entry, so any controller batch/jobs row is
 	// undeclared operation surface.
 	m := fixtureMatrix()
-	errs := checkParity(laneEndRegistry(t), m)
+	errs := checkParity(closedRegistry(t), m)
 	joined := ""
 	for _, err := range errs {
 		joined += err.Error() + "\n"
 	}
 	if !strings.Contains(joined, "jobs") {
-		t.Errorf("track-end registry against fixture matrix with jobs row:\n%s\nwant a jobs failure", joined)
+		t.Errorf("closed registry against fixture matrix with jobs row:\n%s\nwant a jobs failure", joined)
 	}
 }
 
@@ -381,13 +381,13 @@ func TestOperationIDListSortedExcludesNonRecipeVisible(t *testing.T) {
 			t.Fatalf("ids %v, want %v", ids, want)
 		}
 	}
-	track := recipeVisibleOperationIDs(laneEndRegistry(t))
-	if len(track) != 3 {
-		t.Fatalf("track-end ids %v, want exactly the three executable v1 entries", track)
+	closedIDs := recipeVisibleOperationIDs(closedRegistry(t))
+	if len(closedIDs) != 5 {
+		t.Fatalf("closed ids %v, want exactly the five executable v1 entries", closedIDs)
 	}
-	for i := 1; i < len(track); i++ {
-		if track[i-1] >= track[i] {
-			t.Errorf("ids not strictly ascending: %v", track)
+	for i := 1; i < len(closedIDs); i++ {
+		if closedIDs[i-1] >= closedIDs[i] {
+			t.Errorf("ids not strictly ascending: %v", closedIDs)
 		}
 	}
 }

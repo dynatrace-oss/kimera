@@ -20,6 +20,11 @@ const (
 	maxManagedNamespaces = 64
 	maxUIDLength         = 64
 	maxTimeout           = 24 * time.Hour
+
+	defaultClientQPS   = "5"
+	defaultClientBurst = "10"
+	maxClientQPS       = 1000
+	maxClientBurst     = 2000
 )
 
 // NamespaceIdentity binds one managed namespace name to its expected API UID.
@@ -49,6 +54,8 @@ type Config struct {
 	BreakerCallTimeout      time.Duration
 	ApprovalNonceRetention  time.Duration
 	TrustBundlePath         string
+	ClientQPS               float32
+	ClientBurst             int
 	RunnerServiceAccounts   map[string]string
 }
 
@@ -113,6 +120,12 @@ func (c Config) Validate() error {
 		if value <= 0 || value > maxTimeout {
 			return fmt.Errorf("validate config: %s must be positive and at most %s", name, maxTimeout)
 		}
+	}
+	if !(c.ClientQPS > 0 && c.ClientQPS <= maxClientQPS) {
+		return fmt.Errorf("validate config: client qps must be above 0 and at most %d", maxClientQPS)
+	}
+	if c.ClientBurst <= 0 || c.ClientBurst > maxClientBurst {
+		return fmt.Errorf("validate config: client burst must be 1..%d", maxClientBurst)
 	}
 	if strings.TrimSpace(c.TrustBundlePath) == "" {
 		return fmt.Errorf("validate config: trust bundle path is required")
@@ -207,6 +220,8 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	maxWallClock := fs.String("max-wall-clock-seconds", getenv("KIMERA_MAX_WALL_CLOCK_SECONDS"), "wall clock ceiling")
 	maxConcurrency := fs.String("max-concurrency", getenv("KIMERA_MAX_CONCURRENCY"), "concurrency ceiling")
 	mutationSlots := fs.String("mutation-slots", valueOr(getenv("KIMERA_MUTATION_SLOTS"), "1"), "cluster-wide mutation slots")
+	clientQPS := fs.String("client-qps", valueOr(getenv("KIMERA_CLIENT_QPS"), defaultClientQPS), "Kubernetes client queries per second")
+	clientBurst := fs.String("client-burst", valueOr(getenv("KIMERA_CLIENT_BURST"), defaultClientBurst), "Kubernetes client burst")
 	fs.Var(&namespacePairs, "managed-namespace", "managed namespace as name=uid; repeatable")
 	fs.Var(&runnerPairs, "runner-service-account", "runner service account as class=name; repeatable")
 	if err := fs.Parse(args); err != nil {
@@ -280,6 +295,14 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	qps, err := strconv.ParseFloat(*clientQPS, 32)
+	if err != nil {
+		return Config{}, fmt.Errorf("parse operator config: client qps: %w", err)
+	}
+	burst, err := strconv.Atoi(*clientBurst)
+	if err != nil {
+		return Config{}, fmt.Errorf("parse operator config: client burst: %w", err)
+	}
 
 	cfg := Config{
 		OperatorNamespace:       *operatorNamespace,
@@ -303,6 +326,8 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 			Concurrency:      concurrency,
 		},
 		MutationSlots:         slots,
+		ClientQPS:             float32(qps),
+		ClientBurst:           burst,
 		RunnerServiceAccounts: runners,
 	}
 	if err := cfg.Validate(); err != nil {

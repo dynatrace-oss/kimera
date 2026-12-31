@@ -372,7 +372,8 @@ type Query struct {
 	Canonical map[string][]string `json:"query"`
 }
 
-// CheckQueries requires a keyed query record for every watch attempt and list operation.
+// CheckQueries requires a keyed query record for every watch attempt and every resolved list operation.
+// An operation without a result was cut off by the probe kill and may not have reached the query writer.
 func (j Journal) CheckQueries(queries map[string]Query, declared Declarations) error {
 	for _, watch := range j.Watches {
 		if _, ok := queries[watch.Start.WatchAttemptID]; !ok {
@@ -380,6 +381,9 @@ func (j Journal) CheckQueries(queries map[string]Query, declared Declarations) e
 		}
 	}
 	for _, op := range j.Ops {
+		if op.Result == nil {
+			continue
+		}
 		if _, ok := queries[op.Start.OperationID]; !ok && declared[op.Start.WorkerID].Verb == "list" {
 			return fmt.Errorf("list operation %s has no query record", op.Start.OperationID)
 		}

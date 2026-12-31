@@ -7,7 +7,7 @@ import (
 )
 
 // Shared object shapes for the enforcement and admission suites. The compliant probe
-// workload shapes implement every probe security default of task list line 321 so the
+// workload shapes implement every probe security default so the
 // positive admission cases exercise the whole contract.
 
 const (

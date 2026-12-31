@@ -409,6 +409,215 @@
           }
         ]
       }
+    },
+    {
+      "operation_type": "host_namespace_assessment",
+      "operation_class": "experiment",
+      "recipe_visible": true,
+      "description": "Counts workloads in one target namespace whose pod template shares the host PID, network or IPC namespace.",
+      "target": {
+        "kind": "namespace",
+        "workload_kinds": []
+      },
+      "execution": {
+        "mode": "controller_direct",
+        "runner_class": "none",
+        "kubernetes_api": false
+      },
+      "input": {
+        "parameters": []
+      },
+      "verbs": [
+        {
+          "api_group": "apps",
+          "resource": "daemonsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "deployments",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "statefulsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        }
+      ],
+      "risk": "read_only",
+      "side_effects": [],
+      "idempotency": {
+        "key_format": "operation-invocation/v1",
+        "ambiguous_attempt": "no_effect"
+      },
+      "observation": {
+        "object_adoption": "none",
+        "owned_object_kinds": []
+      },
+      "timeout_seconds": 30,
+      "output_limit": {
+        "max_bytes": 8192,
+        "max_assertions": 8,
+        "max_evidence_refs": 32
+      },
+      "cleanup": {
+        "strategy": "none",
+        "implementation": "none",
+        "verifier": "not_required"
+      },
+      "mutation_cost": 0,
+      "cleanup_cost": 0,
+      "mutation_mapping": {
+        "families": [],
+        "effect_actions": []
+      },
+      "network": {
+        "egress": "none"
+      },
+      "output": {
+        "facts": [
+          {
+            "key": "host_ipc_pod_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          },
+          {
+            "key": "host_network_pod_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          },
+          {
+            "key": "host_pid_pod_count",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "no_host_ipc_pods",
+            "fact_key": "host_ipc_pod_count",
+            "comparator": "equals",
+            "want": 0
+          },
+          {
+            "id": "no_host_network_pods",
+            "fact_key": "host_network_pod_count",
+            "comparator": "equals",
+            "want": 0
+          },
+          {
+            "id": "no_host_pid_pods",
+            "fact_key": "host_pid_pod_count",
+            "comparator": "equals",
+            "want": 0
+          }
+        ]
+      }
+    },
+    {
+      "operation_type": "limits_assessment",
+      "operation_class": "experiment",
+      "recipe_visible": true,
+      "description": "Counts workload template containers in one target namespace that lack a CPU or memory limit.",
+      "target": {
+        "kind": "namespace",
+        "workload_kinds": []
+      },
+      "execution": {
+        "mode": "controller_direct",
+        "runner_class": "none",
+        "kubernetes_api": false
+      },
+      "input": {
+        "parameters": []
+      },
+      "verbs": [
+        {
+          "api_group": "apps",
+          "resource": "daemonsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "deployments",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        },
+        {
+          "api_group": "apps",
+          "resource": "statefulsets",
+          "scope": "namespace",
+          "verbs": [
+            "list"
+          ]
+        }
+      ],
+      "risk": "read_only",
+      "side_effects": [],
+      "idempotency": {
+        "key_format": "operation-invocation/v1",
+        "ambiguous_attempt": "no_effect"
+      },
+      "observation": {
+        "object_adoption": "none",
+        "owned_object_kinds": []
+      },
+      "timeout_seconds": 30,
+      "output_limit": {
+        "max_bytes": 8192,
+        "max_assertions": 8,
+        "max_evidence_refs": 32
+      },
+      "cleanup": {
+        "strategy": "none",
+        "implementation": "none",
+        "verifier": "not_required"
+      },
+      "mutation_cost": 0,
+      "cleanup_cost": 0,
+      "mutation_mapping": {
+        "families": [],
+        "effect_actions": []
+      },
+      "network": {
+        "egress": "none"
+      },
+      "output": {
+        "facts": [
+          {
+            "key": "containers_total",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          },
+          {
+            "key": "containers_without_limits",
+            "type": "integer",
+            "provenance": "kubernetes_api"
+          }
+        ],
+        "assertions": [
+          {
+            "id": "all_containers_limited",
+            "fact_key": "containers_without_limits",
+            "comparator": "equals",
+            "want": 0
+          }
+        ]
+      }
     }
   ]
 }

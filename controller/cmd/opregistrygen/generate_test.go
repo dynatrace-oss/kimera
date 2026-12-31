@@ -37,7 +37,7 @@ func TestCheckedInRegistryArtifactsCurrent(t *testing.T) {
 }
 
 // TestGenerateWritesBothArtifacts exercises the full generation path into a temporary
-// controller tree: parity passes for the track-end matrix and both artifacts appear.
+// controller tree: parity passes for the closed matrix and both artifacts appear.
 func TestGenerateWritesBothArtifacts(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "config", "admission"), 0o755); err != nil {

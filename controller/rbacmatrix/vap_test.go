@@ -18,10 +18,10 @@ import (
 	"github.com/dynatrace-oss/kimera/controller/internal/testenv"
 )
 
-// TestRunnerAdmissionPolicy is the ValidatingAdmissionPolicy evidence of acceptance line
-// 4 and task list line 315/321: a Job or Pod carrying Kimera run labels is admitted only
+// TestRunnerAdmissionPolicy is the ValidatingAdmissionPolicy evidence for the runner
+// admission contract: a Job or Pod carrying Kimera run labels is admitted only
 // when it names an approved runner ServiceAccount, pins images by digest and carries the
-// probe security defaults. The corrected contract of B10 additionally proves the
+// probe security defaults. The test also proves the
 // controller-identity boundary, label-removal denial, the token and secret-consumption
 // boundaries and the deletion control. Measured at both pinned minors — stability at the
 // v1.30.3 floor is load-bearing evidence.

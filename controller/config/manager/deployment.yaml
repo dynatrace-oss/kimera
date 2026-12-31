@@ -4,8 +4,8 @@ metadata:
   name: kimera-operator
   namespace: kimera-system
 spec:
-  # Leader election is off (main.go:104), so exactly one replica may run.
-  replicas: 1
+  # Two replicas run. Leader election keeps one active and one on standby.
+  replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: kimera-operator

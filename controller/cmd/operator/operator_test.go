@@ -64,6 +64,28 @@ func TestManagerOptionsRestrictCacheToOperatorNamespace(t *testing.T) {
 	}
 }
 
+func TestManagerOptionsEnableLeaderElection(t *testing.T) {
+	scheme, err := buildScheme()
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := managerOptions(scheme, "kimera-system")
+	if !options.LeaderElection || !options.LeaderElectionReleaseOnCancel {
+		t.Fatal("leader election and release-on-cancel must both be on")
+	}
+	if options.LeaderElectionID != "kimera-controller-leader" || options.LeaderElectionNamespace != "kimera-system" {
+		t.Fatalf("lease identity %q/%q", options.LeaderElectionNamespace, options.LeaderElectionID)
+	}
+}
+
+func TestInstrumentRESTConfigBoundsClientRate(t *testing.T) {
+	restConfig := &rest.Config{}
+	instrumentRESTConfig(restConfig, operatorconfig.Config{ClientQPS: 20, ClientBurst: 30}, apibreaker.NewRegistry(apibreaker.Settings{FailureThreshold: 1, OpenDuration: time.Second, HalfOpenProbes: 1}, time.Now))
+	if restConfig.QPS != 20 || restConfig.Burst != 30 {
+		t.Fatalf("rest config QPS/Burst = %v/%d, want 20/30", restConfig.QPS, restConfig.Burst)
+	}
+}
+
 func TestInvalidTrustBundleFailsStartupClosed(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "bundle.json")
@@ -134,5 +156,11 @@ func TestRESTConfigWiresKubernetesAPIBreaker(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("open breaker admitted %d dependency calls", calls)
+	}
+}
+
+func TestNewManagerRejectsNamespaceWithoutLeaseGrant(t *testing.T) {
+	if _, err := newManager(&rest.Config{}, "elsewhere"); err == nil {
+		t.Fatal("newManager accepted a namespace that holds no lease grant")
 	}
 }

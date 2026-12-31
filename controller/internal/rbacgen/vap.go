@@ -405,8 +405,8 @@ func recoveryValidation(m *Matrix) obj {
 // and cannot express the actor dimension, so the scope decision lives inside the validations
 // (scopeEscape). The deletion policy matches DELETE only: RBAC cannot label-scope delete,
 // so the exact controller identity may delete solely objects whose old object carries the
-// run label; every other actor passes untouched. The remaining policies carry the TICKET
-// finalizer, lock-object and recovery-attestation boundaries.
+// run label; every other actor passes untouched. The remaining policies carry the finalizer,
+// lock-object and recovery-attestation boundaries.
 func renderAdmissionArtifacts(m *Matrix) []Artifact {
 	validationsYAML := []obj{}
 	for _, v := range validations(m) {

@@ -116,7 +116,10 @@ func isConfig(t types.Type) bool {
 	return false
 }
 
-// checkConfigFlow allows a rest.Config only along the reviewed seam and its one WrapTransport mutation.
+// allowedConfigFields are the rest.Config fields the operator may set: the transport wrapper and the client rate limits.
+var allowedConfigFields = []string{"WrapTransport", "QPS", "Burst"}
+
+// checkConfigFlow allows a rest.Config only along the reviewed seam and its reviewed field mutations.
 func checkConfigFlow(packages []*checked) error {
 	loads := 0
 	for _, c := range packages {
@@ -151,7 +154,7 @@ func checkConfigFlow(packages []*checked) error {
 						return nil
 					}
 				case *ast.SelectorExpr:
-					if c.path == operatorPath && function == "instrumentRESTConfig" && parent.Sel.Name == "WrapTransport" {
+					if c.path == operatorPath && function == "instrumentRESTConfig" && slices.Contains(allowedConfigFields, parent.Sel.Name) {
 						return nil
 					}
 				}

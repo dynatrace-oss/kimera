@@ -19,8 +19,8 @@ censusFileSet:
     sha256: 5f299064cc8bfa232f6c3ec386db67b9e02fe60c851b586784e025134ff3c348
     size: 424
   - path: api/apicommon/types.go
-    sha256: 4e7af2823a37e5105ad9df313b9d487cdced2f2fcaf165eb0a1ba88cb6a9ea4e
-    size: 2989
+    sha256: 8628ff4e403a8760ab7830eee7137faf07a45e8906f90f2564b80e3e2f421d75
+    size: 2948
   - path: api/apicommon/zz_generated.deepcopy.go
     sha256: 33765bb28700fbd5c8069810f58d10032ce9fa5a3f416a6a8172a6c3db53bd58
     size: 939
@@ -43,8 +43,8 @@ censusFileSet:
     sha256: 00920d083abc5dd3c11069ede91c182939f30eba6b8d6db5ffc71b2ea1c849af
     size: 945
   - path: api/remediation/v1alpha1/remediationplan_types.go
-    sha256: 9c91347cc25c90b9849a05620c1bcc05abdb09b364f6186ae6b0f5d057e4b9a4
-    size: 12859
+    sha256: 1cb529020bab7dbbd3d66e5c3c22d18eadd908b8981bf42aa3f947e648a15416
+    size: 12759
   - path: api/remediation/v1alpha1/zz_generated.deepcopy.go
     sha256: 341db9acf6f7d1273181095147bb0b8f1c412fe967c772568e0fdf83f75e94d2
     size: 8345
@@ -61,8 +61,8 @@ censusFileSet:
     sha256: 7019cbb6e8b15d371945a1f901dda8c6a94b23883998229a8ef01f8a94f16b14
     size: 1279
   - path: api/validation/v1alpha1/operationoutput_types.go
-    sha256: 0267920a032b07dcca22c656eee053c4bd674770bf522ee6cf91ecd9162e6086
-    size: 2717
+    sha256: d0fc555bd73a46a9fc54fdf95ba8030ca2ab790bc9cc5d834851b17942e510c5
+    size: 2708
   - path: api/validation/v1alpha1/runrecoveryrecord_types.go
     sha256: f0f02e18be76423e645c688a0db3d2a79fc2a8eb28750c39edcddb6039429997
     size: 10982
@@ -73,8 +73,8 @@ censusFileSet:
     sha256: ad8f46c9c82ee70edc6454551a84b9ac420fa6fb6adb27e122c26196bdfa1cff
     size: 3891
   - path: api/validation/v1alpha1/validationrecipe_types.go
-    sha256: 9c6fadbcfeb254ef93a5fdef3d3c0cd5d8e14ac0b78ab8988d3610c1f3e21adb
-    size: 8753
+    sha256: 569acc95d12739ae18af3d5deba784b147f24179c24ae87df5e3135ac975b26c
+    size: 8736
   - path: api/validation/v1alpha1/validationrun_types.go
     sha256: 9024bf1748c345a8405c17b0bb4ff50f86884477776c1fd348999674c6006a1c
     size: 19808
@@ -82,8 +82,8 @@ censusFileSet:
     sha256: 7157fd8fec9fb21f98d01f6f5f640eec2e7a832529544146c31e8052b90ae4bd
     size: 34444
   - path: approval/approval.go
-    sha256: a474cdec1ee625e731293fa3a4671540a35993c027442921a26a1d1488c0c15e
-    size: 15258
+    sha256: 12c470b5721b4fb3cc109f2b9edfa1e6f2a2e4ae0f8f880f99279d0931e9942c
+    size: 15269
   - path: approval/bundle.go
     sha256: 83735cc58ae722d4152e950187ac63f06503c5755d283d3a4f691e27592f8ff7
     size: 4428
@@ -94,8 +94,8 @@ censusFileSet:
     sha256: 6a3b1395ed9d394b9c785687daf64f8f603f3b081806b0809c864d2662600538
     size: 1176
   - path: cmd/operator/main.go
-    sha256: 60e7d0e4333499b3a13345c0cdc92fe8cce83e57cd70d40553877e511296477c
-    size: 9564
+    sha256: 9d33d90dde4f297a50f18353cfe9bedd07a53ec81f10bd4da40ed74f3bb3d1e7
+    size: 10284
   - path: cmd/operator/scheme.go
     sha256: e31b04b27564c769bbd3cbe2ada6f219ed7851c08ecd8c48a136303e2f742744
     size: 859
@@ -121,8 +121,8 @@ censusFileSet:
     sha256: e31583b29f22a1cf2be000cc1c039e78d68b2d0eabfe2e32b4c3c07fa93637c2
     size: 2334
   - path: internal/operatorconfig/config.go
-    sha256: 585b60e6bdac423028b6d135d787525349d4927583fc84889eb2cceb56ca968f
-    size: 13922
+    sha256: 2e88c9d4d3cd381985fcc54cdce12885b8e6b498d408a48e4dde877e5277b892
+    size: 15010
   - path: internal/recoveryreconcile/controller.go
     sha256: b898de1261fe2b4caa0d9cc4b521b7dba812f1252d26c2e8373a7f00d0d374a1
     size: 978
@@ -136,7 +136,7 @@ censusFileSet:
     sha256: 8f610ca539b86f3c4c667f3384f058e4ef86eddb8e8c8ca77f4e84e5833a5960
     size: 6448
   - path: internal/recoveryreconcile/reconciler.go
-    sha256: 898ec5fb5cae0c4932875995a46566ccd31a85f069bd7829762ff9ecd2097571
+    sha256: 80eaf06539c1fd075f64906bccafc982c671f03969a33856b1a7d2ce22af2f4c
     size: 19551
   - path: internal/runcontrol/controlreconcile/controller.go
     sha256: 3dd278ed1eaab0977da7a20c651bef34172aa13dabbb4bd73f520b91c96c4b35
@@ -157,11 +157,14 @@ censusFileSet:
     sha256: 94dcf2533ecb033a125611cefc6b4f9a920a2ad47937f3905067f216a6d0ea96
     size: 7746
   - path: internal/runexec/jobrunner.go
-    sha256: bcac68d0081a535dd14a143f7b3e9b2942e9e00ec9fdd035c042722ce7739fdd
-    size: 13007
+    sha256: a44005e59414113adf73488eb0382668d8039ffa1631a0cf97cce867ef51a60e
+    size: 13198
   - path: internal/runexec/operation_adapter.go
     sha256: 9fcc6d1b3ef6b59652bca17c7942f6fb6564abdfd27ce7b3bfd6f6ce7ee35c8d
     size: 14739
+  - path: internal/runexec/proberunner.go
+    sha256: 9a6f4c5c044a9f8c75afa9859cafc9010568cc295a07c144f9927407b5f7c4ae
+    size: 3896
   - path: internal/runexec/registry.go
     sha256: deac56c90a99863931939f30926147089377704301386c0df22040daee0c6f5d
     size: 892
@@ -177,6 +180,9 @@ censusFileSet:
   - path: internal/runplan/binding.go
     sha256: afb61f8b60ca86fc25e40f1b773751a37e0e3c1a9154aad33c2435e48d601cff
     size: 7690
+  - path: internal/runplan/plandigest.go
+    sha256: 1ae4520a5841f1292909b6b189c426e183a90ebc65c1a5ea85655e46f4de4da2
+    size: 1000
   - path: internal/runplan/recipehash.go
     sha256: e4ae5386f6cd5263cdd06fbffc882946c879ada17e01eaabd0a0bf74aa438a54
     size: 3574
@@ -187,11 +193,11 @@ censusFileSet:
     sha256: 638a44667f83153eeb632b4a297d3507af124ce7ab13dcea262d872eba0c8b62
     size: 16496
   - path: internal/runreconcile/cleanup.go
-    sha256: 8bd0a325651d6c55faea78a9a9cdf0eefb847fbc020ecc43e01379b47c40d8ce
-    size: 34396
+    sha256: d8bf7a22626c96028c194c0b2d746067e7804cb197756900114b4bbc6165ec54
+    size: 34778
   - path: internal/runreconcile/conditions.go
-    sha256: 82dfb3251d2c93c0ba738bba7219dbe24e99392e7348d6da0ba5a2329176cca1
-    size: 3102
+    sha256: a5731655fca0c22f44449f5ebd8de43b014dee31f8c4920bc70c2f3f22696426
+    size: 3063
   - path: internal/runreconcile/controller.go
     sha256: bd34cb67a4ae1960c04d080f2708118c7e1d4e442f2316cc1dc57941e742f295
     size: 2006
@@ -199,8 +205,8 @@ censusFileSet:
     sha256: 17a4c36fd9275764dd59ddb1d851ea46ebf2b930bb4d24c4e252de6a65681ff6
     size: 3134
   - path: internal/runreconcile/evidence.go
-    sha256: fc99d60846139db6a96b32e707c52cf73fe1a9781e2b255586e7be55f76454c3
-    size: 2977
+    sha256: 90d9011d8b48ee3458169e413908ae6141143a3cd08f55075fe81b46e1153438
+    size: 2985
   - path: internal/runreconcile/execution.go
     sha256: 396b78876215509e86e6612d6f011ca23af3c417ee2ac2e98f832b0a72bd3061
     size: 20679
@@ -255,6 +261,9 @@ censusFileSet:
   - path: internal/runreconcile/validationfailure.go
     sha256: 6da8a96ab4124589c8b0a6ca007765c7af0f883989fd8dc8d9f689cb9fe91466
     size: 337
+  - path: internal/sandbox/profile.go
+    sha256: ef7661c79c35f2762e6d9e1437115210da2ab68afebdc5a4dee71fe98c61d1aa
+    size: 2045
   - path: operations/admission.go
     sha256: 71cea856b103f14914b61a67b2663dc0f1dea94cf3ab000609b3827e1355dc0f
     size: 10964
@@ -280,8 +289,8 @@ censusFileSet:
     sha256: ada7485bc60422466008b86bbad0b18554fdbd57828d4e9e6e460132c337ec0c
     size: 2642
   - path: operations/handler.go
-    sha256: 2519577e7ac5bf54a2e3d455fd13addfd0f57663e0ae1a1ef1099820ab884904
-    size: 3337
+    sha256: ec73a0f3419271bf025f786a565c83fe90d7004b016ff8a1bd91746998e7edde
+    size: 3323
   - path: operations/handlers/admission_cases.go
     sha256: dcac683c886570b3873cb3b35a3e32d0cf2b3d97dae5337c9ab6957b46b79e47
     size: 4244
@@ -291,12 +300,21 @@ censusFileSet:
   - path: operations/handlers/assess_namespace.go
     sha256: b848d2d906116a3a4229884acf39a06c0c2dc38d980e5cc640799ecacdcb3172
     size: 6545
+  - path: operations/handlers/host_namespace_assessment.go
+    sha256: 9c8c0a009e5463bfa430d79f29fafaa693684a1dcb88f5fd1babb06588ba6703
+    size: 1947
+  - path: operations/handlers/limits_assessment.go
+    sha256: fe30443e47a6f8fdac0ccc80e09c69e8487f7899c110c529dc0208b228f49b4f
+    size: 3990
   - path: operations/handlers/permission_probe.go
     sha256: c3d166c10217ef1f2db0861be3a7ab8dc566d2e38eeaa0aaf7d4f4df5ac25d93
     size: 7078
+  - path: operations/handlers/probe_pod.go
+    sha256: ef5e61c07c186b483de3e6134e36a927ce261f049adc9e2898fe03a09057b421
+    size: 4286
   - path: operations/handlers/register.go
-    sha256: 672f59ae985adbd4f141ff363eaf0bb818b2af1332e58431bf5c5dd7ce524f0c
-    size: 1106
+    sha256: c894398bb8a9ed0f47af43fc537e8839af0af7a0feaf6ada4ca91bd41dae0a81
+    size: 1447
   - path: operations/handlers/shared.go
     sha256: cef57ea46711d6f14bfbff9b3c360eff23d20ea4b32ffd732960a3b2cce227cf
     size: 1413
@@ -315,6 +333,21 @@ censusFileSet:
   - path: operations/parameters.go
     sha256: d43903b1f322be5b9b7c024f397e1bdcc5ddc4bd6d2d8f1c70a7be684f4b7c33
     size: 16303
+  - path: operations/probeexec/allowlist.go
+    sha256: 6e9ea4e594f70ac1cb572664cadf42a7ff40f6b5a7f014b530dfa5bd23338ccf
+    size: 1357
+  - path: operations/probeexec/runner.go
+    sha256: 608339d7c2f9b86773f566392638e8c73a9501e03e1e6d08474ed50a981e3250
+    size: 960
+  - path: operations/probeexec/verifier.go
+    sha256: 9984468986349efebe7d1f4f891dc3b2f5ac1062aa73b3ffaa4112357ef5a94b
+    size: 598
+  - path: operations/probeproto/codec.go
+    sha256: 333772a968ea8bcaa42caf3085d8c9a79ea430f8cf3123ff2da49af10a9338c1
+    size: 13351
+  - path: operations/probeproto/protocol.go
+    sha256: 5750fa52a5142fe1df782fb2549566f6004db677fe0539a2a709860d92c0d749
+    size: 4226
   - path: operations/projection.go
     sha256: e6b3efaf9b25c95def4d477f71349c89fa91c61cc9ba796ff5df3f37824fc3d2
     size: 5627
@@ -328,11 +361,11 @@ censusFileSet:
     sha256: 3e3317d98cff0bcc00d629bca355e42c6423af517e6cbf149c51979b64f18be3
     size: 2609
   - path: permdeny/classify.go
-    sha256: 832f40f4ec6d55a088cbf923fb2617d041a4947734dc4abce6a7ebc5d8c72373
-    size: 3720
-  pathCount: 105
+    sha256: 1272e56408beb2ed19d8b8edff5821ca1dddd224668f8f73cc3d380f60cd399f
+    size: 3715
+  pathCount: 116
   schemaVersion: kimera-kindharness/census-file-set/v1
-  sha256: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+  sha256: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
 clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
 clientGoModuleResolution:
   clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
@@ -386,8 +419,8 @@ entries:
   scope: namespaced
   shapeID: W01
   sources:
-  - cmd/operator/main.go:142:EventSinkImpl
-  - cmd/operator/main.go:142:StartRecordingToSink
+  - cmd/operator/main.go:157:EventSinkImpl
+  - cmd/operator/main.go:157:StartRecordingToSink
   subresource: ""
   verb: create
 - activation: active
@@ -626,8 +659,8 @@ entries:
   scope: namespaced
   shapeID: W11
   sources:
-  - cmd/operator/main.go:142:EventSinkImpl
-  - cmd/operator/main.go:142:StartRecordingToSink
+  - cmd/operator/main.go:157:EventSinkImpl
+  - cmd/operator/main.go:157:StartRecordingToSink
   subresource: ""
   verb: patch
 - activation: active
@@ -788,8 +821,8 @@ entries:
   resource: jobs
   scope: namespaced
   sources:
-  - internal/runexec/jobrunner.go:223:Create
-  - internal/runexec/jobrunner.go:231:Create
+  - internal/runexec/jobrunner.go:229:Create
+  - internal/runexec/jobrunner.go:237:Create
   subresource: ""
   verb: create
 - activation: inactive
@@ -810,7 +843,7 @@ entries:
   resource: jobs
   scope: namespaced
   sources:
-  - internal/runexec/jobrunner.go:250:Create
+  - internal/runexec/jobrunner.go:256:Create
   subresource: ""
   verb: create
 - activation: inactive
@@ -831,9 +864,106 @@ entries:
   resource: jobs
   scope: namespaced
   sources:
-  - internal/runexec/jobrunner.go:334:Delete
+  - internal/runexec/jobrunner.go:340:Delete
   subresource: ""
   verb: delete
+- activation: active
+  apiGroup: coordination.k8s.io
+  class: framework.controller-runtime
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - name: kimera-controller-leader
+    namespace: kimera-system
+  origin: framework-controller-runtime
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: leases
+  scope: namespaced
+  shapeID: W18
+  sources:
+  - pkg/manager/manager.go
+  - pkg/leaderelection/leader_election.go
+  subresource: ""
+  verb: update
+- activation: active
+  apiGroup: ""
+  class: framework.controller-runtime
+  coverageClass: startup-transition
+  coverageReason: startup-or-leadership-transition-not-steady-state
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namePrefix: kimera-controller-leader.
+    namespace: kimera-system
+  origin: framework-controller-runtime
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: events
+  scope: namespaced
+  sources:
+  - pkg/manager/manager.go
+  - pkg/leaderelection/leader_election.go
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: coordination.k8s.io
+  class: framework.controller-runtime
+  coverageClass: startup-transition
+  coverageReason: startup-or-leadership-transition-not-steady-state
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - name: kimera-controller-leader
+    namespace: kimera-system
+  origin: framework-controller-runtime
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: leases
+  scope: namespaced
+  sources:
+  - pkg/manager/manager.go
+  - pkg/leaderelection/leader_election.go
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: ""
+  class: framework.controller-runtime
+  coverageClass: startup-transition
+  coverageReason: startup-or-leadership-transition-not-steady-state
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namePrefix: kimera-controller-leader.
+    namespace: kimera-system
+  origin: framework-controller-runtime
+  patchType: application/strategic-merge-patch+json
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: events
+  scope: namespaced
+  sources:
+  - pkg/manager/manager.go
+  - pkg/leaderelection/leader_election.go
+  subresource: ""
+  verb: patch
 externalImportClosure:
   importCount: 31
   imports:
@@ -1029,27 +1159,27 @@ frameworkConfigurationProjection:
   - class: leader-election
     path: LeaderElection
     provenance: explicit
-    value: false
+    value: true
   - class: injection
     path: LeaderElectionConfig
     provenance: zero
     value: null
   - class: leader-election
     path: LeaderElectionID
-    provenance: zero
-    value: ""
+    provenance: explicit
+    value: kimera-controller-leader
   - class: leader-election
     path: LeaderElectionLabels
     provenance: zero
     value: null
   - class: leader-election
     path: LeaderElectionNamespace
-    provenance: zero
-    value: ""
+    provenance: explicit
+    value: kimera-system
   - class: leader-election
     path: LeaderElectionReleaseOnCancel
-    provenance: zero
-    value: false
+    provenance: explicit
+    value: true
   - class: leader-election
     path: LeaderElectionResourceLock
     provenance: default
@@ -1178,11 +1308,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: rest or clientcmd construction outside the single reviewed
     seam
@@ -1239,11 +1369,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: remotecommand or portforward import, constructor, method or
     type use
@@ -1266,11 +1396,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: client interceptor import or constructor use
   class: cr.client-interceptor
@@ -1290,11 +1420,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: uncataloged client constructor or write-wire wrapper use
   class: cr.client.constructor-wrapper
@@ -1309,7 +1439,7 @@ frameworkEntries:
   - pkg/client/dryrun.go
   - pkg/client/fieldowner.go
   - pkg/client/fieldvalidation.go
-  - cmd/operator/main.go:238:client.New
+  - cmd/operator/main.go:253:client.New
   state: inactive
   wireOptions:
     dryRun: absent
@@ -1335,11 +1465,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: envtest or komega production use
   class: cr.envtest.test-helper
@@ -1360,11 +1490,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: direct controller-runtime leader lock construction
   class: cr.leaderelection.direct-lock
@@ -1384,11 +1514,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: external or unresolved manager Runnable provenance
   class: cr.manager.add-runnable
@@ -1476,11 +1606,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero BaseContext
   class: cr.manager.injection.base-context
@@ -1500,11 +1630,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Cache.NewInformer
   class: cr.manager.injection.cache-new-informer
@@ -1525,11 +1655,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Cache.DefaultTransform
   class: cr.manager.injection.cache-transform
@@ -1550,11 +1680,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Cache.DefaultWatchErrorHandler
   class: cr.manager.injection.cache-watch-error-handler
@@ -1575,11 +1705,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Client.Cache.Reader
   class: cr.manager.injection.client-cache-reader
@@ -1600,11 +1730,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Client.HTTPClient
   class: cr.manager.injection.client-http-client
@@ -1625,11 +1755,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Client.Mapper
   class: cr.manager.injection.client-mapper
@@ -1650,11 +1780,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Client.Scheme other than the cataloged manager scheme
   class: cr.manager.injection.client-scheme
@@ -1675,11 +1805,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Controller.Logger sink
   class: cr.manager.injection.controller-logger-sink
@@ -1700,11 +1830,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero EventBroadcaster
   class: cr.manager.injection.event-broadcaster
@@ -1724,11 +1854,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero LeaderElectionConfig
   class: cr.manager.injection.leader-election-config
@@ -1748,11 +1878,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero LeaderElectionResourceLockInterface
   class: cr.manager.injection.leader-election-lock-interface
@@ -1772,11 +1902,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero manager logger sink
   class: cr.manager.injection.logger-sink
@@ -1796,11 +1926,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero MapperProvider
   class: cr.manager.injection.mapper-provider
@@ -1820,11 +1950,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Metrics.ExtraHandlers or AddMetricsServerExtraHandler
     registration
@@ -1846,11 +1976,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Metrics.ListenConfig
   class: cr.manager.injection.metrics-listen-control
@@ -1871,11 +2001,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero Metrics.TLSOpts
   class: cr.manager.injection.metrics-tlsopts
@@ -1896,11 +2026,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonnil metrics filter other than filters.WithAuthenticationAndAuthorization
   class: cr.manager.injection.metrics-unknown-filter
@@ -1921,11 +2051,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero NewCache or cache constructor input
   class: cr.manager.injection.new-cache
@@ -1945,11 +2075,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero NewClient
   class: cr.manager.injection.new-client
@@ -1969,11 +2099,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: AddHealthzCheck or AddReadyzCheck registration
   class: cr.manager.injection.probe-checks
@@ -1993,11 +2123,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: nonzero WebhookServer
   class: cr.manager.injection.webhook-server
@@ -2017,11 +2147,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: LeaderElection=true with statically resolved namespace and
     ID, leases lock and no custom lock or alternate configuration
@@ -2035,12 +2165,64 @@ frameworkEntries:
   sourceEvidence:
   - pkg/manager/manager.go
   - pkg/leaderelection/leader_election.go
-  state: inactive
+  state: active
   wireOptions:
     dryRun: absent
     fieldOwner: framework-default
     fieldValidation: default
-  writes: null
+  writes:
+  - apiGroup: coordination.k8s.io
+    deletePreconditions: not-applicable
+    dryRun: ""
+    fieldOwner: framework-default
+    instance: namespace=kimera-system name=kimera-controller-leader
+    involvedObject: self
+    patchType: ""
+    persistenceFamily: persistent
+    propagationPolicy: not-applicable
+    resource: leases
+    scope: namespaced
+    subresource: ""
+    verb: create
+  - apiGroup: coordination.k8s.io
+    deletePreconditions: not-applicable
+    dryRun: ""
+    fieldOwner: framework-default
+    instance: namespace=kimera-system name=kimera-controller-leader
+    involvedObject: self
+    patchType: ""
+    persistenceFamily: persistent
+    propagationPolicy: not-applicable
+    resource: leases
+    scope: namespaced
+    subresource: ""
+    verb: update
+  - apiGroup: ""
+    deletePreconditions: not-applicable
+    dryRun: ""
+    fieldOwner: framework-default
+    instance: namespace=kimera-system generated-name
+    involvedObject: namespace=kimera-system name=kimera-controller-leader
+    patchType: ""
+    persistenceFamily: persistent
+    propagationPolicy: not-applicable
+    resource: events
+    scope: namespaced
+    subresource: ""
+    verb: create
+  - apiGroup: ""
+    deletePreconditions: not-applicable
+    dryRun: ""
+    fieldOwner: framework-default
+    instance: namespace=kimera-system generated-name
+    involvedObject: namespace=kimera-system name=kimera-controller-leader
+    patchType: ""
+    persistenceFamily: persistent
+    propagationPolicy: not-applicable
+    resource: events
+    scope: namespaced
+    subresource: ""
+    verb: patch
 - activationCondition: serving or controller configuration drift
   class: cr.manager.local-serving-controller
   disposition: local serving and controller configuration
@@ -2111,11 +2293,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 - activationCondition: fake client or client-go testing production use
   class: framework.test-double
@@ -2136,11 +2318,11 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
-    scannedFileCount: 105
+    scannedFileCount: 116
     useCount: 0
 operatorDeploymentCredentialProjection:
   container:

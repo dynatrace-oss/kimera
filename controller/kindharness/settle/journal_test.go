@@ -176,6 +176,23 @@ func TestSettleJournalControl(t *testing.T) {
 		}
 	})
 
+	t.Run("list operation query record", func(t *testing.T) {
+		listing := Declarations{"w-a": {Shape: "W01", Instance: "cluster", Verb: "list"}}
+		cases := map[string]struct {
+			lines   []string
+			wantErr bool
+		}{
+			"resolved without record": {[]string{start("w-a", 1, t0-9, "o"), result("w-a", 2, t0-8, "o")}, true},
+			"killed in flight":        {[]string{start("w-a", 1, t0-9, "o")}, false},
+		}
+		for name, c := range cases {
+			j := parse(t, c.lines...)
+			if err := j.CheckQueries(map[string]Query{}, listing); (err != nil) != c.wantErr {
+				t.Fatalf("%s: err=%v wantErr=%v", name, err, c.wantErr)
+			}
+		}
+	})
+
 	t.Run("writer rejects short, failed and oversize writes", func(t *testing.T) {
 		for name, write := range map[string]func([]byte) (int, error){
 			"short": func(b []byte) (int, error) { return len(b) - 1, nil },

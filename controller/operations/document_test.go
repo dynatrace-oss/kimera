@@ -46,14 +46,14 @@ func TestEmbeddedDocumentShape(t *testing.T) {
 	if len(document.DeniedEffectActions) != 1 || document.DeniedEffectActions[0] != "delete_collection" {
 		t.Fatalf("denied effect actions = %#v", document.DeniedEffectActions)
 	}
-	if len(document.Entries) != 3 {
+	if len(document.Entries) != 5 {
 		t.Fatalf("entries = %d", len(document.Entries))
 	}
 	ids := make([]string, 0, len(document.Entries))
 	for _, entry := range document.Entries {
 		ids = append(ids, entry.OperationType)
 	}
-	wantIDs := []string{"admission_dry_run", "assess_namespace", "permission_probe"}
+	wantIDs := []string{"admission_dry_run", "assess_namespace", "permission_probe", "host_namespace_assessment", "limits_assessment"}
 	if strings.Join(ids, ",") != strings.Join(wantIDs, ",") {
 		t.Fatalf("entry order = %#v", ids)
 	}

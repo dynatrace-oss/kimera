@@ -159,7 +159,7 @@ func placementScopes(req *requirement) []string {
 }
 
 // surfacePairs is the derivable (identity, group, resource) universe. batch/jobs is
-// unconditional: job orchestration is a derivation rule resource, so a dormant track-end
+// unconditional: job orchestration is a derivation rule resource, so a dormant closed
 // row is undeclared surface even when no runner entry exists.
 func surfacePairs(declared map[string]*requirement) map[string]bool {
 	pairs := map[string]bool{}

@@ -81,6 +81,8 @@ func runWithRESTConfig(ctx context.Context, restConfig *rest.Config, args []stri
 }
 
 func instrumentRESTConfig(restConfig *rest.Config, cfg operatorconfig.Config, breakers *apibreaker.Registry) {
+	restConfig.QPS = cfg.ClientQPS
+	restConfig.Burst = cfg.ClientBurst
 	prior := restConfig.WrapTransport
 	breaker := breakers.Breaker(kubernetesAPIBreakerID)
 	restConfig.WrapTransport = func(next http.RoundTripper) http.RoundTripper {
@@ -91,6 +93,13 @@ func instrumentRESTConfig(restConfig *rest.Config, cfg operatorconfig.Config, br
 	}
 }
 
+// Leader election uses a Lease in the operator namespace, the only namespace where the
+// generated Role grants lease create/get/update.
+const (
+	leaderElectionID        = "kimera-controller-leader"
+	leaderElectionNamespace = "kimera-system"
+)
+
 // managerOptions builds the production manager options in one testable place. The cache is
 // restricted to the operator namespace because the generated RoleBinding grants list/watch
 // only there; an unscoped cache cannot complete its initial list under the exact RBAC.
@@ -98,10 +107,13 @@ func instrumentRESTConfig(restConfig *rest.Config, cfg operatorconfig.Config, br
 // unscoped informer: nonce, approval and target reads already use the direct API reader.
 func managerOptions(scheme *runtime.Scheme, operatorNamespace string) ctrl.Options {
 	return ctrl.Options{
-		Scheme:                 scheme,
-		Metrics:                metricsserver.Options{BindAddress: metricsBindAddress, SecureServing: true},
-		HealthProbeBindAddress: healthBindAddress,
-		LeaderElection:         false,
+		Scheme:                        scheme,
+		Metrics:                       metricsserver.Options{BindAddress: metricsBindAddress, SecureServing: true},
+		HealthProbeBindAddress:        healthBindAddress,
+		LeaderElection:                true,
+		LeaderElectionID:              leaderElectionID,
+		LeaderElectionNamespace:       leaderElectionNamespace,
+		LeaderElectionReleaseOnCancel: true,
 		Cache: cache.Options{
 			ReaderFailOnMissingInformer: true,
 			DefaultNamespaces:           map[string]cache.Config{operatorNamespace: {}},
@@ -110,6 +122,9 @@ func managerOptions(scheme *runtime.Scheme, operatorNamespace string) ctrl.Optio
 }
 
 func newManager(restConfig *rest.Config, operatorNamespace string) (ctrl.Manager, error) {
+	if operatorNamespace != leaderElectionNamespace {
+		return nil, fmt.Errorf("operator namespace %q: leader election needs %q, the namespace the generated RBAC grants lease access in", operatorNamespace, leaderElectionNamespace)
+	}
 	scheme, err := buildScheme()
 	if err != nil {
 		return nil, err

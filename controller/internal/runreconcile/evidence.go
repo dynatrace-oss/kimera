@@ -36,7 +36,7 @@ func evaluateEvidence(ctx context.Context, reader client.Reader, run *validation
 		case "observation_reference":
 			observationRequired = true
 		case "bundle_reference":
-			// The bundle channel does not exist in this track; its presence can never complete.
+			// The bundle channel is not part of this execution model; its presence can never complete.
 			return evidenceIncomplete
 		default:
 			return evidenceIncomplete

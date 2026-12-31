@@ -41,8 +41,8 @@ const recoveryOperationType = "recovery_job"
 
 // recoveryFixtureEntry is the object-producing fixture entry of the recovery envtests. The
 // catalog is injected into the recovery reconciler directly and is never document-validated:
-// executable-registry invariants 8 and 35 are production-registry rules, while design A64
-// requires exactly this object-producing fixture shape for real recovery composition proof.
+// executable-registry invariants 8 and 35 are production-registry rules, while real recovery
+// composition proof requires exactly this object-producing fixture shape.
 func recoveryFixtureEntry() operations.Entry {
 	return operations.Entry{
 		OperationType:  recoveryOperationType,

@@ -110,7 +110,7 @@ func TestEnvtestEmergencyControlSuspend(t *testing.T) {
 				setEmergencyControl(t, c, false)
 				executing := newEnvMutationHarness(t, c, "run-e2-executing", string(validationv1alpha1.PhaseExecuting), namespaceRunTarget())
 				setEmergencyControl(t, c, true)
-				// Track-end execution completes synchronously, so no natural mid-flight hold
+				// Operation execution completes synchronously, so no natural mid-flight hold
 				// exists; the edge suppression proof uses the direct decision seam exactly as
 				// the T4 row above.
 				if err := executing.reconciler.writeDecision(suspendedCtx, executing.key, TransitionFacts{ExecutionFinished: true, ObservationFinished: true}, nil); err != nil {

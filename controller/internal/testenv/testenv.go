@@ -107,7 +107,7 @@ func AssetDir(t *testing.T, version string) string {
 	archive := filepath.Join(RepoRoot(t), "tmp", "go-checks", fmt.Sprintf("envtest-v%s-%s.tar.gz", version, host))
 	data, err := os.ReadFile(archive)
 	if err != nil {
-		t.Fatalf("missing envtest archive %s: provision per the track report: %v", archive, err)
+		t.Fatalf("missing envtest archive %s: provision it before running envtest: %v", archive, err)
 	}
 	if fmt.Sprintf("%x", sha256.Sum256(data)) != pin {
 		t.Fatalf("envtest archive %s sha256 mismatch", archive)

@@ -60,7 +60,7 @@ func roleBinding(ns, name, role, saNS, sa string) obj {
 
 // runnerIsolationPolicy is the network isolation artifact for run-labeled pods in one
 // managed namespace: default-deny in both directions (B10.7). NetworkPolicy semantics are
-// additive, so the empty rule lists are a baseline, not a prohibition: TICKET owns later
+// additive, so the empty rule lists are a baseline, not a prohibition: the operation registry owns later
 // operation-specific egress allowances as separate allow policies, and relaxing egress
 // never requires the controller to mutate this artifact.
 func runnerIsolationPolicy(ns string) obj {

@@ -21,8 +21,7 @@ const (
 
 const maxConditions = 8
 
-// OwnedConditionTypes is the exact R7 condition vocabulary. TargetLocked is reserved for
-// TICKET and is never written by this reconciler.
+// OwnedConditionTypes is the exact R7 condition vocabulary. This reconciler never writes TargetLocked.
 func OwnedConditionTypes() []string {
 	return []string{
 		ConditionApprovalVerified,

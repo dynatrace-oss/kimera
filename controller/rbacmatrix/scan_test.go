@@ -13,7 +13,7 @@ import (
 )
 
 // Mechanized scan of the checked-in RBAC and admission artifacts against the frozen hard
-// denial set (rbac-design-decisions.md, task list 313/697). No envtest needed: this proves
+// denial set (rbac-design-decisions.md). No envtest needed: this proves
 // the artifact content invariants on every plain go test run. The envtest suites prove the
 // enforcement behavior; the regeneration diff proves matrix-to-artifact consistency.
 
@@ -324,10 +324,9 @@ func TestAdmissionArtifactsExist(t *testing.T) {
 			}
 		}
 	}
-	// The admission suite now renders the original runner pair plus the TICKET lock,
-	// finalizer and recovery-attestation policies.
-	// TICKET adds the generated operation-registry policy as the sixth pair: five
-	// matrix-owned pairs plus the opregistrygen pair.
+	// The admission suite renders the original runner pair, the lock, finalizer and
+	// recovery-attestation policies, and the generated operation-registry policy as the sixth
+	// pair: five matrix-owned pairs plus the opregistrygen pair.
 	if policies != 6 || bindings != 6 {
 		t.Errorf("want exactly 6 policies and 6 bindings, got %d/%d", policies, bindings)
 	}

@@ -18,7 +18,7 @@ type OperationOutputSpec struct {
 	// +kubebuilder:validation:Pattern=`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`
 	RunUID string `json:"runUid"`
 
-	// operationId is the TICKET operation-instance identity the receipt wire format carries
+	// operationId is the operation-instance identity the receipt wire format carries
 	// as operation_id: exactly 36 lowercase UUID characters with hyphens, never the type token.
 	// +kubebuilder:validation:MinLength=36
 	// +kubebuilder:validation:MaxLength=36

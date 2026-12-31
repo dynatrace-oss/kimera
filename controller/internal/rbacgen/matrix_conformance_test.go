@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Matrix conformance pinning of the TICKET consumer audit: the surviving operation-surface
+// Matrix conformance pinning of the consumer audit: the surviving operation-surface
 // verb sets are exact. A missing verb and an undeclared extra verb both fail. The audit
 // removes the dormant batch/jobs row, every pod verb except the dry-run create minimum,
 // pods/log, SelfSubjectRulesReview creation, every watch on target workloads, Services and

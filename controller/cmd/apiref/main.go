@@ -1,5 +1,5 @@
 // Command apiref generates the markdown API reference for the Kimera lifecycle and evidence
-// CRDs from the generated CRD YAML. It is the track's lighter-path reference generator: no
+// CRDs from the generated CRD YAML. It is the lighter-path reference generator: no
 // external documentation binary, exact control over emitted bounds, enums and CEL rules.
 package main
 

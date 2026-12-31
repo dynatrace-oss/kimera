@@ -15,8 +15,7 @@ func RenderDoc(m *Matrix) string {
 		"(schema `kimera-rbac-matrix/v1`). Do not hand-edit; regenerate with " +
 		"`bash tools/go-checks.sh go-generate`. The generation diff in the go gate proves " +
 		"matrix-to-artifact consistency; the `controller/rbacmatrix` suites prove the enforcement " +
-		"behavior at both pinned control-plane minors. Binding design resolutions: " +
-		"`tmp/program/rbac-design-decisions.md` B1-B12.\n\n")
+		"behavior at both pinned control-plane minors.\n\n")
 	fmt.Fprintf(out, "Logical scope resolution in this render: operator namespace `%s`; managed namespaces: `%s`.\n\n",
 		m.Render.OperatorNamespace, strings.Join(m.Render.ManagedNamespaces, "`, `"))
 
@@ -75,7 +74,7 @@ func RenderDoc(m *Matrix) string {
 		"DELETE: the controller identity may delete a Pod or Job only when the object being deleted " +
 		"carries the run label, because RBAC cannot label-scope delete permission. The runner-isolation " +
 		"NetworkPolicy default-denies ingress and egress for run-labeled pods; operation-specific egress " +
-		"allowances are additive policies owned by TICKET.\n")
+		"allowances are additive policies defined outside this matrix.\n")
 	return out.String()
 }
 

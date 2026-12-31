@@ -128,8 +128,12 @@ func TestRequiredArtifactClosure(t *testing.T) {
 			if strings.HasPrefix(class, "cr.manager.injection.") {
 				injections++
 			}
-			if entry["state"] != "inactive" {
-				t.Errorf("%s state = %v", class, entry["state"])
+			wantState := "inactive"
+			if class == "cr.manager.leader-election.lease-lock" {
+				wantState = "active"
+			}
+			if entry["state"] != wantState {
+				t.Errorf("%s state = %v, want %s", class, entry["state"], wantState)
 			}
 			if proof, ok := entry["zeroCandidateProof"].(map[string]any); ok {
 				for _, key := range []string{"proofState", "importCount", "constructorCount", "useCount", "candidateCount", "scannedFileCount", "censusFileSetDigest"} {

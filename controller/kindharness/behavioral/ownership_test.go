@@ -91,7 +91,7 @@ func TestCrossNamespaceOwnerCollected(t *testing.T) {
 		t.Fatalf("no OwnerRefInvalidNamespace event: %v", err)
 	}
 	gone(t, client.ObjectKeyFromObject(dependent), &corev1.ConfigMap{}, time.Minute)
-	spec := transferfixture.NewJobSpec("connectivity-probe", probeImage(t), uuid(t), uuid(t), "sleep", "1s")
+	spec := transferfixture.NewJobSpec("connectivity-probe", probeImage(t), uuid(t), uuid(t))
 	job := must[*batchv1.Job](t)(transferfixture.BuildJob(spec))
 	if len(job.OwnerReferences) != 0 || job.Labels[runexec.LabelRunID] == "" || job.Labels[runexec.LabelOperationID] == "" {
 		t.Fatalf("BuildJob ownership shape %+v %+v", job.OwnerReferences, job.Labels)

@@ -34,7 +34,7 @@ const (
 )
 
 // Runner API-access vocabulary of B7. Mutation-executor classes are a reserved slot until
-// TICKET declares the vocabulary; they are never in the runner allowlist before that.
+// the operation registry declares the vocabulary; they are never in the runner allowlist before that.
 const (
 	APIAccessNone     = "none"
 	APIAccessReadOnly = "read-only"
@@ -64,8 +64,8 @@ type Matrix struct {
 		Roles          []Role `json:"roles"`
 	} `json:"revoker"`
 	Runners []Runner `json:"runners"`
-	// Reserved rows document future permission growth (B6 remediation rows, TICKET
-	// mutation-executor slot). They render into the human document only, never into RBAC.
+	// Reserved rows document future permission growth (B6 remediation rows, mutation-executor
+	// slot). They render into the human document only, never into RBAC.
 	Reserved []struct {
 		Identity  string   `json:"identity"`
 		Concern   string   `json:"concern"`
