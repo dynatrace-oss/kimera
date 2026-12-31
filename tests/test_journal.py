@@ -84,6 +84,27 @@ class TestJournal:
             state = load_state()
         assert state == JournalDocument()
 
+    def test_corrupt_state_is_kept_aside_not_overwritten(self, tmp_path: Path) -> None:
+        state_file = tmp_path / ".kimera-state.json"
+        state_file.write_text("not valid json{{{")
+        with _patch_state_path(tmp_path):
+            record_intent("make_vulnerable", "privileged-containers", "svc", "ns")
+        assert (tmp_path / ".kimera-state.json.corrupt").read_text() == "not valid json{{{"
+        assert json.loads(state_file.read_text())["operations"]
+
+    def test_full_journal_drops_settled_operations(self, tmp_path: Path) -> None:
+        with (
+            _patch_state_path(tmp_path),
+            patch("kimera.container.core.journal_store._MAX_OPERATIONS", 2),
+        ):
+            first = record_intent("make_vulnerable", "privileged-containers", "svc-a", "ns")
+            record_applied(first, "patched")
+            cleanup_matching("privileged-containers", "svc-a", "ns")
+            record_intent("make_vulnerable", "privileged-containers", "svc-b", "ns")
+            record_intent("make_vulnerable", "privileged-containers", "svc-c", "ns")
+            ops = load_state().operations
+        assert [op.service for op in ops] == ["svc-b", "svc-c"]
+
     def test_state_file_is_valid_json(self, tmp_path: Path) -> None:
         with _patch_state_path(tmp_path):
             record_intent("make_vulnerable", "privileged-containers", "svc", "ns")

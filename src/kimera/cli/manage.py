@@ -85,7 +85,8 @@ def revert(ctx: click.Context, exploit_type: str | None) -> None:
 
     logger.info(f"Reverting {len(ops)} recorded operation(s)...")
 
-    reconcile(_observer(k8s))
+    if not config.dry_run:
+        reconcile(_observer(k8s, logger))
 
     counts: dict[str, int] = {}
     for op in ops:
@@ -220,7 +221,7 @@ def _revert_applied_resources(
         logger.success(f"Removed {removed} toolkit-managed resources")
 
 
-def _observer(k8s: K8sClient) -> Callable[[OperationRecord], bool]:
+def _observer(k8s: K8sClient, logger: SecurityLogger) -> Callable[[OperationRecord], bool]:
     """Observe whether a recorded operation's change is present in the cluster."""
     from ..container.resource_applier import TOOLKIT_LABEL, TOOLKIT_LABEL_VALUE
 
@@ -237,4 +238,12 @@ def _observer(k8s: K8sClient) -> Callable[[OperationRecord], bool]:
             return False
         return bool(entry.cls(k8s, operation.service).check_vulnerability())
 
-    return present
+    def present_or_assumed(operation: OperationRecord) -> bool:
+        # An unreadable cluster state counts as applied so revert still attempts the rollback.
+        try:
+            return present(operation)
+        except Exception:
+            logger.warning(f"Could not observe {operation.exploit_type}; assuming it was applied")
+            return True
+
+    return present_or_assumed

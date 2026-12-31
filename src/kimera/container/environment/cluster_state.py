@@ -93,8 +93,18 @@ class KubernetesClusterState:
                 return None
             raise
 
-    def delete_object(self, api_version: str, kind: str, namespace: str | None, name: str) -> bool:
-        """Delete one object with live UID and resourceVersion preconditions."""
+    def delete_object(
+        self,
+        api_version: str,
+        kind: str,
+        namespace: str | None,
+        name: str,
+        expected_uid: str | None = None,
+    ) -> bool:
+        """Delete one object with live UID and resourceVersion preconditions.
+
+        A live object whose UID differs from ``expected_uid`` is left in place.
+        """
         binding = self._binding(api_version, kind, namespace)
         live = self.get_object(api_version, kind, namespace, name)
         if live is None:
@@ -105,6 +115,8 @@ class KubernetesClusterState:
         resource_version = object_metadata.get("resourceVersion")
         if not isinstance(uid, str) or not uid:
             raise ValueError("live object lacks a UID delete precondition")
+        if expected_uid is not None and uid != expected_uid:
+            return False
         if not isinstance(resource_version, str) or not resource_version:
             raise ValueError("live object lacks a resourceVersion delete precondition")
         preconditions = V1Preconditions(uid=uid, resource_version=resource_version)

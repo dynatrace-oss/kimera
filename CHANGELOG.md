@@ -124,6 +124,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `TestAdmissionProbeExemptionPersistingDenied` building a Pod that the runner admission policy rejected on its labels before the image-digest rule; the fixture now carries the run and operation labels and an approved runner ServiceAccount
 - Fixed the exemption rows expecting the image-digest denial, which the runner policy never reports for a Pod without run labels; the ledger now expects the run-label message the policy returns first
 - Removed the `admission-run-deletion-activation` ledger entry and `runDeletionCause`: the impersonated delete is audited as the admin user, so the comparator cannot match it to the controller identity
+- Fixed an unreadable journal state file being overwritten on the next save: it is now moved aside to `<name>.corrupt`
+- Fixed a journal holding 1000 operations rejecting new cleanup intents: settled operations are now dropped first
+- Fixed `kimera revert --dry-run` reconciling the journal, and an unreadable cluster aborting `kimera revert`: the operation is assumed applied and the rollback still runs
+- Fixed run recovery deleting an object recreated under the same name: the delete now requires the journal UID
 
 ### Security
 

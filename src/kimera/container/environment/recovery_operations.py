@@ -77,7 +77,11 @@ def reconcile_operations(
         delete_attempted.add(key)
         try:
             removed = cluster.delete_object(
-                reference.api_version, reference.kind, reference.namespace, reference.name
+                reference.api_version,
+                reference.kind,
+                reference.namespace,
+                reference.name,
+                expected_uid=reference.uid,
             )
         except Exception:
             return False

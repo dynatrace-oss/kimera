@@ -157,6 +157,28 @@ def test_delete_uses_live_uid_and_resource_version_preconditions() -> None:
     assert preconditions.resource_version == "42"
 
 
+def test_delete_skips_object_replaced_under_the_same_name() -> None:
+    transport = transport_with_inventory()
+    transport.networking_v1.read_responses["read_namespaced_network_policy"] = {
+        "apiVersion": "networking.k8s.io/v1",
+        "kind": "NetworkPolicy",
+        "metadata": {
+            "name": "run-owned",
+            "namespace": NAMESPACE,
+            "uid": "replacement-uid",
+            "resourceVersion": "7",
+        },
+    }
+    adapter = KubernetesClusterState(transport, namespace=NAMESPACE)
+
+    deleted = adapter.delete_object(
+        "networking.k8s.io/v1", "NetworkPolicy", NAMESPACE, "run-owned", expected_uid="journal-uid"
+    )
+
+    assert deleted is False
+    assert not any(method.startswith("delete_") for method, _ in transport.networking_v1.calls)
+
+
 def test_delete_fails_closed_without_identity_preconditions() -> None:
     transport = transport_with_inventory()
     transport.networking_v1.read_responses["read_namespaced_network_policy"] = {

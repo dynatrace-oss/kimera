@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import json
+import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -75,7 +76,15 @@ class JournalStore:
         except (json.JSONDecodeError, OSError, TypeError, ValueError, ValidationError) as exc:
             if self.strict:
                 raise JournalStateError(f"invalid journal state: {self.path}") from exc
+            self._set_aside_unreadable()
             return JournalDocument()
+
+    def _set_aside_unreadable(self) -> None:
+        # Keep the unreadable file so the next save cannot overwrite its records.
+        try:
+            os.replace(self.path, self.path.with_name(self.path.name + ".corrupt"))
+        except OSError:
+            pass
 
     def begin_run(self, namespace: str, run_id: UUID | None = None) -> UUID:
         """Start or reselect a run for operations written through this store."""
@@ -286,6 +295,8 @@ class JournalStore:
 
     def _append_operation(self, document: JournalDocument, operation: OperationRecord) -> None:
         if len(document.operations) >= _MAX_OPERATIONS:
+            document = _without_settled(document)
+        if len(document.operations) >= _MAX_OPERATIONS:
             raise ValueError("journal is full")
         self._save(document.model_copy(update={"operations": (*document.operations, operation)}))
 
@@ -294,3 +305,15 @@ class JournalStore:
         if len(payload.encode("utf-8")) > _MAX_BYTES:
             raise ValueError("journal exceeds size limit")
         write_text_atomic(self.path, payload)
+
+
+def _without_settled(document: JournalDocument) -> JournalDocument:
+    """Drop terminal operations that no other operation names in cleanup_of."""
+    referenced = {op.cleanup_of for op in document.operations if op.cleanup_of is not None}
+    terminal = (OperationState.FAILED, OperationState.CLEANUP_VERIFIED)
+    kept = tuple(
+        op
+        for op in document.operations
+        if op.state not in terminal or op.operation_id in referenced
+    )
+    return document.model_copy(update={"operations": kept})

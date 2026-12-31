@@ -208,7 +208,14 @@ class FakeCluster:
         found = self._objects.get((api_version, kind, namespace, name))
         return copy.deepcopy(found) if found is not None else None
 
-    def delete_object(self, api_version: str, kind: str, namespace: str | None, name: str) -> bool:
+    def delete_object(
+        self,
+        api_version: str,
+        kind: str,
+        namespace: str | None,
+        name: str,
+        expected_uid: str | None = None,
+    ) -> bool:
         self.write_log.append(f"delete {kind} {namespace}/{name}")
         return self._objects.pop((api_version, kind, namespace, name), None) is not None
 
