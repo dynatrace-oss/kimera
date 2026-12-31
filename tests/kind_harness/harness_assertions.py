@@ -15,7 +15,7 @@
 import json
 from typing import Any
 
-from .lane_environment import LaneEnvironment
+from .harness_environment import HarnessEnvironment
 
 
 def command_output(result: Any) -> str:
@@ -30,9 +30,9 @@ def read_lock_data(lock: dict[str, Any]) -> dict[str, str]:
     return {str(key): str(value) for key, value in data.items()}
 
 
-def journal_operations(track: LaneEnvironment) -> list[dict[str, Any]]:
+def journal_operations(harness: HarnessEnvironment) -> list[dict[str, Any]]:
     """Read object-shaped operations from the durable journal."""
-    operations = track.journal().get("operations")
+    operations = harness.journal().get("operations")
     assert isinstance(operations, list)
     return [operation for operation in operations if isinstance(operation, dict)]
 

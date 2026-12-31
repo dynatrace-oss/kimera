@@ -67,7 +67,7 @@ def write_profile(
                     "name": "application-health",
                     "category": "application",
                     "protocol": "http",
-                    "destination": "kind-track-target",
+                    "destination": "kind-harness-target",
                     "port": 80,
                     "path": "/",
                     "timeout_seconds": 2,

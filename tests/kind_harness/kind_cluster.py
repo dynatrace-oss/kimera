@@ -118,7 +118,7 @@ def _load_image_archive(docker: str, kind: str, image: str) -> None:
 
 
 def delete_namespaces(kubeconfig: Path, namespaces: list[str]) -> None:
-    """Best-effort removal of track namespaces."""
+    """Best-effort removal of harness namespaces."""
     kubectl = executable("kubectl")
     run_argv(
         [

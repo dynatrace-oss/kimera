@@ -22,8 +22,10 @@ from .kind_cluster import SENTINEL_IMAGE, WORKLOAD_IMAGE
 from .process import executable, run_argv
 
 
-def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_namespace: str) -> str:
-    """Create the track workload and return the external sentinel pod IP."""
+def install_fixture_workload(
+    harness_kubeconfig: Path, namespace: str, external_namespace: str
+) -> str:
+    """Create the harness workload and return the external sentinel pod IP."""
     kubectl = executable("kubectl")
     manifest = yaml.safe_dump_all(
         [
@@ -37,15 +39,15 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
                 "apiVersion": "apps/v1",
                 "kind": "Deployment",
                 "metadata": {
-                    "name": "kind-track-target",
+                    "name": "kind-harness-target",
                     "namespace": namespace,
-                    "labels": {"app": "kind-track-target"},
+                    "labels": {"app": "kind-harness-target"},
                 },
                 "spec": {
                     "replicas": 1,
-                    "selector": {"matchLabels": {"app": "kind-track-target"}},
+                    "selector": {"matchLabels": {"app": "kind-harness-target"}},
                     "template": {
-                        "metadata": {"labels": {"app": "kind-track-target"}},
+                        "metadata": {"labels": {"app": "kind-harness-target"}},
                         "spec": {
                             "containers": [
                                 {
@@ -74,9 +76,9 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
             {
                 "apiVersion": "v1",
                 "kind": "Service",
-                "metadata": {"name": "kind-track-target", "namespace": namespace},
+                "metadata": {"name": "kind-harness-target", "namespace": namespace},
                 "spec": {
-                    "selector": {"app": "kind-track-target"},
+                    "selector": {"app": "kind-harness-target"},
                     "ports": [{"port": 80, "targetPort": 80}],
                 },
             },
@@ -84,15 +86,15 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
                 "apiVersion": "apps/v1",
                 "kind": "Deployment",
                 "metadata": {
-                    "name": "kind-track-sentinel",
+                    "name": "kind-harness-sentinel",
                     "namespace": external_namespace,
-                    "labels": {"app": "kind-track-sentinel"},
+                    "labels": {"app": "kind-harness-sentinel"},
                 },
                 "spec": {
                     "replicas": 1,
-                    "selector": {"matchLabels": {"app": "kind-track-sentinel"}},
+                    "selector": {"matchLabels": {"app": "kind-harness-sentinel"}},
                     "template": {
-                        "metadata": {"labels": {"app": "kind-track-sentinel"}},
+                        "metadata": {"labels": {"app": "kind-harness-sentinel"}},
                         "spec": {
                             "containers": [
                                 {
@@ -113,7 +115,7 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
         sort_keys=False,
     )
     run_argv(
-        [kubectl, "--kubeconfig", str(lane_kubeconfig), "apply", "-f", "-"],
+        [kubectl, "--kubeconfig", str(harness_kubeconfig), "apply", "-f", "-"],
         timeout=60,
         input_text=manifest,
     )
@@ -121,10 +123,10 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
         [
             kubectl,
             "--kubeconfig",
-            str(lane_kubeconfig),
+            str(harness_kubeconfig),
             "wait",
             "--for=condition=Available",
-            "deployment/kind-track-target",
+            "deployment/kind-harness-target",
             "-n",
             namespace,
             "--timeout=120s",
@@ -135,10 +137,10 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
         [
             kubectl,
             "--kubeconfig",
-            str(lane_kubeconfig),
+            str(harness_kubeconfig),
             "wait",
             "--for=condition=Available",
-            "deployment/kind-track-sentinel",
+            "deployment/kind-harness-sentinel",
             "-n",
             external_namespace,
             "--timeout=120s",
@@ -150,13 +152,13 @@ def install_fixture_workload(lane_kubeconfig: Path, namespace: str, external_nam
             [
                 kubectl,
                 "--kubeconfig",
-                str(lane_kubeconfig),
+                str(harness_kubeconfig),
                 "get",
                 "pods",
                 "-n",
                 external_namespace,
                 "-l",
-                "app=kind-track-sentinel",
+                "app=kind-harness-sentinel",
                 "-o",
                 "json",
             ],

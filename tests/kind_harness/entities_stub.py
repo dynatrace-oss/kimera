@@ -30,16 +30,16 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-DT_AUTH_ENV = "KIMERA_KIND_LANE_DT_TOKEN"
+DT_AUTH_ENV = "KIMERA_KIND_HARNESS_DT_TOKEN"
 DT_AUTH_VALUE = secrets.token_hex(16)
 
 
 def write_ca_and_leaf(directory: Path) -> tuple[Path, Path, Path]:
-    """Write a track-local CA and a 127.0.0.1 leaf certificate."""
+    """Write a harness-local CA and a 127.0.0.1 leaf certificate."""
     directory.mkdir(parents=True, exist_ok=True)
     now = datetime.now(tz=UTC)
     ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "kind-track-root.invalid")])
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "kind-harness-root.invalid")])
     ca_certificate = (
         x509.CertificateBuilder()
         .subject_name(ca_name)
@@ -66,7 +66,7 @@ def write_ca_and_leaf(directory: Path) -> tuple[Path, Path, Path]:
         .sign(ca_key, hashes.SHA256())
     )
     leaf_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    leaf_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "kind-track.invalid")])
+    leaf_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "kind-harness.invalid")])
     leaf_certificate = (
         x509.CertificateBuilder()
         .subject_name(leaf_name)
@@ -131,8 +131,8 @@ class EntitiesStub:
         self.cluster_uid = cluster_uid
         self.namespace = namespace
         self.suffix = suffix
-        self.cluster_entity_id = f"KUBERNETES_CLUSTER-KINDLANE{suffix}"
-        self.namespace_entity_id = f"CLOUD_APPLICATION_NAMESPACE-KINDLANE{suffix}"
+        self.cluster_entity_id = f"KUBERNETES_CLUSTER-KINDHARNESS{suffix}"
+        self.namespace_entity_id = f"CLOUD_APPLICATION_NAMESPACE-KINDHARNESS{suffix}"
         self.requests: list[str] = []
         self._lock = threading.Lock()
         outer = self
@@ -199,7 +199,7 @@ class EntitiesStub:
         return {
             "entityId": self.cluster_entity_id,
             "type": "KUBERNETES_CLUSTER",
-            "displayName": "kind-track-cluster",
+            "displayName": "kind-harness-cluster",
             "lastSeenTms": int(time.time() * 1000),
             "properties": {"kubernetesClusterId": self.cluster_uid},
             "toRelationships": {},

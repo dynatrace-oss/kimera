@@ -28,8 +28,8 @@ from .entities_stub import DT_AUTH_ENV, DT_AUTH_VALUE, EntitiesStub
 from .process import executable, run_argv
 
 
-class LaneEnvironment:
-    """Runtime-generated kind track environment and production CLI driver."""
+class HarnessEnvironment:
+    """Runtime-generated kind harness environment and production CLI driver."""
 
     def __init__(
         self,
@@ -67,7 +67,7 @@ class LaneEnvironment:
         self.state_dir = state_dir
         self.ca_file = ca_file
         self.entities_stub = entities_stub
-        self.target_name = "kind-track-target"
+        self.target_name = "kind-harness-target"
         self.kubectl = executable("kubectl")
         self.uv = executable("uv")
 
@@ -122,7 +122,7 @@ class LaneEnvironment:
         )
 
     def target_deployment(self) -> dict[str, Any]:
-        """Read the track target Deployment."""
+        """Read the harness target Deployment."""
         return self.kubectl_json(
             ["get", "deployment", self.target_name, "-n", self.namespace],
         )

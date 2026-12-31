@@ -25,8 +25,8 @@ from tests.environment_guard.approval_support import generate_approval_key, sign
 
 from .entities_stub import DT_AUTH_ENV, DT_AUTH_VALUE, EntitiesStub, write_ca_and_leaf
 from .fixture_workload import install_fixture_workload
+from .harness_environment import HarnessEnvironment
 from .kind_cluster import delete_namespaces, ensure_kind_cluster
-from .lane_environment import LaneEnvironment
 from .process import executable, run_argv
 from .profile import write_profile
 
@@ -45,13 +45,13 @@ def _kubectl_json(kubeconfig: Path, args: list[str]) -> dict[str, object]:
 
 
 @pytest.fixture(scope="session")
-def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironment]:
+def kind_harness(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HarnessEnvironment]:
     """Build an isolated runtime environment on the reused throwaway kind cluster."""
-    runtime_dir = tmp_path_factory.mktemp("kind-track-runtime")
+    runtime_dir = tmp_path_factory.mktemp("kind-harness-runtime")
     kubeconfig, context = ensure_kind_cluster(runtime_dir)
     suffix = uuid4().hex[:8]
-    namespace = f"kind-track-{suffix}"
-    external_namespace = f"kind-track-ext-{suffix}"
+    namespace = f"kind-harness-{suffix}"
+    external_namespace = f"kind-harness-ext-{suffix}"
     sentinel_ip = install_fixture_workload(kubeconfig, namespace, external_namespace)
 
     kube_system = _kubectl_json(kubeconfig, ["get", "namespace", "kube-system"])
@@ -101,7 +101,7 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
     approval_now = datetime.now(tz=UTC)
     approval_payload_document = {
         "version": 1,
-        "nonce": f"kind-track-{uuid4().hex}",
+        "nonce": f"kind-harness-{uuid4().hex}",
         "profile_digest": hashlib.sha256(profile_path.read_bytes()).hexdigest(),
         "caller": {
             "username": str(caller_username),
@@ -117,7 +117,7 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
     approval_path = runtime_dir / "approval.jws"
     approval_path.write_text(approval_artifact, encoding="ascii")
 
-    environment = LaneEnvironment(
+    environment = HarnessEnvironment(
         repo_root=REPO_ROOT,
         runtime_dir=runtime_dir,
         kubeconfig=kubeconfig,
@@ -147,6 +147,6 @@ def kind_lane(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LaneEnvironm
 
 
 @pytest.fixture(scope="module")
-def lane_state() -> dict[str, str]:
-    """State handed deliberately between the ordered track scenarios."""
+def harness_state() -> dict[str, str]:
+    """State handed deliberately between the ordered harness scenarios."""
     return {}

@@ -36,7 +36,7 @@ def run_argv(
     cwd: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run one fixed-argv command with captured output."""
-    result = subprocess.run(  # noqa: S603 - fixed argv, no shell, track-local tools
+    result = subprocess.run(  # noqa: S603 - fixed argv, no shell, harness-local tools
         argv,
         input=input_text,
         capture_output=True,
