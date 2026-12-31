@@ -71,6 +71,12 @@ go-provision)
     mkdir -p "$cache"
     # Tidy loads all build tags and dependencies' tests without rewriting the module.
     go mod tidy -diff
+    # Offline modes list every module of the build graph, so the module cache must hold all of it.
+    sums=$(mktemp)
+    cp go.sum "$sums"
+    go mod download all
+    cp "$sums" go.sum
+    rm -f "$sums"
     GOBIN="$cache" go install "$imports@$imports_version"
     GOBIN="$cache" go install "$scanner@$scanner_version"
     GOBIN="$cache" go install "$cgen@$cgen_version"

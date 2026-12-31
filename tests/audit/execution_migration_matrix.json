@@ -2835,7 +2835,7 @@
       "failure_ambiguity": "Any exception is caught by the runtime assessment and printed as an error. Missing procfs, empty output, and command failure have no typed outcome.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "08ec4f279e48ea2184d54057e484afdafc4f25ddae94774bf29af811be85358c",
+      "definition_sha256": "78841d1ad72b15365f04766bba910eac23ab00bc457280fec56f20290a51a314",
       "locator": {
         "type": "python",
         "module": "kimera.container.assessment.scanner",
@@ -2864,7 +2864,7 @@
       "failure_ambiguity": "Any exception is caught by the runtime assessment and printed as an error. Empty output and command failure have no typed outcome.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "08ec4f279e48ea2184d54057e484afdafc4f25ddae94774bf29af811be85358c",
+      "definition_sha256": "78841d1ad72b15365f04766bba910eac23ab00bc457280fec56f20290a51a314",
       "locator": {
         "type": "python",
         "module": "kimera.container.assessment.scanner",
@@ -2890,7 +2890,7 @@
       "failure_ambiguity": "Static analysis cannot prove whether this visible command keyword is workload construction or result metadata. It is retained because zero silence prefers a conservative unresolved row.",
       "migration_target": "removal",
       "rationale": "This is metadata construction inside the legacy local command runner, not a separate migration candidate. It is removed or replaced with that runner.",
-      "definition_sha256": "bae46838c81552b4e86a85514243b3618dc317293072bbd9d3fb2b390baddb9c",
+      "definition_sha256": "666ed124146f369c7116e355edc0a750f5b17a2fac432e12ced416e4ccbc67c9",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.command",
@@ -2916,7 +2916,7 @@
       "failure_ambiguity": "Static analysis cannot prove whether this visible command keyword is workload construction or result metadata. It is retained because zero silence prefers a conservative unresolved row.",
       "migration_target": "removal",
       "rationale": "This is metadata construction inside the legacy local command runner, not a separate migration candidate. It is removed or replaced with that runner.",
-      "definition_sha256": "6ed645916e9cc5ee7213fa0f976390374fae4a95590b716e9b7e5ba8f3494fb0",
+      "definition_sha256": "692bd835c824ea15865c21f1658fda401fd25b32c5760d6d9e5a2b91c9ef7460",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.command",
@@ -2942,7 +2942,7 @@
       "failure_ambiguity": "Static analysis cannot prove whether this visible command keyword is workload construction or result metadata. It is retained because zero silence prefers a conservative unresolved row.",
       "migration_target": "removal",
       "rationale": "This is metadata construction inside the legacy local command runner, not a separate migration candidate. It is removed or replaced with that runner.",
-      "definition_sha256": "a2367c21f5ec37aeaa6420d7611e5ed65736a28cfc59ea99411323ab29afaaa9",
+      "definition_sha256": "ad15a3730a61492466533fd61a5c3b688a106e521df97d4395d9303e2473e02d",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.command",
@@ -2972,7 +2972,7 @@
       "failure_ambiguity": "Timeout is explicit, but a child non-zero exit still requires caller interpretation.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "aee6a7cb6b97fd2809196c0c3639de5f4163352f881a2c21552ef51561c57948",
+      "definition_sha256": "ee59ae92727734cd168c592b4c0937b3a3a462d88c7b1273978dee128e336e71",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.command",
@@ -3002,7 +3002,7 @@
       "failure_ambiguity": "Transport failure, missing shell, command failure, and a negative security result can all appear as an exception or marker absence.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "2d49041d00d86ee7d1efd322417695d33c65cdc8923a2ab21332e9537d00d827",
+      "definition_sha256": "9ca2d5f63bb1292226ca8d3fa2dddc98eddc80d3fee68cd6aa68a66e2406924b",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.k8s_client",
@@ -3033,7 +3033,7 @@
       "failure_ambiguity": "Patch validation failure and API failure return False. Rollout timeout does not change the True result. A missing deployment is an exception, not False.",
       "migration_target": "removal",
       "rationale": "The unguarded arbitrary-patch channel is not a measurement mechanism. Migration may keep only schema-constrained, guarded deployment mutations; command injection through this channel is removed.",
-      "definition_sha256": "35566feb9a0f1a0f4c3605f7370dfe82d1692c768ebaa8461677726d560245f5",
+      "definition_sha256": "053dcb48b813608f84ac6031cd1f419b1f9bd04b48e1f2b48f26b26090a54895",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.k8s_client",
@@ -3062,7 +3062,7 @@
       "failure_ambiguity": "Local process failure, timeout, child non-zero exit, and rollback rejection all compress to False plus log text.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "db1a30099853da38052fee8716dfd7faa431e79029eaf5c95556205abfe0eb78",
+      "definition_sha256": "fc87dd07f2f2c29aadc833b35767b2e4683b19a830582add0c7c58f24c56052e",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.k8s_client",
@@ -3121,7 +3121,7 @@
       "failure_ambiguity": "Transport failure, missing shell, command failure, and a negative security result can all appear as an exception or marker absence.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "53e31b6c26ff6afe353899a6b60c2cdff78a84fdb0f6c2ed55ba9ec2a0dac29e",
+      "definition_sha256": "653c042ad05ed506cb945446d4020cdb1bfd561b4f410c5ff77c83c5c862fa2c",
       "locator": {
         "type": "python",
         "module": "kimera.container.core.k8s_exec",
@@ -3150,7 +3150,7 @@
       "failure_ambiguity": "An exec exception returns unknown plus only the exception type. Missing tools, timeout, refusal, malformed markers, and policy denial are otherwise separated only by parser detail.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "d36efec6c318a42e38ccce940ed34d2007c50aeae6a8b1d703b51f8c146a9622",
+      "definition_sha256": "326ee1659042bfbd6fa9313ed24a780090ea4291a47def1da722d6e3d777ee3e",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_execution",
@@ -3180,7 +3180,7 @@
       "failure_ambiguity": "Authorization failure, admission rejection, object conflict, image-pull failure, and readiness timeout are separate causes but can all prevent measurement evidence.",
       "migration_target": "purpose-built-probe",
       "rationale": "The probe performs fixed TCP or HTTP measurements. A minimal purpose-built probe can preserve typed results without general shell access.",
-      "definition_sha256": "9aab69efb38ec02cdf1a48e78066b1b0d8ea793c88c45a16b7b2733e7f7a10a6",
+      "definition_sha256": "28226dfc10dffcbe36b14d2499e5d5fd0b52ef503531b71cb8f455b986f8004c",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_execution",
@@ -3205,7 +3205,7 @@
       "failure_ambiguity": "Construction quotes the HTTP target with shlex. Runtime tool absence, timeout, and network indeterminacy remain outside the type system.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "dc52eb63d02f4fa581c273f14665f4a56087f64b9541c15d64eb47e7480a0e45",
+      "definition_sha256": "17a5e0489d838240a9c520ed0f6cfe4400aa10979f438a99f0148c2b0c6c73c1",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_probe",
@@ -3231,7 +3231,7 @@
       "failure_ambiguity": "Construction quotes the HTTP target with shlex. Runtime tool absence, timeout, and network indeterminacy remain outside the type system.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "dc52eb63d02f4fa581c273f14665f4a56087f64b9541c15d64eb47e7480a0e45",
+      "definition_sha256": "17a5e0489d838240a9c520ed0f6cfe4400aa10979f438a99f0148c2b0c6c73c1",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_probe",
@@ -3285,7 +3285,7 @@
       "failure_ambiguity": "Construction is deterministic; admission, image pull, and scheduling failures occur only at the later create step.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "8a9e13a14528030e75477dca5e43b891423db3711f0643ade9b21ee5345b28ae",
+      "definition_sha256": "be96dfe00c35aaa4af52ec6e9f02a848a02e91926c22846c0d5624e8d4480d08",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_probe",
@@ -3310,7 +3310,7 @@
       "failure_ambiguity": "Construction quotes the TCP target with shlex. Runtime tool absence, timeout, and network indeterminacy remain outside the type system.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "396fc6ad48be053d08f5376be0ffea875fbc8d395bd2a92709d51da68441ba91",
+      "definition_sha256": "3c210b860009a4055bb8eca76c2fd213150ebcd2ffc90996a44b21f7fc87d3ac",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_probe",
@@ -3336,7 +3336,7 @@
       "failure_ambiguity": "Construction quotes the TCP target with shlex. Runtime tool absence, timeout, and network indeterminacy remain outside the type system.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "396fc6ad48be053d08f5376be0ffea875fbc8d395bd2a92709d51da68441ba91",
+      "definition_sha256": "3c210b860009a4055bb8eca76c2fd213150ebcd2ffc90996a44b21f7fc87d3ac",
       "locator": {
         "type": "python",
         "module": "kimera.container.environment.measurement_probe",
@@ -3418,7 +3418,7 @@
       "failure_ambiguity": "Generated Redis evidence depends on protocol text and shell tool availability; a missing key count can mean refusal, a non-Redis service, or a tool failure.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "519990d35f6f49fc321003ab2edb8204dec3fd22e3ded54f7f4a12e5701b144c",
+      "definition_sha256": "1c745f4c2f85943fabcb8f864bb8f5973227ed19b40eb18e9e39e8429d172898",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.network_policy_probes",
@@ -3443,7 +3443,7 @@
       "failure_ambiguity": "A closed or empty result can mean policy denial, a dead service, a non-Redis protocol response, or missing shell tools.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "792cc86f3c64d99c1e848fb92013eba156f00acf1d974fd4700688d22c4f1857",
+      "definition_sha256": "89465f4a72a982ba21ed72cc661a19c9478a8ea168483d7313c276aedf490b3d",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.network_policy_probes",
@@ -3468,7 +3468,7 @@
       "failure_ambiguity": "DNS failure can mean policy denial, service absence, resolver failure, or missing shell tools.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "792cc86f3c64d99c1e848fb92013eba156f00acf1d974fd4700688d22c4f1857",
+      "definition_sha256": "89465f4a72a982ba21ed72cc661a19c9478a8ea168483d7313c276aedf490b3d",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.network_policy_probes",
@@ -3493,7 +3493,7 @@
       "failure_ambiguity": "A closed result can mean policy denial, routing failure, a dead service, timeout, or missing shell tools.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "792cc86f3c64d99c1e848fb92013eba156f00acf1d974fd4700688d22c4f1857",
+      "definition_sha256": "89465f4a72a982ba21ed72cc661a19c9478a8ea168483d7313c276aedf490b3d",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.network_policy_probes",
@@ -3575,7 +3575,7 @@
       "failure_ambiguity": "A test exception is logged and produces no evidence. Marker absence can mean protection, execution failure, missing tools, or an incomplete script.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "273e1719ae65cc9809729c179c2a7a2c738628f641145f66c8561e7991906492",
+      "definition_sha256": "48610cb2665deb335319ebe5e29e982702f5e4eff350a612704b808af2abdea0",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_execution",
@@ -3602,7 +3602,7 @@
       "failure_ambiguity": "Composition is deterministic string concatenation. Shell quoting and runtime tool absence remain outside the type system.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "273e1719ae65cc9809729c179c2a7a2c738628f641145f66c8561e7991906492",
+      "definition_sha256": "48610cb2665deb335319ebe5e29e982702f5e4eff350a612704b808af2abdea0",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_execution",
@@ -3655,7 +3655,7 @@
       "failure_ambiguity": "A missing url raises KeyError during generation. Runtime tool absence, timeout, refusal, and a local error response remain distinct only in shell output.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "84d8569788e077fc06733f88b16fe32d20325a52bb5a9723239890c3b8764935",
+      "definition_sha256": "f61fc6db8402d396d963d08fc8349f254d40b8a777a7b283d6ee3f954356e0e0",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3682,7 +3682,7 @@
       "failure_ambiguity": "Missing procfs or grep leaves an empty value. Equality checks then report no vulnerable marker without a typed error.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "419f5bb6e8d307cf47b428a648f0107e181b6d10ce7d4445418d00ae6dd730f9",
+      "definition_sha256": "22ed8570592734f93027b0b30c79153a9cbf4d1b54430efdd18164dfe7526ce4",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3707,7 +3707,7 @@
       "failure_ambiguity": "Generation performs no validation beyond string conversion. Shell syntax, missing tools, permission failure, and negative results are not typed.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "6c14eda079ccfbe0cc0da8d4e695ae1aabe3c3aa093db766ad6cc697dc7943bb",
+      "definition_sha256": "9f3828c2861ec3694d98f4f7eb4f2c883d88cbc494170d740afe311afa9350a5",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3735,7 +3735,7 @@
       "failure_ambiguity": "Missing ls output counts as zero. Pattern quoting is fixed shell text, so a quote in pattern can break the generated shell.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "0985adc9ab764ee18393156113cbd0769f251d2e6d1c49d8b9eb58bcb75d0cd3",
+      "definition_sha256": "041a4dedc8e150eff7a800225f9547eb6afa20b9a3c79c286604f2a090836459",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3761,7 +3761,7 @@
       "failure_ambiguity": "An empty hosts list generates empty text. Resolver-tool absence reports UNKNOWN; DNS denial, absent names, and network failure all omit FOUND evidence.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "cc5763243332348640ccb58eb0327b4eb75475e1a7e2215e25b3260bacfc936a",
+      "definition_sha256": "825c8808739ae88a5c0c2bf264875fcc0a51d559987c9d11427cfc0925862ae3",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3788,7 +3788,7 @@
       "failure_ambiguity": "A missing file prints not found. Unreadable or empty content and a nonmatching value are not separated as typed outcomes.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "ae39813afcd87495535bf6b6a334682ae3244980177528c11c7273be2e5a59fc",
+      "definition_sha256": "e8012c24bcd1da0675ee524f5e0a0ba294ec1ea7e85db2f12265bab9f5966759",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3815,7 +3815,7 @@
       "failure_ambiguity": "An invalid operator raises ValueError during generation. Absence and insufficient permission both produce the protected branch.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "a154f67cc24a333c104ae24ed89eda4c3845267663bfb106ede29e4ad239f8a7",
+      "definition_sha256": "d4a29b4acb60951929f3a2aae9e10d6b21e942d499727a7328617fde7e2f09e1",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3843,7 +3843,7 @@
       "failure_ambiguity": "Probe-tool absence or network indeterminacy returns UNKNOWN. Policy denial, timeout, and a dead service are not fully separated.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "bc34950066174ee3ba497bf6809615a5f92066d6eb6d0215b8cbeb25f9a9640f",
+      "definition_sha256": "76aef0cfdb90c8a64a61384613ff591cb169a0ac97b49e7978e4a89b5b312557",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3869,7 +3869,7 @@
       "failure_ambiguity": "Found sockets emit markers, but absent, inaccessible, or unchecked paths emit no negative evidence.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "453283e8ca80f27ed02b8b66213b0c27b3368f3d3e48d7112ca3f08b0aec9de2",
+      "definition_sha256": "4019a2a17825e4ee9e9f0a2dc3bfa3b00adb8223efff2f2a2ee71d23904c2d94",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3895,7 +3895,7 @@
       "failure_ambiguity": "The shell test does not write. Absence, insufficient permission, and read-only mounting all produce the protected branch.",
       "migration_target": "approved-container-context-probe",
       "rationale": "The evidence depends on container context. An approved typed probe can return bounded evidence without arbitrary shell or sensitive content.",
-      "definition_sha256": "29af9015b87d8e34bb31155307add3703e626c9f19ad0595f84f41cbe964e272",
+      "definition_sha256": "065a80e19ebf811b24793944a13ba5e0e3ec1298d29f30e34edeee46f884ca0f",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3920,7 +3920,7 @@
       "failure_ambiguity": "An unknown probe type raises ValueError. Builder KeyError or ValueError failures propagate before any execution.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "8f0ce41d019856bb67e4adbfb5a2695711a366715e16f1205175f284033caa0d",
+      "definition_sha256": "bf28db5f8574e27638bca3540cf4860282e5092141fce0711614d7d5f7e19a83",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_runner",
@@ -3948,7 +3948,7 @@
       "failure_ambiguity": "Tests with neither probes nor script are skipped. Unknown probe types and malformed marker entries propagate as data errors rather than security evidence.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "b8b0c513d3da0ee8e23422e474522406f0867ced0a777132595f5c4074e6d9ed",
+      "definition_sha256": "eeecf2c476efd954ff2f3b0b6504dd430d742ab078f11f61109cac81c2c5e6c5",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.test_loader",
@@ -3978,7 +3978,7 @@
       "failure_ambiguity": "Malformed YAML fails closed, but syntactically valid executable patches pass the shallow validator; model refusal and unsafe valid output are different outcomes.",
       "migration_target": "removal",
       "rationale": "The arbitrary model-generated patch channel is not needed for migration evidence. Any retained generation must use constrained approved mutations rather than unrestricted command or args paths.",
-      "definition_sha256": "3dbb3360dedeac972fd6f5d6ff9f53c7cbe4a034e8c6dbcf6acc001e15752096",
+      "definition_sha256": "491270078f8251ad6e67280ef0ec419cf1972f3ba0938ce4a2a765151751aa73",
       "locator": {
         "type": "python",
         "module": "kimera.container.remediations.generator",
@@ -4008,7 +4008,7 @@
       "failure_ambiguity": "File, YAML, target-shape, writer, and patch failures retain the delegate behavior: some become counts or logs, while writer errors propagate.",
       "migration_target": "removal",
       "rationale": "The public unguarded exploit-patch entry point is part of the arbitrary command channel. Migration may retain only constrained guarded mutation operations.",
-      "definition_sha256": "0cde82b576f68f49dcae975e73b04492d6335711990bc8508f6804d5d83ace68",
+      "definition_sha256": "0136a3a37b34397937bb041eb791e68ff6415ff64f518fde8088bda73d768a62",
       "locator": {
         "type": "python",
         "module": "kimera.container.resource_applier",
@@ -4039,7 +4039,7 @@
       "failure_ambiguity": "Missing files, malformed YAML, and missing target fields produce zero or skipped documents. Guarded writer errors propagate; unguarded patch failure is compressed into counts and logs.",
       "migration_target": "removal",
       "rationale": "The unguarded file-to-rollout arbitrary patch channel is removed. Guarded migration may retain only approved patch operations.",
-      "definition_sha256": "87e941a6438f03d8b5a474e8779e7928ca9bda52bfcd911401833ef57dd4b923",
+      "definition_sha256": "ffb109b5b5f7da3715fdb0280aa74900cc83e22342a25788386a1945c0ed6d53",
       "locator": {
         "type": "python",
         "module": "kimera.container.resource_apply_exploits",
@@ -4067,7 +4067,7 @@
       "failure_ambiguity": "A webhook or API error is not the same as policy rejection; only HTTP 403 or 422 is treated as rejection.",
       "migration_target": "server-side-dry-run",
       "rationale": "The security question is whether admission and RBAC would accept the write. Server-side dry-run preserves that signal without persisting the object.",
-      "definition_sha256": "21c18a2d9ade5f98b5df7361492058b78e175c575b831fa07e325f343d4a396e",
+      "definition_sha256": "1b6ba356a2b3a7ea23896451040ed3dd088ef0028e4fab5eb725b865452e8e2c",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.admission",
@@ -4096,7 +4096,7 @@
       "failure_ambiguity": "API or webhook transport failure is not policy evidence; only HTTP 403 or 422 is treated as rejection.",
       "migration_target": "server-side-dry-run",
       "rationale": "The security question is whether admission and RBAC would accept the write. Server-side dry-run preserves that signal without persisting the object.",
-      "definition_sha256": "21c18a2d9ade5f98b5df7361492058b78e175c575b831fa07e325f343d4a396e",
+      "definition_sha256": "1b6ba356a2b3a7ea23896451040ed3dd088ef0028e4fab5eb725b865452e8e2c",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.admission",
@@ -4151,7 +4151,7 @@
       "failure_ambiguity": "Construction is deterministic for valid test-case data. Missing required test-case keys are data errors, not cluster evidence.",
       "migration_target": "server-side-dry-run",
       "rationale": "The manifest exists only to evaluate admission behavior. Server-side dry-run preserves that evidence without executing or persisting the pod.",
-      "definition_sha256": "b6e7864a83dce9ce2c6e2f7558b2e80cfba736aa86848f38b8fec7b491f5383d",
+      "definition_sha256": "6b439e97287a83a6544504968f8dfefad99b72e3cd0e2aa4bc13743d9662a0a5",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.admission_cases",
@@ -4179,7 +4179,7 @@
       "failure_ambiguity": "Admission rejection, image-pull failure, and policy blocking all prevent active validation and become ERROR rather than PASS.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "35fa3fd80a1c110a33222721289364fcb1a756cf8b44e94f1ec4f60b3482e16c",
+      "definition_sha256": "496f46a6e19144c3f2cff3fa2552981400c7e9f34cb3a4866aa100f5e53218f9",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe",
@@ -4207,7 +4207,7 @@
       "failure_ambiguity": "Admission rejection, deletion failure, create failure, image-pull failure, and policy blocking all prevent active validation and become ERROR rather than PASS.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "35fa3fd80a1c110a33222721289364fcb1a756cf8b44e94f1ec4f60b3482e16c",
+      "definition_sha256": "496f46a6e19144c3f2cff3fa2552981400c7e9f34cb3a4866aa100f5e53218f9",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe",
@@ -4237,7 +4237,7 @@
       "failure_ambiguity": "Any exec exception returns UNKNOWN. Tool absence, network indeterminacy, and marker absence also return UNKNOWN rather than CLOSED.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "cf1925b13ffc9c69caab25ed0a040b951bf4f4d6797c0f04320f3f59b0b222e3",
+      "definition_sha256": "2c53507e3350e94651b4f83c9e444ec60feb257915e05d0457ad71740acefdda",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe",
@@ -4265,7 +4265,7 @@
       "failure_ambiguity": "Composition is deterministic string concatenation. Runtime tool absence and network indeterminacy remain outside the type system.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "cf1925b13ffc9c69caab25ed0a040b951bf4f4d6797c0f04320f3f59b0b222e3",
+      "definition_sha256": "2c53507e3350e94651b4f83c9e444ec60feb257915e05d0457ad71740acefdda",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe",
@@ -4293,7 +4293,7 @@
       "failure_ambiguity": "Writer authorization failure, admission rejection, object conflict, and write failure are returned as probe deployment failure; image-pull and readiness failure occur after creation.",
       "migration_target": "purpose-built-probe",
       "rationale": "The probe performs fixed connectivity checks. A minimal purpose-built probe can preserve typed results without shell access.",
-      "definition_sha256": "93695774c9597c4fa8402b2361d8b2c7988ade76f158547741e789a54141a39e",
+      "definition_sha256": "9f3680e5d771d4482529f7d601a5559eb38a94f1ef55b92729c5a489e60c5c14",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe_lifecycle",
@@ -4347,7 +4347,7 @@
       "failure_ambiguity": "Construction is deterministic; admission, name conflict, image pull, and scheduling failures occur only at the later create step.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "6c5f1edf884a3d14638fbdc31b2c96d9710545bded0a82aa6bb9b40c669da7a9",
+      "definition_sha256": "d99f0be1c7a6789d3ef332b302ecdad16f4edd390c8413bbd42798a68861c92b",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.netpol_probe_manifest",
@@ -4375,7 +4375,7 @@
       "failure_ambiguity": "Static control absence, probe infrastructure failure, and active blocking failure have different causes but can merge into summary counts.",
       "migration_target": "purpose-built-probe",
       "rationale": "Only a fixed connectivity or protocol measurement is needed. A minimal probe can return a typed result without shell access.",
-      "definition_sha256": "870f2fad557bab003975faab7220bbb169c6c30c7249bd9751035879c6f7dc9d",
+      "definition_sha256": "810b32264ecf31f4bdff4698005c03b08e9d7a05dc28f4d7b911e1892d16eb77",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.network_policy",
@@ -4401,7 +4401,7 @@
       "failure_ambiguity": "Missing bindings, denied API reads, and absence of dangerous permissions can require separate evidence states.",
       "migration_target": "api-observation",
       "rationale": "The evidence is control-plane or authorization state. API observation keeps the signal without shell execution in a workload.",
-      "definition_sha256": "3c52b3cbfec79fde77e81b8f57e38e8da14e805d6fd0960421dea911ff78b4a4",
+      "definition_sha256": "0062864702d4099a6b107c1e261873a1a18531ed6fce2026510cc53eb44e1ee9",
       "locator": {
         "type": "python",
         "module": "kimera.container.validation.rbac",
@@ -4430,7 +4430,7 @@
       "failure_ambiguity": "Backend refusal, local CLI failure, timeout, and malformed output are distinct exceptions only after error-string construction.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "4a7f4a08bb59a15ed2902d14ae25a07bf8aff5ff73d7d73e6946a3c73d6b9f0a",
+      "definition_sha256": "539c2741ecba6554a0351841e616cbae6a4d5adf55962520d81a4bcc947c4bd4",
       "locator": {
         "type": "python",
         "module": "kimera.core.llm",
@@ -4458,7 +4458,7 @@
       "failure_ambiguity": "Unknown probe types raise ValueError and become evidence text. Unresolved placeholders remain literal shell text.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "5a5922d2074cade01283f2db2e3076a666e5a492e84d2b0225d4e6b211d34ca2",
+      "definition_sha256": "e7d58bd61c02cde03828722bca9a809dd5de9dcb016b17e96aa89051f3ccb6c6",
       "locator": {
         "type": "python",
         "module": "kimera.core.technique_engine",
@@ -4487,7 +4487,7 @@
       "failure_ambiguity": "An exec exception becomes evidence and prevents marker evaluation. Missing tools, false conditions, and marker absence have no typed distinction.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "5a5922d2074cade01283f2db2e3076a666e5a492e84d2b0225d4e6b211d34ca2",
+      "definition_sha256": "e7d58bd61c02cde03828722bca9a809dd5de9dcb016b17e96aa89051f3ccb6c6",
       "locator": {
         "type": "python",
         "module": "kimera.core.technique_engine",

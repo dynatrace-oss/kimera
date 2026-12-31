@@ -100,6 +100,7 @@ scripts/*
 !scripts/release.sh
 !scripts/release_selftest.sh
 !scripts/gen_technique_catalog.py
+!scripts/gen_cli_mcp_reference.py
 docs/infra/
 
 # Experiment scaffolding — environment-specific, holds tenant/cluster identifiers

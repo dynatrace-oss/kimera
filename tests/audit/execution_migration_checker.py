@@ -818,13 +818,27 @@ def _jsonable(value: Any) -> Any:
     return repr(value)
 
 
+def _canonical_dump(node: object) -> str:
+    """Dump an AST without the fields that differ between Python versions."""
+    if isinstance(node, ast.AST):
+        fields = [
+            f"{name}={_canonical_dump(value)}"
+            for name, value in ast.iter_fields(node)
+            if name != "type_params" and value is not None and value != []
+        ]
+        return f"{type(node).__name__}({', '.join(fields)})"
+    if isinstance(node, list):
+        return f"[{', '.join(_canonical_dump(item) for item in node)}]"
+    return repr(node)
+
+
 def _ast_fingerprint(node: ast.AST) -> str:
-    return hashlib.sha256(ast.dump(node, include_attributes=False).encode("utf-8")).hexdigest()
+    return hashlib.sha256(_canonical_dump(node).encode("utf-8")).hexdigest()
 
 
 def _ast_combined_fingerprint(*nodes: ast.AST) -> str:
     encoded = json.dumps(
-        [ast.dump(node, include_attributes=False) for node in nodes],
+        [_canonical_dump(node) for node in nodes],
         separators=(",", ":"),
     )
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
