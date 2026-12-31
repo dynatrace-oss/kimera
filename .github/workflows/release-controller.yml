@@ -57,9 +57,10 @@ jobs:
           mkdir -p "$assets"
           cd controller/config
           for f in crd/bases/*.yaml admission/*.yaml rbac/clusterrole*.yaml rbac/clusterrolebinding*.yaml \
-                   rbac/rolebinding*.yaml rbac/serviceaccount*.yaml rbac/networkpolicy*.yaml; do
+                   rbac/rolebinding*.yaml rbac/serviceaccount*.yaml rbac/networkpolicy*.yaml \
+                   manager/deployment*.yaml; do
             printf -- '---\n'
-            cat "$f"
+            sed "s|kimera-controller:VERSION|kimera-controller:$VERSION|" "$f"
           done > "$assets/install.yaml"
           tar -czf "$assets/crd-schemas.tar.gz" -C crd bases
           echo "RELEASE_ASSETS=$assets" >> "$GITHUB_ENV"
