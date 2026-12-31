@@ -179,9 +179,11 @@ def derive_mcp_surface() -> dict[str, Any]:
     """Introspect the live MCP server tool registrations into a stable description.
 
     The tool name, model-facing description and input schema are the output
-    contract an MCP client observes, so they are pinned verbatim.
+    contract an MCP client observes. Descriptions are pinned with docstring indentation
+    removed, because Python 3.13 strips it at compile time and earlier versions keep it.
     """
     import asyncio
+    import inspect
 
     from kimera.mcp.server import mcp_server
 
@@ -189,7 +191,7 @@ def derive_mcp_surface() -> dict[str, Any]:
     surface: dict[str, Any] = {}
     for tool in sorted(tools, key=lambda entry: entry.name):
         surface[tool.name] = {
-            "description": tool.description or "",
+            "description": inspect.cleandoc(tool.description or ""),
             "input_schema": json.loads(json.dumps(tool.input_schema, default=str)),
         }
     return surface

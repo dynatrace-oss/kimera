@@ -633,7 +633,7 @@
   },
   "mcp_tools": {
     "assess_target": {
-      "description": "Scan a namespace for workload security misconfigurations.\n\n    The local policy permits one read-only namespace assessment per request.\n    Checks all deployments against CIS Kubernetes Benchmark\n    controls: privileged containers, dangerous capabilities, host namespaces,\n    missing resource limits, root execution, writable filesystems, and more.\n\n    Each finding includes severity, MITRE ATT&CK mapping, CIS control ID,\n    and remediation guidance.\n\n    Args:\n        namespace: Kubernetes namespace to scan.\n        kubeconfig: Accepted for compatibility. The client uses ambient credentials.\n    ",
+      "description": "Scan a namespace for workload security misconfigurations.\n\nThe local policy permits one read-only namespace assessment per request.\nChecks all deployments against CIS Kubernetes Benchmark\ncontrols: privileged containers, dangerous capabilities, host namespaces,\nmissing resource limits, root execution, writable filesystems, and more.\n\nEach finding includes severity, MITRE ATT&CK mapping, CIS control ID,\nand remediation guidance.\n\nArgs:\n    namespace: Kubernetes namespace to scan.\n    kubeconfig: Accepted for compatibility. The client uses ambient credentials.",
       "input_schema": {
         "properties": {
           "kubeconfig": {
@@ -661,7 +661,7 @@
       }
     },
     "attempt_technique": {
-      "description": "Execute a specific attack technique against the cluster.\n\n    Each technique maps to a MITRE ATT&CK technique and uses real K8s API\n    calls or in-pod execution. Results include evidence of success/failure,\n    impact assessment, and whether defenses caught the attempt.\n\n    SAFETY: Defaults to dry_run=True, which reports what the technique would do\n    without touching the cluster. Set dry_run=False only when explicitly\n    instructed by the operator.\n\n    Noise budget controls stealth:\n      stealth    = reconnaissance only (R-phase, SelfSubjectAccessReview)\n      cautious   = no exec-mode techniques (API calls only)\n      aggressive = all techniques allowed (default)\n\n    Common technique IDs:\n      R8  = Permission probe (zero Falco alerts)\n      R9  = Detect admission controllers\n      C1  = SA token theft from volume mount\n      C7  = List secrets (invisible to Falco)\n      DE1 = Delete K8s events\n      DE2 = Disable PSA on namespace\n      P1  = CronJob persistence\n      EX2 = Ephemeral container injection\n\n    Use list_techniques() to see all available techniques.\n\n    Args:\n        technique_id: Technique ID (e.g. \"C1\", \"L1\", \"DE1\", \"P1\").\n        namespace: Target namespace.\n        target_pod: Pod name for exec-mode techniques.\n        params: Runtime parameters.\n        dry_run: If True, preview only. Default: True.\n        noise_budget: Stealth level (stealth, cautious, aggressive). Default: aggressive.\n        kubeconfig: Path to kubeconfig file (optional).\n    ",
+      "description": "Execute a specific attack technique against the cluster.\n\nEach technique maps to a MITRE ATT&CK technique and uses real K8s API\ncalls or in-pod execution. Results include evidence of success/failure,\nimpact assessment, and whether defenses caught the attempt.\n\nSAFETY: Defaults to dry_run=True, which reports what the technique would do\nwithout touching the cluster. Set dry_run=False only when explicitly\ninstructed by the operator.\n\nNoise budget controls stealth:\n  stealth    = reconnaissance only (R-phase, SelfSubjectAccessReview)\n  cautious   = no exec-mode techniques (API calls only)\n  aggressive = all techniques allowed (default)\n\nCommon technique IDs:\n  R8  = Permission probe (zero Falco alerts)\n  R9  = Detect admission controllers\n  C1  = SA token theft from volume mount\n  C7  = List secrets (invisible to Falco)\n  DE1 = Delete K8s events\n  DE2 = Disable PSA on namespace\n  P1  = CronJob persistence\n  EX2 = Ephemeral container injection\n\nUse list_techniques() to see all available techniques.\n\nArgs:\n    technique_id: Technique ID (e.g. \"C1\", \"L1\", \"DE1\", \"P1\").\n    namespace: Target namespace.\n    target_pod: Pod name for exec-mode techniques.\n    params: Runtime parameters.\n    dry_run: If True, preview only. Default: True.\n    noise_budget: Stealth level (stealth, cautious, aggressive). Default: aggressive.\n    kubeconfig: Path to kubeconfig file (optional).",
       "input_schema": {
         "properties": {
           "dry_run": {
@@ -731,7 +731,7 @@
       }
     },
     "enumerate_attack_surface": {
-      "description": "Discover all security-relevant resources in a namespace.\n\n    Low-noise reconnaissance via standard Kubernetes API list calls.\n    Returns deployments (with security context details), services, service\n    accounts, network policies, secrets metadata, and RBAC bindings.\n\n    This is the recommended first step in any assessment \u2014 understand the\n    attack surface before choosing techniques.\n\n    Args:\n        namespace: Kubernetes namespace to enumerate.\n        kubeconfig: Path to kubeconfig file (optional).\n    ",
+      "description": "Discover all security-relevant resources in a namespace.\n\nLow-noise reconnaissance via standard Kubernetes API list calls.\nReturns deployments (with security context details), services, service\naccounts, network policies, secrets metadata, and RBAC bindings.\n\nThis is the recommended first step in any assessment \u2014 understand the\nattack surface before choosing techniques.\n\nArgs:\n    namespace: Kubernetes namespace to enumerate.\n    kubeconfig: Path to kubeconfig file (optional).",
       "input_schema": {
         "properties": {
           "kubeconfig": {
@@ -759,7 +759,7 @@
       }
     },
     "get_remediation": {
-      "description": "Get remediation guidance for a specific security finding.\n\n    Use after assess_target to get detailed fix instructions for findings.\n    Returns CIS benchmark control ID, MITRE ATT&CK mapping, and\n    step-by-step remediation.\n\n    Args:\n        check_id: Finding check_id from assess_target results\n                  (e.g. \"privileged_mode\", \"host_pid\", \"missing_resource_limits\").\n    ",
+      "description": "Get remediation guidance for a specific security finding.\n\nUse after assess_target to get detailed fix instructions for findings.\nReturns CIS benchmark control ID, MITRE ATT&CK mapping, and\nstep-by-step remediation.\n\nArgs:\n    check_id: Finding check_id from assess_target results\n              (e.g. \"privileged_mode\", \"host_pid\", \"missing_resource_limits\").",
       "input_schema": {
         "properties": {
           "check_id": {
@@ -775,7 +775,7 @@
       }
     },
     "list_techniques": {
-      "description": "List available attack techniques with MITRE ATT&CK mappings.\n\n    Returns all registered techniques, optionally filtered by attack phase.\n    Use this to plan an attack path before executing techniques.\n\n    Args:\n        phase: Filter by phase (reconnaissance, credential-access,\n               privilege-escalation, lateral-movement, defense-validation).\n               Omit to list all.\n    ",
+      "description": "List available attack techniques with MITRE ATT&CK mappings.\n\nReturns all registered techniques, optionally filtered by attack phase.\nUse this to plan an attack path before executing techniques.\n\nArgs:\n    phase: Filter by phase (reconnaissance, credential-access,\n           privilege-escalation, lateral-movement, defense-validation).\n           Omit to list all.",
       "input_schema": {
         "properties": {
           "phase": {
@@ -796,7 +796,7 @@
       }
     },
     "reload_techniques": {
-      "description": "Reload technique definitions from disk.\n\n    Call after adding new YAML files to config/techniques/. The server\n    picks up new technique definitions without restart.\n\n    This enables runtime extension: drop a YAML file defining a new attack\n    technique and it becomes available as an MCP tool parameter.\n    ",
+      "description": "Reload technique definitions from disk.\n\nCall after adding new YAML files to config/techniques/. The server\npicks up new technique definitions without restart.\n\nThis enables runtime extension: drop a YAML file defining a new attack\ntechnique and it becomes available as an MCP tool parameter.",
       "input_schema": {
         "properties": {},
         "title": "reload_techniquesArguments",
@@ -804,7 +804,7 @@
       }
     },
     "validate_defense": {
-      "description": "Test whether security controls actually block attacks.\n\n    Safe for production: uses server-side dry-run for admission testing,\n    ephemeral probe pods with TTLs for network policy testing, and\n    read-only RBAC analysis.\n\n    Control types:\n      admission      \u2014 Tests Kyverno/OPA/PSA policies via dry-run=server\n      network-policy \u2014 Tests pod-to-pod isolation with ephemeral probes\n      rbac           \u2014 Analyzes role bindings for excessive permissions\n      all            \u2014 Runs all validators\n\n    Args:\n        namespace: Namespace to validate.\n        control_type: Type of control to test (admission, network-policy, rbac, all).\n        kubeconfig: Path to kubeconfig file (optional).\n    ",
+      "description": "Test whether security controls actually block attacks.\n\nSafe for production: uses server-side dry-run for admission testing,\nephemeral probe pods with TTLs for network policy testing, and\nread-only RBAC analysis.\n\nControl types:\n  admission      \u2014 Tests Kyverno/OPA/PSA policies via dry-run=server\n  network-policy \u2014 Tests pod-to-pod isolation with ephemeral probes\n  rbac           \u2014 Analyzes role bindings for excessive permissions\n  all            \u2014 Runs all validators\n\nArgs:\n    namespace: Namespace to validate.\n    control_type: Type of control to test (admission, network-policy, rbac, all).\n    kubeconfig: Path to kubeconfig file (optional).",
       "input_schema": {
         "properties": {
           "control_type": {
