@@ -1,0 +1,21 @@
+schemaVersion: kimera-kindharness/completion-rows/v1
+activeRows:
+  - token-usability-boundary
+  - networkpolicy-dataplane-deny
+  - networkpolicy-dataplane-allow
+  - runner-isolation-policy-installed
+  - cross-node-placement
+  - registered-operation-lifecycle
+  - unmanaged-namespace-rejection
+  - rbac-denial-surfacing
+  - same-namespace-owner-cascade
+  - cross-namespace-owner-collection
+  - finalizer-ordered-deletion
+  - guard-lease-release
+  - independent-cleanup-verification
+  - default-kubeconfig-isolation
+  - digest-pinned-image-resolvable
+  - zero-registry-egress
+  - exact-install-surface
+  - audit-comparison-on-captured-log
+  - ephemeral-apiserver-port

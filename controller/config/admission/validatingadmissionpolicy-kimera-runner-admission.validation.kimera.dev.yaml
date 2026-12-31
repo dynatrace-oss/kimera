@@ -12,6 +12,9 @@ spec:
       == ''true'')'
     name: admission-probe-dry-run-exemption
   matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
     - apiGroups:
       - ""
@@ -22,6 +25,7 @@ spec:
       - UPDATE
       resources:
       - pods
+      scope: '*'
     - apiGroups:
       - batch
       apiVersions:
@@ -31,6 +35,7 @@ spec:
       - UPDATE
       resources:
       - jobs
+      scope: '*'
   validations:
   - expression: '!(((has(object.metadata.labels) && ''kimera.dev/run-id'' in object.metadata.labels)
       || (object.kind == ''Job'' && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels)

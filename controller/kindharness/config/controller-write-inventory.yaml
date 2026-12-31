@@ -1,0 +1,2714 @@
+apiServerModuleContentDigest: aa213c670f863ec9bc1a88066a554375db88d4df3d7c4a1e503314509d7d503c
+apiServerModuleResolution:
+  apiServerModuleContentDigest: aa213c670f863ec9bc1a88066a554375db88d4df3d7c4a1e503314509d7d503c
+  module:
+    goModSum: h1:QUy1U4+PrzbJaM3XGu2tQ7U9A4udRRo5cyxkFX0GEds=
+    goVersion: 1.25.0
+    indirect: true
+    local: false
+    main: false
+    path: k8s.io/apiserver
+    replace: null
+    sum: h1:CUGo5o+7hW9GcAEF3x3usT3fX4f9r8xmgQeCBDaOgX4=
+    version: v0.35.0
+  moduleMode: readonly
+  workspaceMode: "off"
+censusFileSet:
+  files:
+  - path: api/apicommon/doc.go
+    sha256: 5f299064cc8bfa232f6c3ec386db67b9e02fe60c851b586784e025134ff3c348
+    size: 424
+  - path: api/apicommon/types.go
+    sha256: 4e7af2823a37e5105ad9df313b9d487cdced2f2fcaf165eb0a1ba88cb6a9ea4e
+    size: 2989
+  - path: api/apicommon/zz_generated.deepcopy.go
+    sha256: 33765bb28700fbd5c8069810f58d10032ce9fa5a3f416a6a8172a6c3db53bd58
+    size: 939
+  - path: api/evidence/v1alpha1/doc.go
+    sha256: a9c7cf8668eacb4c56501f6f7154d8de5327d68faecc2e80b12ba7a27e1624c6
+    size: 156
+  - path: api/evidence/v1alpha1/groupversion_info.go
+    sha256: 8509be9b1f39f587fc3e333db6b776901748a17bb002206c2fa1741ea2169866
+    size: 979
+  - path: api/evidence/v1alpha1/types.go
+    sha256: 2f7f2e0ecab088e447564c65f8fbc5a4db0dceec403d7340d16fd35489e4c53f
+    size: 8311
+  - path: api/evidence/v1alpha1/zz_generated.deepcopy.go
+    sha256: 8a7640f49d8d39f209df0ce4e570b2e350f62ca851e2b23162eb82cd74f6ed59
+    size: 8823
+  - path: api/remediation/v1alpha1/doc.go
+    sha256: 6bfeab39fd2f092fe1760e90320dc3e6f5de0c011932b438a0aec57de0d25387
+    size: 157
+  - path: api/remediation/v1alpha1/groupversion_info.go
+    sha256: 00920d083abc5dd3c11069ede91c182939f30eba6b8d6db5ffc71b2ea1c849af
+    size: 945
+  - path: api/remediation/v1alpha1/remediationplan_types.go
+    sha256: 9c91347cc25c90b9849a05620c1bcc05abdb09b364f6186ae6b0f5d057e4b9a4
+    size: 12859
+  - path: api/remediation/v1alpha1/zz_generated.deepcopy.go
+    sha256: 341db9acf6f7d1273181095147bb0b8f1c412fe967c772568e0fdf83f75e94d2
+    size: 8345
+  - path: api/validation/v1alpha1/approvalnonce_types.go
+    sha256: cda7df5810b089b322306c4091f4e42a8079bd1c63ee4402bf5d10f3e2913b0a
+    size: 4675
+  - path: api/validation/v1alpha1/doc.go
+    sha256: 3a57abdef95920d0f8a9c46e14aee9728422a58e9c9a8014298ca7649eb4caef
+    size: 164
+  - path: api/validation/v1alpha1/emergencycontrol_types.go
+    sha256: 035fb5002fdf93e91d16c48d2b787031a638ec5dffa7ad0e4d4297c2b886dcb0
+    size: 1755
+  - path: api/validation/v1alpha1/groupversion_info.go
+    sha256: 7019cbb6e8b15d371945a1f901dda8c6a94b23883998229a8ef01f8a94f16b14
+    size: 1279
+  - path: api/validation/v1alpha1/operationoutput_types.go
+    sha256: 0267920a032b07dcca22c656eee053c4bd674770bf522ee6cf91ecd9162e6086
+    size: 2717
+  - path: api/validation/v1alpha1/runrecoveryrecord_types.go
+    sha256: f0f02e18be76423e645c688a0db3d2a79fc2a8eb28750c39edcddb6039429997
+    size: 10982
+  - path: api/validation/v1alpha1/targetquarantine_types.go
+    sha256: 80062b1071ab2d6b4ea159b36d9e19a89722e71d3d70a19d4f37d691507980b1
+    size: 4986
+  - path: api/validation/v1alpha1/validationapproval_types.go
+    sha256: ad8f46c9c82ee70edc6454551a84b9ac420fa6fb6adb27e122c26196bdfa1cff
+    size: 3891
+  - path: api/validation/v1alpha1/validationrecipe_types.go
+    sha256: 9c6fadbcfeb254ef93a5fdef3d3c0cd5d8e14ac0b78ab8988d3610c1f3e21adb
+    size: 8753
+  - path: api/validation/v1alpha1/validationrun_types.go
+    sha256: 9024bf1748c345a8405c17b0bb4ff50f86884477776c1fd348999674c6006a1c
+    size: 19808
+  - path: api/validation/v1alpha1/zz_generated.deepcopy.go
+    sha256: 7157fd8fec9fb21f98d01f6f5f640eec2e7a832529544146c31e8052b90ae4bd
+    size: 34444
+  - path: approval/approval.go
+    sha256: a474cdec1ee625e731293fa3a4671540a35993c027442921a26a1d1488c0c15e
+    size: 15258
+  - path: approval/bundle.go
+    sha256: 83735cc58ae722d4152e950187ac63f06503c5755d283d3a4f691e27592f8ff7
+    size: 4428
+  - path: approval/receipt.go
+    sha256: 6b484b8596a6a9439e8edc1ffbdb71cddc9df577bb789a30fa265e0f6d32213b
+    size: 10913
+  - path: cmd/operator/config.go
+    sha256: 6a3b1395ed9d394b9c785687daf64f8f603f3b081806b0809c864d2662600538
+    size: 1176
+  - path: cmd/operator/main.go
+    sha256: 60e7d0e4333499b3a13345c0cdc92fe8cce83e57cd70d40553877e511296477c
+    size: 9564
+  - path: cmd/operator/scheme.go
+    sha256: e31b04b27564c769bbd3cbe2ada6f219ed7851c08ecd8c48a136303e2f742744
+    size: 859
+  - path: internal/apibreaker/breaker.go
+    sha256: 44fc7826b644fce8eb0c85356c201a3cedc8ab2c76f61c35fd8146aa2d60004e
+    size: 3385
+  - path: internal/apibreaker/metrics.go
+    sha256: 26db03a930a1088428b5e9533f556a46ceab159c311a360da75f54ee52c35bc9
+    size: 1020
+  - path: internal/apibreaker/registry.go
+    sha256: 67c1bbc970535efc3e59e3123d59a8a65e6330ff710af78105c84efdf13e0b46
+    size: 552
+  - path: internal/apibreaker/roundtripper.go
+    sha256: 2e7dc45e231b6aa67a35ebc55fdc97dc4d2af5316d83d2302bc3c8d4b22f8ef7
+    size: 3552
+  - path: internal/kubeerr/kubeerr.go
+    sha256: 652ed55081ece21495d81ad7dba74189329d65eb1f9081ca9dc680b9bbe3cbbb
+    size: 1029
+  - path: internal/nonceretention/controller.go
+    sha256: f7043c2f736bbcd4544c813fc2036cb70cf3cc3e6b4c086f69a746b296b20911
+    size: 977
+  - path: internal/nonceretention/reconciler.go
+    sha256: e31583b29f22a1cf2be000cc1c039e78d68b2d0eabfe2e32b4c3c07fa93637c2
+    size: 2334
+  - path: internal/operatorconfig/config.go
+    sha256: 585b60e6bdac423028b6d135d787525349d4927583fc84889eb2cceb56ca968f
+    size: 13922
+  - path: internal/recoveryreconcile/controller.go
+    sha256: b898de1261fe2b4caa0d9cc4b521b7dba812f1252d26c2e8373a7f00d0d374a1
+    size: 978
+  - path: internal/recoveryreconcile/copyevidence.go
+    sha256: e2a5330761f29059f1b5c9f032b496c76bfde2a14a04d4bd5acafa02b868bfed
+    size: 8112
+  - path: internal/recoveryreconcile/events.go
+    sha256: ec498002e50b7e6ca2e87fca01f011e5b678683a06bb68beb55dbbffe22c4840
+    size: 5026
+  - path: internal/recoveryreconcile/patch.go
+    sha256: 8f610ca539b86f3c4c667f3384f058e4ef86eddb8e8c8ca77f4e84e5833a5960
+    size: 6448
+  - path: internal/recoveryreconcile/reconciler.go
+    sha256: 898ec5fb5cae0c4932875995a46566ccd31a85f069bd7829762ff9ecd2097571
+    size: 19551
+  - path: internal/runcontrol/controlreconcile/controller.go
+    sha256: 3dd278ed1eaab0977da7a20c651bef34172aa13dabbb4bd73f520b91c96c4b35
+    size: 982
+  - path: internal/runcontrol/controlreconcile/reconciler.go
+    sha256: dd8f5f9f3ba28660c44021bfe03c269d47dbaa6e124a1517e19a9e4a340536c9
+    size: 1900
+  - path: internal/runcontrol/quarantine.go
+    sha256: 5a1ff9ebedf06c22a787f504f72074d1d1436de478ebb9c696e3c87cf6ce0796
+    size: 9440
+  - path: internal/runcontrol/semaphore.go
+    sha256: 2debbdf153aee2e24bd865e40a55719f6a1bcd5ed8b74ca44a69f970b71388ee
+    size: 2628
+  - path: internal/runcontrol/targetlock.go
+    sha256: b0fae0b8abea665efb82a83f51d0c7b8091587e3086ac8fdae17a2980dfff251
+    size: 11986
+  - path: internal/runexec/errors.go
+    sha256: 94dcf2533ecb033a125611cefc6b4f9a920a2ad47937f3905067f216a6d0ea96
+    size: 7746
+  - path: internal/runexec/jobrunner.go
+    sha256: bcac68d0081a535dd14a143f7b3e9b2942e9e00ec9fdd035c042722ce7739fdd
+    size: 13007
+  - path: internal/runexec/operation_adapter.go
+    sha256: 9fcc6d1b3ef6b59652bca17c7942f6fb6564abdfd27ce7b3bfd6f6ce7ee35c8d
+    size: 14739
+  - path: internal/runexec/registry.go
+    sha256: deac56c90a99863931939f30926147089377704301386c0df22040daee0c6f5d
+    size: 892
+  - path: internal/runexec/registry_production.go
+    sha256: 275378fa16380db68f8ac2e1aa2fe7282fd743c1911dc055c86fd62f5573b2dd
+    size: 1288
+  - path: internal/runexec/residual_scanner.go
+    sha256: ef5fee5315430fe4d8971f6979eb5a147428a50425baf7126fbf2d0aa2ba57ea
+    size: 3093
+  - path: internal/runexec/types.go
+    sha256: 34f5f75395be18c1272b25daf09e3bd279371442b5987e157762b5f5926f2f0f
+    size: 2690
+  - path: internal/runplan/binding.go
+    sha256: afb61f8b60ca86fc25e40f1b773751a37e0e3c1a9154aad33c2435e48d601cff
+    size: 7690
+  - path: internal/runplan/recipehash.go
+    sha256: e4ae5386f6cd5263cdd06fbffc882946c879ada17e01eaabd0a0bf74aa438a54
+    size: 3574
+  - path: internal/runreconcile/apierror.go
+    sha256: 741402ec4bb75c0775de76f710ea76715fed3339276799b766e658898ce1308c
+    size: 314
+  - path: internal/runreconcile/approval.go
+    sha256: 638a44667f83153eeb632b4a297d3507af124ce7ab13dcea262d872eba0c8b62
+    size: 16496
+  - path: internal/runreconcile/cleanup.go
+    sha256: 8bd0a325651d6c55faea78a9a9cdf0eefb847fbc020ecc43e01379b47c40d8ce
+    size: 34396
+  - path: internal/runreconcile/conditions.go
+    sha256: 82dfb3251d2c93c0ba738bba7219dbe24e99392e7348d6da0ba5a2329176cca1
+    size: 3102
+  - path: internal/runreconcile/controller.go
+    sha256: bd34cb67a4ae1960c04d080f2708118c7e1d4e442f2316cc1dc57941e742f295
+    size: 2006
+  - path: internal/runreconcile/environment.go
+    sha256: 17a4c36fd9275764dd59ddb1d851ea46ebf2b930bb4d24c4e252de6a65681ff6
+    size: 3134
+  - path: internal/runreconcile/evidence.go
+    sha256: fc99d60846139db6a96b32e707c52cf73fe1a9781e2b255586e7be55f76454c3
+    size: 2977
+  - path: internal/runreconcile/execution.go
+    sha256: 396b78876215509e86e6612d6f011ca23af3c417ee2ac2e98f832b0a72bd3061
+    size: 20679
+  - path: internal/runreconcile/finalizer.go
+    sha256: 4269e62b684790dc6443ca7c5b72e994f628fad0b14f9856af77ea288ff5678a
+    size: 4628
+  - path: internal/runreconcile/guard.go
+    sha256: a07cf12cdc23f55125d4ec46ba0358af35216b327062c6ec38fabcef30cc3357
+    size: 1821
+  - path: internal/runreconcile/metrics.go
+    sha256: 23b7e7e3978d1bd1584db52d60e31fedd4cf49cc64f5e501e41c8226aa5a6a27
+    size: 2192
+  - path: internal/runreconcile/migration.go
+    sha256: 6da8e3c91ade6bec5af8af28d05ba1a4fcd6c4243ea7122dcbf035abfa6f5567
+    size: 8673
+  - path: internal/runreconcile/mrr.go
+    sha256: 89a122a8fbbb1c5ac11b99282e8dbae844858ea8898c08d46c321542c2791c16
+    size: 5828
+  - path: internal/runreconcile/operations.go
+    sha256: dfcb2b1817bab20a39ca1f980f61ee6e9f64de86356b695e9eeb667b05d48f6b
+    size: 3835
+  - path: internal/runreconcile/operationsubmachine.go
+    sha256: 98609e6fd459f9d19d2b30e138cd670bab6d5f39e78af78b4abcf77a9d7c006d
+    size: 2649
+  - path: internal/runreconcile/preflight.go
+    sha256: 1fa5274e7f24a7fbab0bc2b0e675d313262e5ba7261501a87cf69988e574a8de
+    size: 2999
+  - path: internal/runreconcile/prepare.go
+    sha256: c8d8fa1140eb58ee7bfa32c2ba969e4b20697359051412249031a7488372936e
+    size: 9541
+  - path: internal/runreconcile/preparing_phases.go
+    sha256: 72861ff61014e4e9f2cfe287f7f2edeeb4df192bbda7e7ff67cf0d9f8a2e74b9
+    size: 12521
+  - path: internal/runreconcile/reconciler.go
+    sha256: 15b1ba2bcbccd6b1b75309c548e4e7229a929e98c02b9b655014c59b89d37e30
+    size: 17709
+  - path: internal/runreconcile/statemachine.go
+    sha256: 208e1461a5c2a0172ab213fec8ee545d8e620f10afb0b3004d5527d00d79085f
+    size: 7091
+  - path: internal/runreconcile/statuswriter.go
+    sha256: bd99992d90b9d16abf943fa483e968f28fb59228aff28199b5f1dc6e3950e007
+    size: 15756
+  - path: internal/runreconcile/suspend.go
+    sha256: 9d45fd37441f0e37da396467aae34714224c26164d228a02e280bdada54c8752
+    size: 2923
+  - path: internal/runreconcile/terminalfacts.go
+    sha256: aecdc3eefa3a44df72f31ba325450c99162f3c116a5096879fabde37f40df982
+    size: 5061
+  - path: internal/runreconcile/unjournaled.go
+    sha256: 0c7f1562d20c1680d8505052ecb39b09bea8845f992221cf37a5269827d3da16
+    size: 3506
+  - path: internal/runreconcile/validationfailure.go
+    sha256: 6da8a96ab4124589c8b0a6ca007765c7af0f883989fd8dc8d9f689cb9fe91466
+    size: 337
+  - path: operations/admission.go
+    sha256: 71cea856b103f14914b61a67b2663dc0f1dea94cf3ab000609b3827e1355dc0f
+    size: 10964
+  - path: operations/assert/check.go
+    sha256: 6d011f98f9dbdf5a2f0ff24d43f7bdc0b06deaea58dec14a5e963bb6e7f9f37d
+    size: 4390
+  - path: operations/assert/engine.go
+    sha256: bf8591e6dcba4e6c20dcd6f4d1e0432b8d88079ab026d7bb7b9e8d12f0ca0925
+    size: 4388
+  - path: operations/assert/legacy.go
+    sha256: bd3848c01d33083f0a42ad82aef8b985a3a1820b95826f15626058dbe6632cca
+    size: 5121
+  - path: operations/assert/result.go
+    sha256: 0979ab34cba680bfec7e5a5f5bbeab9c4a521ab097bebf3b98dbfa28bbb38e31
+    size: 1599
+  - path: operations/binding/registry.go
+    sha256: 2364ddc96ff8754ef04f48457740f272ae96fedc706f52e758d0c9b8cecdf5e5
+    size: 4928
+  - path: operations/document.go
+    sha256: 8fca0bc267c4ce5f151ff670b628d6156e7f299bf90aefe8e854d5adc5b22469
+    size: 16669
+  - path: operations/errors.go
+    sha256: ada7485bc60422466008b86bbad0b18554fdbd57828d4e9e6e460132c337ec0c
+    size: 2642
+  - path: operations/handler.go
+    sha256: 2519577e7ac5bf54a2e3d455fd13addfd0f57663e0ae1a1ef1099820ab884904
+    size: 3337
+  - path: operations/handlers/admission_cases.go
+    sha256: dcac683c886570b3873cb3b35a3e32d0cf2b3d97dae5337c9ab6957b46b79e47
+    size: 4244
+  - path: operations/handlers/admission_dry_run.go
+    sha256: b0948513885c07ec89c2ebfa5335064e273edbe7d87a610a8aa901be886ec6fc
+    size: 7363
+  - path: operations/handlers/assess_namespace.go
+    sha256: b848d2d906116a3a4229884acf39a06c0c2dc38d980e5cc640799ecacdcb3172
+    size: 6545
+  - path: operations/handlers/permission_probe.go
+    sha256: c3d166c10217ef1f2db0861be3a7ab8dc566d2e38eeaa0aaf7d4f4df5ac25d93
+    size: 7078
+  - path: operations/handlers/register.go
+    sha256: 672f59ae985adbd4f141ff363eaf0bb818b2af1332e58431bf5c5dd7ce524f0c
+    size: 1106
+  - path: operations/handlers/shared.go
+    sha256: cef57ea46711d6f14bfbff9b3c360eff23d20ea4b32ffd732960a3b2cce227cf
+    size: 1413
+  - path: operations/invocation.go
+    sha256: adf40a0f77685b8d54b4b12bf5e5b8a3319e2fc0d87ff2850791507337a8838f
+    size: 10030
+  - path: operations/opoutwrite/evidence.go
+    sha256: bb05bfc3fc54241d3eb3515335efd38fd438038881552d781dcbae5c0bb3af0f
+    size: 4014
+  - path: operations/opoutwrite/writer.go
+    sha256: 4441588bec46c4d36bd7bce1f8acd02d7b1e3641d52407920d23f66ff9bc172a
+    size: 8847
+  - path: operations/output.go
+    sha256: 9efd61e799a294282f2db08c77e17fb285196e38c6d8919a7119a91f600eb21c
+    size: 17729
+  - path: operations/parameters.go
+    sha256: d43903b1f322be5b9b7c024f397e1bdcc5ddc4bd6d2d8f1c70a7be684f4b7c33
+    size: 16303
+  - path: operations/projection.go
+    sha256: e6b3efaf9b25c95def4d477f71349c89fa91c61cc9ba796ff5df3f37824fc3d2
+    size: 5627
+  - path: operations/registry.go
+    sha256: 718ee08b81579bb6e3ad3ecf7dfdccb5487c45f91cf2218b3c10a452ffb870f9
+    size: 28775
+  - path: operations/riskorder/riskorder.go
+    sha256: 12341035fbd1e78dc2d0cad0ceb3d551276ad67730fdacaf22ea3fa125bf396b
+    size: 1244
+  - path: operations/vocab.go
+    sha256: 3e3317d98cff0bcc00d629bca355e42c6423af517e6cbf149c51979b64f18be3
+    size: 2609
+  - path: permdeny/classify.go
+    sha256: 832f40f4ec6d55a088cbf923fb2617d041a4947734dc4abce6a7ebc5d8c72373
+    size: 3720
+  pathCount: 105
+  schemaVersion: kimera-kindharness/census-file-set/v1
+  sha256: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
+clientGoModuleResolution:
+  clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
+  module:
+    goModSum: h1:q2E5AAyqcbeLGPdoRB+Nxe3KYTfPce1Dnu1myQdqz9o=
+    goVersion: 1.25.0
+    indirect: false
+    local: false
+    main: false
+    path: k8s.io/client-go
+    replace: null
+    sum: h1:IAW0ifFbfQQwQmga0UdoH0yvdqrbwMdq9vIFEhRpxBE=
+    version: v0.35.0
+  moduleMode: readonly
+  workspaceMode: "off"
+clientGoWriteSurfaceDigest: 93ca0b82edbaec2d1883de8db9e2999be8707c96cfc640001d75ea3e9b2badeb
+controllerRuntimeModuleContentDigest: 4d1e40c47a6f0b7d766dfc89356899d299187cb87021d135413c726cae6856c9
+controllerRuntimeModuleResolution:
+  controllerRuntimeModuleContentDigest: 4d1e40c47a6f0b7d766dfc89356899d299187cb87021d135413c726cae6856c9
+  module:
+    goModSum: h1:B6COOxKptp+YaUT5q4l6LqUJTRpizbgf9KSRNdQGns0=
+    goVersion: 1.25.0
+    indirect: false
+    local: false
+    main: false
+    path: sigs.k8s.io/controller-runtime
+    replace: null
+    sum: h1:Oh3FliXaA2CS1chpUXvjVNJtsvGZYUxQH8s7bvR7aXk=
+    version: v0.23.2
+  moduleMode: readonly
+  workspaceMode: "off"
+entries:
+- activation: active
+  apiGroup: ""
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: kimera-system
+  - namespace: unguard
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: events
+  scope: namespaced
+  shapeID: W01
+  sources:
+  - cmd/operator/main.go:142:EventSinkImpl
+  - cmd/operator/main.go:142:StartRecordingToSink
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: ""
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: All
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: unguard
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: nonpersistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: pods
+  scope: namespaced
+  shapeID: W02
+  sources:
+  - operations/handlers/admission_dry_run.go:90:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: authorization.k8s.io
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default),kimera-operator
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: nonpersistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: selfsubjectaccessreviews
+  scope: cluster
+  shapeID: W03
+  sources:
+  - internal/runreconcile/preflight.go:61:Create
+  - operations/handlers/admission_dry_run.go:60:Create
+  - operations/handlers/permission_probe.go:84:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: coordination.k8s.io
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namePrefix: kimera-ms-
+    namespace: kimera-system
+  - namePrefix: kimera-tl-w-
+    namespace: unguard
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: leases
+  scope: namespaced
+  shapeID: W04
+  sources:
+  - internal/runcontrol/targetlock.go:156:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: kimera-operator
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: approvalnonces
+  scope: cluster
+  shapeID: W05
+  sources:
+  - internal/runreconcile/approval.go:133:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: kimera-system
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: operationoutputs
+  scope: namespaced
+  shapeID: W06
+  sources:
+  - operations/opoutwrite/writer.go:93:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: targetquarantines
+  scope: cluster
+  shapeID: W07
+  sources:
+  - internal/runcontrol/quarantine.go:97:Create
+  subresource: ""
+  verb: create
+- activation: active
+  apiGroup: coordination.k8s.io
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: resourceversion,uid
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namePrefix: kimera-ms-
+    namespace: kimera-system
+  - namePrefix: kimera-tl-w-
+    namespace: unguard
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: absent
+  reachability: active-production
+  resource: leases
+  scope: namespaced
+  shapeID: W08
+  sources:
+  - internal/runcontrol/targetlock.go:343:Delete
+  subresource: ""
+  verb: delete
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: resourceversion,uid
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: absent
+  reachability: active-production
+  resource: approvalnonces
+  scope: cluster
+  shapeID: W09
+  sources:
+  - internal/nonceretention/reconciler.go:69:Delete
+  subresource: ""
+  verb: delete
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: resourceversion,uid
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: absent
+  reachability: active-production
+  resource: targetquarantines
+  scope: cluster
+  shapeID: W10
+  sources:
+  - internal/runcontrol/quarantine.go:216:Delete
+  subresource: ""
+  verb: delete
+- activation: active
+  apiGroup: ""
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: kimera-system
+  - namespace: unguard
+  origin: direct-operator
+  patchType: application/strategic-merge-patch+json
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: events
+  scope: namespaced
+  shapeID: W11
+  sources:
+  - cmd/operator/main.go:142:EventSinkImpl
+  - cmd/operator/main.go:142:StartRecordingToSink
+  subresource: ""
+  verb: patch
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: application/merge-patch+json
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: runrecoveryrecords
+  scope: cluster
+  shapeID: W12
+  sources:
+  - internal/recoveryreconcile/patch.go:124:Patch
+  subresource: status
+  verb: patch
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: kimera-system
+  origin: direct-operator
+  patchType: application/merge-patch+json
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: validationruns
+  scope: namespaced
+  shapeID: W13
+  sources:
+  - internal/runreconcile/statuswriter.go:201:Patch
+  subresource: status
+  verb: patch
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: emergencycontrols
+  scope: cluster
+  shapeID: W14
+  sources:
+  - internal/runcontrol/controlreconcile/reconciler.go:49:Update
+  subresource: status
+  verb: update
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: ""
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: targetquarantines
+  scope: cluster
+  shapeID: W15
+  sources:
+  - internal/runcontrol/quarantine.go:117:Update
+  subresource: status
+  verb: update
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: kimera-operator
+  instances:
+  - namespace: kimera-system
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: validationapprovals
+  scope: namespaced
+  shapeID: W16
+  sources:
+  - internal/runreconcile/approval.go:304:Update
+  subresource: status
+  verb: update
+- activation: active
+  apiGroup: validation.kimera.dev
+  class: direct.operator
+  coverageClass: continuous-runtime
+  coverageReason: ""
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances:
+  - namespace: kimera-system
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: active-production
+  resource: validationruns
+  scope: namespaced
+  shapeID: W17
+  sources:
+  - internal/recoveryreconcile/reconciler.go:332:Update
+  - internal/runreconcile/finalizer.go:50:Update
+  - internal/runreconcile/finalizer.go:77:Update
+  subresource: ""
+  verb: update
+- activation: inactive
+  apiGroup: batch
+  class: executor.production-registry
+  coverageClass: inactive
+  coverageReason: inactive-production-registry-no-runner-job
+  deletePreconditions: not-applicable
+  dryRun: All
+  executionIdentity: operator-manager
+  fieldOwner: kimera-operator
+  instances: []
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: nonpersistent
+  propagationPolicy: not-applicable
+  reachability: inactive-production-registry-no-runner-job
+  resource: jobs
+  scope: namespaced
+  sources:
+  - internal/runexec/jobrunner.go:223:Create
+  - internal/runexec/jobrunner.go:231:Create
+  subresource: ""
+  verb: create
+- activation: inactive
+  apiGroup: batch
+  class: executor.production-registry
+  coverageClass: inactive
+  coverageReason: inactive-production-registry-no-runner-job
+  deletePreconditions: not-applicable
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: kimera-operator
+  instances: []
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: not-applicable
+  reachability: inactive-production-registry-no-runner-job
+  resource: jobs
+  scope: namespaced
+  sources:
+  - internal/runexec/jobrunner.go:250:Create
+  subresource: ""
+  verb: create
+- activation: inactive
+  apiGroup: batch
+  class: executor.production-registry
+  coverageClass: inactive
+  coverageReason: inactive-production-registry-no-runner-job
+  deletePreconditions: uid
+  dryRun: absent
+  executionIdentity: operator-manager
+  fieldOwner: (default)
+  instances: []
+  origin: direct-operator
+  patchType: not-applicable
+  persistenceFamily: persistent
+  propagationPolicy: Background
+  reachability: inactive-production-registry-no-runner-job
+  resource: jobs
+  scope: namespaced
+  sources:
+  - internal/runexec/jobrunner.go:334:Delete
+  subresource: ""
+  verb: delete
+externalImportClosure:
+  importCount: 31
+  imports:
+  - github.com/prometheus/client_golang/prometheus
+  - k8s.io/api/authorization/v1
+  - k8s.io/api/batch/v1
+  - k8s.io/api/coordination/v1
+  - k8s.io/api/core/v1
+  - k8s.io/apimachinery/pkg/api/equality
+  - k8s.io/apimachinery/pkg/api/errors
+  - k8s.io/apimachinery/pkg/api/resource
+  - k8s.io/apimachinery/pkg/apis/meta/v1
+  - k8s.io/apimachinery/pkg/apis/meta/v1/unstructured
+  - k8s.io/apimachinery/pkg/runtime
+  - k8s.io/apimachinery/pkg/runtime/schema
+  - k8s.io/apimachinery/pkg/types
+  - k8s.io/apimachinery/pkg/util/validation
+  - k8s.io/apimachinery/pkg/watch
+  - k8s.io/client-go/kubernetes
+  - k8s.io/client-go/kubernetes/scheme
+  - k8s.io/client-go/kubernetes/typed/core/v1
+  - k8s.io/client-go/rest
+  - k8s.io/client-go/tools/events
+  - k8s.io/client-go/tools/record
+  - k8s.io/client-go/util/retry
+  - sigs.k8s.io/controller-runtime
+  - sigs.k8s.io/controller-runtime/pkg/cache
+  - sigs.k8s.io/controller-runtime/pkg/client
+  - sigs.k8s.io/controller-runtime/pkg/controller
+  - sigs.k8s.io/controller-runtime/pkg/handler
+  - sigs.k8s.io/controller-runtime/pkg/manager
+  - sigs.k8s.io/controller-runtime/pkg/metrics
+  - sigs.k8s.io/controller-runtime/pkg/metrics/server
+  - sigs.k8s.io/controller-runtime/pkg/reconcile
+  schemaVersion: kimera-kindharness/external-import-closure/v1
+frameworkConfigurationProjection:
+  fields:
+  - class: injection
+    path: BaseContext
+    provenance: default
+    value: manager.defaultBaseContext
+  - class: cache
+    path: Cache.ByObject
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.DefaultEnableWatchBookmarks
+    provenance: default
+    value: true
+  - class: cache
+    path: Cache.DefaultFieldSelector
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.DefaultLabelSelector
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.DefaultNamespaces
+    provenance: symbolic
+    value:
+      expression: 'map[string]cache.Config{operatorNamespace: {}}'
+      key: operatorNamespace
+      value: {}
+  - class: cache
+    path: Cache.DefaultTransform
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.DefaultUnsafeDisableDeepCopy
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.DefaultWatchErrorHandler
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.HTTPClient
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.Mapper
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.NewInformer
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.ReaderFailOnMissingInformer
+    provenance: explicit
+    value: true
+  - class: cache
+    path: Cache.Scheme
+    provenance: zero
+    value: null
+  - class: cache
+    path: Cache.SyncPeriod
+    provenance: default
+    value: 36000000000000
+  - class: client-wire
+    path: Client.Cache
+    provenance: zero
+    value: null
+  - class: client-cache
+    path: Client.Cache.DisableFor
+    provenance: zero
+    value: null
+  - class: client-cache
+    path: Client.Cache.Reader
+    provenance: zero
+    value: null
+  - class: client-cache
+    path: Client.Cache.Unstructured
+    provenance: zero
+    value: false
+  - class: client-wire
+    path: Client.DryRun
+    provenance: zero
+    value: null
+  - class: client-wire
+    path: Client.FieldOwner
+    provenance: zero
+    value: ""
+  - class: client-wire
+    path: Client.FieldValidation
+    provenance: zero
+    value: ""
+  - class: client-wire
+    path: Client.HTTPClient
+    provenance: zero
+    value: null
+  - class: client-wire
+    path: Client.Mapper
+    provenance: zero
+    value: null
+  - class: client-wire
+    path: Client.Scheme
+    provenance: zero
+    value: null
+  - class: controller-execution
+    path: Controller.CacheSyncTimeout
+    provenance: default
+    value: 120000000000
+  - class: controller-execution
+    path: Controller.EnableWarmup
+    provenance: default
+    value: false
+  - class: controller-execution
+    path: Controller.GroupKindConcurrency
+    provenance: zero
+    value: null
+  - class: controller-execution
+    path: Controller.Logger
+    provenance: default
+    value: manager-logger
+  - class: controller-execution
+    path: Controller.MaxConcurrentReconciles
+    provenance: default
+    value: 1
+  - class: controller-execution
+    path: Controller.NeedLeaderElection
+    provenance: default
+    value: true
+  - class: controller-execution
+    path: Controller.ReconciliationTimeout
+    provenance: zero
+    value: 0
+  - class: controller-execution
+    path: Controller.RecoverPanic
+    provenance: default
+    value: true
+  - class: controller-execution
+    path: Controller.SkipNameValidation
+    provenance: default
+    value: false
+  - class: controller-execution
+    path: Controller.UsePriorityQueue
+    provenance: default
+    value: true
+  - class: injection
+    path: EventBroadcaster
+    provenance: default
+    value: manager.default-event-broadcasters
+  - class: shutdown
+    path: GracefulShutdownTimeout
+    provenance: default
+    value: 30000000000
+  - class: local-serving
+    path: HealthProbeBindAddress
+    provenance: explicit
+    value: :8081
+  - class: leader-election
+    path: LeaderElection
+    provenance: explicit
+    value: false
+  - class: injection
+    path: LeaderElectionConfig
+    provenance: zero
+    value: null
+  - class: leader-election
+    path: LeaderElectionID
+    provenance: zero
+    value: ""
+  - class: leader-election
+    path: LeaderElectionLabels
+    provenance: zero
+    value: null
+  - class: leader-election
+    path: LeaderElectionNamespace
+    provenance: zero
+    value: ""
+  - class: leader-election
+    path: LeaderElectionReleaseOnCancel
+    provenance: zero
+    value: false
+  - class: leader-election
+    path: LeaderElectionResourceLock
+    provenance: default
+    value: leases
+  - class: injection
+    path: LeaderElectionResourceLockInterface
+    provenance: zero
+    value: null
+  - class: leader-election
+    path: LeaseDuration
+    provenance: default
+    value: 15000000000
+  - class: local-serving
+    path: LivenessEndpointName
+    provenance: default
+    value: /healthz
+  - class: injection
+    path: Logger
+    provenance: default
+    value: sigs.k8s.io/controller-runtime/pkg/log.Log
+  - class: injection
+    path: MapperProvider
+    provenance: zero
+    value: null
+  - class: metrics
+    path: Metrics.BindAddress
+    provenance: explicit
+    value: :8443
+  - class: metrics
+    path: Metrics.CertDir
+    provenance: default
+    value: os.TempDir()/k8s-metrics-server/serving-certs
+  - class: metrics
+    path: Metrics.CertName
+    provenance: default
+    value: tls.crt
+  - class: metrics
+    path: Metrics.ExtraHandlers
+    provenance: zero
+    value: null
+  - class: metrics
+    path: Metrics.FilterProvider
+    provenance: zero
+    value: null
+  - class: metrics
+    path: Metrics.KeyName
+    provenance: default
+    value: tls.key
+  - class: metrics
+    path: Metrics.ListenConfig
+    provenance: zero
+    value: null
+  - class: metrics
+    path: Metrics.SecureServing
+    provenance: explicit
+    value: true
+  - class: metrics
+    path: Metrics.TLSOpts
+    provenance: zero
+    value: null
+  - class: injection
+    path: NewCache
+    provenance: zero
+    value: null
+  - class: injection
+    path: NewClient
+    provenance: zero
+    value: null
+  - class: local-serving
+    path: PprofBindAddress
+    provenance: zero
+    value: ""
+  - class: local-serving
+    path: ReadinessEndpointName
+    provenance: default
+    value: /readyz
+  - class: leader-election
+    path: RenewDeadline
+    provenance: default
+    value: 10000000000
+  - class: leader-election
+    path: RetryPeriod
+    provenance: default
+    value: 2000000000
+  - class: write-shape
+    path: Scheme
+    provenance: symbolic
+    value:
+      expression: scheme
+  - class: injection
+    path: WebhookServer
+    provenance: default
+    value: webhook.NewServer(webhook.Options{})
+  managerOptionCount: 28
+  runnables:
+  - github.com/dynatrace-oss/kimera/controller/cmd/operator.newLegacyEventRecorder
+  schemaVersion: kimera-kindharness/framework-configuration/v1
+  scheme:
+    fileSHA256:
+      api/evidence/v1alpha1/groupversion_info.go: 8509be9b1f39f587fc3e333db6b776901748a17bb002206c2fa1741ea2169866
+      api/remediation/v1alpha1/groupversion_info.go: 00920d083abc5dd3c11069ede91c182939f30eba6b8d6db5ffc71b2ea1c849af
+      api/validation/v1alpha1/groupversion_info.go: 7019cbb6e8b15d371945a1f901dda8c6a94b23883998229a8ef01f8a94f16b14
+      cmd/operator/scheme.go: e31b04b27564c769bbd3cbe2ada6f219ed7851c08ecd8c48a136303e2f742744
+    registrations:
+    - github.com/dynatrace-oss/kimera/controller/api/evidence/v1alpha1.AddToScheme
+    - github.com/dynatrace-oss/kimera/controller/api/remediation/v1alpha1.AddToScheme
+    - github.com/dynatrace-oss/kimera/controller/api/validation/v1alpha1.AddToScheme
+    - k8s.io/client-go/kubernetes/scheme.AddToScheme
+frameworkEntries:
+- activationCondition: direct certificate helper import, constructor, method or type
+    use
+  class: clientgo.certificate-csr
+  disposition: no production use
+  frameworkModule: k8s.io/client-go
+  frameworkVersion: v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - util/certificate/csr/csr.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: rest or clientcmd construction outside the single reviewed
+    seam
+  class: clientgo.config-construction
+  disposition: single ctrl.GetConfig seam
+  frameworkModule: k8s.io/client-go
+  frameworkVersion: v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - rest/config.go
+  - tools/clientcmd/loader.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: custom or hidden event sink construction
+  class: clientgo.event-sink
+  disposition: explicit core sink is direct event write shapes
+  frameworkModule: k8s.io/client-go
+  frameworkVersion: v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - tools/record/event.go
+  - tools/events/event_broadcaster.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: direct client-go leader-election import, constructor, method
+    or type use
+  class: clientgo.leader-election
+  disposition: no direct production use
+  frameworkModule: k8s.io/client-go
+  frameworkVersion: v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - tools/leaderelection/leaderelection.go
+  - tools/leaderelection/resourcelock/leaselock.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: remotecommand or portforward import, constructor, method or
+    type use
+  class: clientgo.streaming
+  disposition: no production use
+  frameworkModule: k8s.io/client-go
+  frameworkVersion: v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - tools/remotecommand/spdy.go
+  - tools/remotecommand/websocket.go
+  - tools/portforward/portforward.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: client interceptor import or constructor use
+  class: cr.client-interceptor
+  disposition: no production use
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/interceptor/intercept.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: uncataloged client constructor or write-wire wrapper use
+  class: cr.client.constructor-wrapper
+  disposition: one exact direct uncached evidence client; wrappers remain unsupported
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  - pkg/client/dryrun.go
+  - pkg/client/fieldowner.go
+  - pkg/client/fieldvalidation.go
+  - cmd/operator/main.go:238:client.New
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: controllerutil or ctrl CreateOrUpdate/CreateOrPatch use
+  class: cr.controllerutil.write-helper
+  disposition: no production use
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/controller/controllerutil/controllerutil.go
+  - alias.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: envtest or komega production use
+  class: cr.envtest.test-helper
+  disposition: no production use
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/envtest/crd.go
+  - pkg/envtest/webhook.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: direct controller-runtime leader lock construction
+  class: cr.leaderelection.direct-lock
+  disposition: no production use
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/leaderelection/leader_election.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: external or unresolved manager Runnable provenance
+  class: cr.manager.add-runnable
+  disposition: in-module runnable constructors
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: cache configuration drift affecting list/watch behavior
+  class: cr.manager.cache-populate
+  disposition: namespace-restricted fail-closed cache
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/cache/cache.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: nonzero manager client DryRun, FieldOwner or FieldValidation
+  class: cr.manager.client-wire
+  disposition: manager client wire options
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: production use of a manager legacy event recorder outside the
+    reviewed explicit sink
+  class: cr.manager.events.core
+  disposition: manager provider absent; explicit legacy recorder is direct event write
+    shapes
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/internal/recorder/recorder.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: production use of a manager events.k8s.io recorder
+  class: cr.manager.events.v1
+  disposition: manager events.k8s.io recorder absent
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/internal/recorder/recorder.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero BaseContext
+  class: cr.manager.injection.base-context
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Cache.NewInformer
+  class: cr.manager.injection.cache-new-informer
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/cache/cache.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Cache.DefaultTransform
+  class: cr.manager.injection.cache-transform
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/cache/cache.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Cache.DefaultWatchErrorHandler
+  class: cr.manager.injection.cache-watch-error-handler
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/cache/cache.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Client.Cache.Reader
+  class: cr.manager.injection.client-cache-reader
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Client.HTTPClient
+  class: cr.manager.injection.client-http-client
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Client.Mapper
+  class: cr.manager.injection.client-mapper
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Client.Scheme other than the cataloged manager scheme
+  class: cr.manager.injection.client-scheme
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/client.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Controller.Logger sink
+  class: cr.manager.injection.controller-logger-sink
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/config/controller.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero EventBroadcaster
+  class: cr.manager.injection.event-broadcaster
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero LeaderElectionConfig
+  class: cr.manager.injection.leader-election-config
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero LeaderElectionResourceLockInterface
+  class: cr.manager.injection.leader-election-lock-interface
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero manager logger sink
+  class: cr.manager.injection.logger-sink
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero MapperProvider
+  class: cr.manager.injection.mapper-provider
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Metrics.ExtraHandlers or AddMetricsServerExtraHandler
+    registration
+  class: cr.manager.injection.metrics-extra-handlers
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/metrics/server/server.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Metrics.ListenConfig
+  class: cr.manager.injection.metrics-listen-control
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/metrics/server/server.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero Metrics.TLSOpts
+  class: cr.manager.injection.metrics-tlsopts
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/metrics/server/server.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonnil metrics filter other than filters.WithAuthenticationAndAuthorization
+  class: cr.manager.injection.metrics-unknown-filter
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/metrics/server/server.go
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero NewCache or cache constructor input
+  class: cr.manager.injection.new-cache
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero NewClient
+  class: cr.manager.injection.new-client
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: AddHealthzCheck or AddReadyzCheck registration
+  class: cr.manager.injection.probe-checks
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: nonzero WebhookServer
+  class: cr.manager.injection.webhook-server
+  disposition: zero in production manager seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: LeaderElection=true with statically resolved namespace and
+    ID, leases lock and no custom lock or alternate configuration
+  class: cr.manager.leader-election.lease-lock
+  disposition: leader-election configuration
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  - pkg/leaderelection/leader_election.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: serving or controller configuration drift
+  class: cr.manager.local-serving-controller
+  disposition: local serving and controller configuration
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/manager/manager.go
+  - pkg/config/controller.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: exact filters.WithAuthenticationAndAuthorization installed
+    on an enabled metrics server
+  class: cr.manager.metrics.authn-authz
+  disposition: cataloged authentication filter
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/metrics/server/server.go
+  - pkg/metrics/filters/filters.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: scheme registration drift or an unresolved registration
+  class: cr.manager.scheme-registration
+  disposition: exact buildScheme seam
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - cmd/operator/scheme.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+- activationCondition: webhook registration or WebhookManagedBy use
+  class: cr.webhook.admission-conversion
+  disposition: no production registration
+  frameworkModule: sigs.k8s.io/controller-runtime
+  frameworkVersion: v0.23.2
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/webhook/server.go
+  - pkg/builder/webhook.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+- activationCondition: fake client or client-go testing production use
+  class: framework.test-double
+  disposition: no production use
+  frameworkModule: sigs.k8s.io/controller-runtime+k8s.io/client-go
+  frameworkVersion: v0.23.2+v0.35.0
+  measurementActivationRule: activation changes the write-inventory digest, invalidates
+    prior measurement evidence and requires measurement construction before evidence
+    counts
+  sourceEvidence:
+  - pkg/client/fake/client.go
+  - testing/fixture.go
+  state: inactive
+  wireOptions:
+    dryRun: absent
+    fieldOwner: framework-default
+    fieldValidation: default
+  writes: null
+  zeroCandidateProof:
+    candidateCount: 0
+    censusFileSetDigest: 2efd6de3dd609d2c38b3c095485088cc81a32496672632ffda28b31b6cf4c967
+    constructorCount: 0
+    importCount: 0
+    proofState: zero-candidates
+    scannedFileCount: 105
+    useCount: 0
+operatorDeploymentCredentialProjection:
+  container:
+    allowPrivilegeEscalation: false
+    args: []
+    capabilitiesAdd: []
+    capabilitiesDrop:
+    - ALL
+    command:
+    - /kimera-operator
+    envFrom: []
+    imagePullPolicy: Never
+    imageReference: harness-local
+    lifecycle: absent
+    livenessProbe: absent
+    name: operator
+    readOnlyRootFilesystem: true
+    readinessProbe: absent
+    startupProbe: absent
+  environment:
+    allowlist:
+    - KIMERA_APPROVAL_AWAIT_TIMEOUT
+    - KIMERA_APPROVAL_NONCE_RETENTION
+    - KIMERA_BREAKER_CALL_TIMEOUT
+    - KIMERA_BREAKER_FAILURE_THRESHOLD
+    - KIMERA_BREAKER_HALF_OPEN_PROBES
+    - KIMERA_BREAKER_OPEN_DURATION
+    - KIMERA_CLEANUP_RETRY_WINDOW
+    - KIMERA_CLUSTER_UID
+    - KIMERA_EMERGENCY_CONTROL_NAME
+    - KIMERA_MANAGED_NAMESPACES
+    - KIMERA_MAX_CONCURRENCY
+    - KIMERA_MAX_MUTATIONS
+    - KIMERA_MAX_OPERATIONS
+    - KIMERA_MAX_WALL_CLOCK_SECONDS
+    - KIMERA_MUTATION_SLOTS
+    - KIMERA_OBSERVATION_WINDOW
+    - KIMERA_OPERATOR_NAMESPACE
+    - KIMERA_RECOVERY_RESUME_INTERVAL
+    - KIMERA_RUNNER_SERVICE_ACCOUNTS
+    - KIMERA_TRUST_BUNDLE_PATH
+    entries:
+    - name: KIMERA_APPROVAL_AWAIT_TIMEOUT
+      value: 120s
+    - name: KIMERA_APPROVAL_NONCE_RETENTION
+      value: 1h
+    - name: KIMERA_BREAKER_CALL_TIMEOUT
+      value: 10s
+    - name: KIMERA_BREAKER_FAILURE_THRESHOLD
+      value: "5"
+    - name: KIMERA_BREAKER_HALF_OPEN_PROBES
+      value: "1"
+    - name: KIMERA_BREAKER_OPEN_DURATION
+      value: 30s
+    - name: KIMERA_CLEANUP_RETRY_WINDOW
+      value: 300s
+    - name: KIMERA_CLUSTER_UID
+      value: '{kube-system-uid}'
+    - name: KIMERA_EMERGENCY_CONTROL_NAME
+      value: global
+    - name: KIMERA_MANAGED_NAMESPACES
+      value: unguard={unguard-uid}
+    - name: KIMERA_MAX_CONCURRENCY
+      value: "2"
+    - name: KIMERA_MAX_MUTATIONS
+      value: "16"
+    - name: KIMERA_MAX_OPERATIONS
+      value: "8"
+    - name: KIMERA_MAX_WALL_CLOCK_SECONDS
+      value: "600"
+    - name: KIMERA_MUTATION_SLOTS
+      value: "1"
+    - name: KIMERA_OBSERVATION_WINDOW
+      value: 120s
+    - name: KIMERA_OPERATOR_NAMESPACE
+      value: kimera-system
+    - name: KIMERA_RECOVERY_RESUME_INTERVAL
+      value: 10m
+    - name: KIMERA_RUNNER_SERVICE_ACCOUNTS
+      value: api-observer=kimera-runner-api-observer,connectivity-probe=kimera-runner-connectivity-probe,boundary-probe=kimera-runner-boundary-probe,measurement=kimera-runner-measurement
+    - name: KIMERA_TRUST_BUNDLE_PATH
+      value: /etc/kimera/trust/bundle.json
+  imageBuildClosure:
+    additionalInstructions: 0
+    base: scratch
+    copiedEntries:
+    - /kimera-operator
+    dockerfilePath: controller/kindharness/image/Dockerfile.operator
+    dockerfileSHA256: ae1cc38e5a9f40ebcad2a6c716ee98aab987300b6dbda144af39c68c0e82fa9c
+    entrypoint:
+    - /kimera-operator
+    imageEnvironmentKeys: []
+    mode: harness-build
+    numericUser: 65532
+  pod:
+    applicationContainers: 1
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    ephemeralContainers: 0
+    hostIPC: absent
+    hostNetwork: absent
+    hostPID: absent
+    imagePullSecrets: []
+    initContainers: 0
+    securityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    shareProcessNamespace: absent
+  schemaVersion: kimera-kindharness/operator-deployment-credential/v1
+  serviceAccount:
+    name: kimera-controller
+    namespace: kimera-system
+    objectAutomountKey: absent
+    objectImagePullSecretEntries: []
+    objectSecretReferences: []
+    podAutomountToken: false
+    podServiceAccountName: kimera-controller
+  systemEnvironmentKeys:
+  - KUBERNETES_PORT
+  - KUBERNETES_PORT_443_TCP
+  - KUBERNETES_PORT_443_TCP_ADDR
+  - KUBERNETES_PORT_443_TCP_PORT
+  - KUBERNETES_PORT_443_TCP_PROTO
+  - KUBERNETES_SERVICE_HOST
+  - KUBERNETES_SERVICE_PORT
+  - KUBERNETES_SERVICE_PORT_HTTPS
+  volumeMounts:
+  - mountPath: /etc/kimera/trust
+    mountPropagation: absent
+    name: trust-bundle
+    readOnly: true
+    subPath: ""
+    subPathExpr: ""
+  - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+    mountPropagation: absent
+    name: service-account-credentials
+    readOnly: true
+    subPath: ""
+    subPathExpr: ""
+  volumes:
+  - configMap:
+      defaultMode: 292
+      items:
+      - key: bundle.json
+        path: bundle.json
+      name: kimera-trust-bundle
+      optional: absent
+    name: trust-bundle
+  - name: service-account-credentials
+    projected:
+      defaultMode: 292
+      sources:
+      - serviceAccountToken:
+          audience: absent
+          expirationSeconds: 3600
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+          optional: absent
+restConfigInputProjection:
+  configSeam:
+    constructor: ctrl.GetConfig
+    copySeams:
+    - controller-runtime manager rest.CopyConfig
+    executionMutex: main dispatches exactly one manager or subcommand path
+    mutationSeams:
+    - instrumentRESTConfig
+    processOccurrences: 1
+    staticOccurrences: 1
+  configs:
+  - construction: manager-mode ctrl.GetConfig, mutated in place by instrumentRESTConfig
+    consumers:
+    - manager cluster machinery
+    - executor clientset
+    - direct evidence client
+    - explicit event recorder client
+    - inactive core Event client of the unused manager-level recorder provider
+    - two framework events.k8s.io sink clients
+    fields:
+    - class: endpoint-routing
+      disposition: zero
+      effective: zero
+      path: APIPath
+    - class: credential-provider
+      disposition: nil
+      effective: nil
+      path: AuthConfigPersister
+    - class: credential-provider
+      disposition: nil
+      effective: nil
+      path: AuthProvider
+    - class: static-credential
+      disposition: symbolic
+      effective: projected-service-account-token
+      path: BearerToken
+    - class: static-credential
+      disposition: exact
+      effective: /var/run/secrets/kubernetes.io/serviceaccount/token
+      path: BearerTokenFile
+    - class: rate-warning-behavior
+      disposition: zero
+      effective: zero
+      path: Burst
+    - class: content-wire
+      disposition: zero
+      effective: zero
+      path: ContentConfig.AcceptContentTypes
+    - class: content-wire
+      disposition: zero
+      effective: zero
+      path: ContentConfig.ContentType
+    - class: content-wire
+      disposition: nil
+      effective: nil
+      path: ContentConfig.GroupVersion
+    - class: content-wire
+      disposition: nil
+      effective: nil
+      path: ContentConfig.NegotiatedSerializer
+    - class: transport-composition
+      disposition: nil
+      effective: nil
+      path: Dial
+    - class: request-identity-behavior
+      disposition: "false"
+      effective: "false"
+      path: DisableCompression
+    - class: credential-provider
+      disposition: nil
+      effective: nil
+      path: ExecProvider
+    - class: endpoint-routing
+      disposition: symbolic
+      effective: symbolic-in-cluster-endpoint
+      path: Host
+    - class: impersonation
+      disposition: nil
+      effective: nil
+      path: Impersonate.Extra
+    - class: impersonation
+      disposition: nil
+      effective: nil
+      path: Impersonate.Groups
+    - class: impersonation
+      disposition: zero
+      effective: zero
+      path: Impersonate.UID
+    - class: impersonation
+      disposition: zero
+      effective: zero
+      path: Impersonate.UserName
+    - class: static-credential
+      disposition: zero
+      effective: zero
+      path: Password
+    - class: transport-composition
+      disposition: nil
+      effective: nil
+      path: Proxy
+    - class: rate-warning-behavior
+      disposition: resolved
+      effective: controller-runtime-negative-one
+      path: QPS
+    - class: rate-warning-behavior
+      disposition: nil
+      effective: nil
+      path: RateLimiter
+    - class: tls
+      disposition: nil
+      effective: nil
+      path: TLSClientConfig.CAData
+    - class: tls
+      disposition: exact
+      effective: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      path: TLSClientConfig.CAFile
+    - class: tls
+      disposition: nil
+      effective: nil
+      path: TLSClientConfig.CertData
+    - class: tls
+      disposition: zero
+      effective: zero
+      path: TLSClientConfig.CertFile
+    - class: tls
+      disposition: "false"
+      effective: "false"
+      path: TLSClientConfig.Insecure
+    - class: tls
+      disposition: nil
+      effective: nil
+      path: TLSClientConfig.KeyData
+    - class: tls
+      disposition: zero
+      effective: zero
+      path: TLSClientConfig.KeyFile
+    - class: tls
+      disposition: nil
+      effective: nil
+      path: TLSClientConfig.NextProtos
+    - class: tls
+      disposition: zero
+      effective: zero
+      path: TLSClientConfig.ServerName
+    - class: request-identity-behavior
+      disposition: zero
+      effective: zero
+      path: Timeout
+    - class: transport-composition
+      disposition: nil
+      effective: nil
+      path: Transport
+    - class: request-identity-behavior
+      disposition: zero
+      effective: zero
+      path: UserAgent
+    - class: static-credential
+      disposition: zero
+      effective: zero
+      path: Username
+    - class: rate-warning-behavior
+      disposition: nil
+      effective: nil
+      path: WarningHandler
+    - class: rate-warning-behavior
+      disposition: nil
+      effective: nil
+      path: WarningHandlerWithContext
+    - class: transport-composition
+      disposition: exact
+      effective: exact-api-breaker-wrapper
+      path: WrapTransport
+    identity: manager-shared
+  fieldCount: 38
+  schemaVersion: kimera-kindharness/rest-config-input/v2
+schemaVersion: kimera-kindharness/controller-write-inventory/v3
+supplementalReads:
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get approvalnonces
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: approvalnonces
+    resource: approvalnonces
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get emergencycontrols
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: emergencycontrols
+    resource: emergencycontrols
+  verb: get
+- activation: inactive
+  executionIdentity: operator-manager
+  inactiveReason: controller RBAC grants no get
+  label: get jobs
+  targets:
+  - apiGroup: batch
+    fixtureKey: jobs
+    namespace: unguard
+    resource: jobs
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get leases
+  targets:
+  - apiGroup: coordination.k8s.io
+    fixtureKey: leases
+    namespace: kimera-system
+    resource: leases
+  - apiGroup: coordination.k8s.io
+    fixtureKey: leases
+    namespace: unguard
+    resource: leases
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get namespaces
+  targets:
+  - apiGroup: ""
+    objectName: kube-system
+    resource: namespaces
+  - apiGroup: ""
+    objectName: unguard
+    resource: namespaces
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get operationoutputs
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: operationoutputs
+    namespace: kimera-system
+    resource: operationoutputs
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get runrecoveryrecords
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: runrecoveryrecords
+    resource: runrecoveryrecords
+  verb: get
+- activation: registration-inactive
+  executionIdentity: operator-manager
+  inactiveReason: operation registry admits namespace targets only
+  label: get target objects
+  targets:
+  - apiGroup: ""
+    fixtureKey: services
+    namespace: unguard
+    resource: services
+  - apiGroup: apps
+    fixtureKey: daemonsets
+    namespace: unguard
+    resource: daemonsets
+  - apiGroup: apps
+    fixtureKey: deployments
+    namespace: unguard
+    resource: deployments
+  - apiGroup: apps
+    fixtureKey: statefulsets
+    namespace: unguard
+    resource: statefulsets
+  - apiGroup: networking.k8s.io
+    fixtureKey: networkpolicies
+    namespace: unguard
+    resource: networkpolicies
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get targetquarantines
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: targetquarantines
+    resource: targetquarantines
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get validationapprovals
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: validationapprovals
+    namespace: kimera-system
+    resource: validationapprovals
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get validationrecipes
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: validationrecipes
+    resource: validationrecipes
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: get validationruns
+  targets:
+  - apiGroup: validation.kimera.dev
+    fixtureKey: validationruns
+    namespace: kimera-system
+    resource: validationruns
+  verb: get
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list approvalnonces
+  targets:
+  - apiGroup: validation.kimera.dev
+    resource: approvalnonces
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list emergencycontrols
+  targets:
+  - apiGroup: validation.kimera.dev
+    resource: emergencycontrols
+  verb: list
+- activation: inactive
+  executionIdentity: operator-manager
+  inactiveReason: controller RBAC grants no list
+  label: list jobs
+  targets:
+  - apiGroup: batch
+    labelSelector: kimera.dev/run-id=<fixture-run-uid>
+    namespace: unguard
+    resource: jobs
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list leases
+  targets:
+  - apiGroup: coordination.k8s.io
+    namespace: kimera-system
+    resource: leases
+  - apiGroup: coordination.k8s.io
+    namespace: unguard
+    resource: leases
+  verb: list
+- activation: inactive
+  executionIdentity: operator-manager
+  inactiveReason: controller RBAC grants no list
+  label: list pods
+  targets:
+  - apiGroup: ""
+    labelSelector: kimera.dev/run-id=<fixture-run-uid>
+    namespace: unguard
+    resource: pods
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list runrecoveryrecords
+  targets:
+  - apiGroup: validation.kimera.dev
+    resource: runrecoveryrecords
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list target objects
+  targets:
+  - apiGroup: ""
+    namespace: unguard
+    resource: services
+  - apiGroup: apps
+    namespace: unguard
+    resource: daemonsets
+  - apiGroup: apps
+    namespace: unguard
+    resource: deployments
+  - apiGroup: apps
+    namespace: unguard
+    resource: statefulsets
+  - apiGroup: networking.k8s.io
+    namespace: unguard
+    resource: networkpolicies
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list targetquarantines
+  targets:
+  - apiGroup: validation.kimera.dev
+    resource: targetquarantines
+  verb: list
+- activation: active
+  executionIdentity: operator-manager
+  inactiveReason: ""
+  label: list validationruns
+  targets:
+  - apiGroup: validation.kimera.dev
+    namespace: kimera-system
+    resource: validationruns
+  verb: list

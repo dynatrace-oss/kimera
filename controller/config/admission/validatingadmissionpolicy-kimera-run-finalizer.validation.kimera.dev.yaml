@@ -5,6 +5,9 @@ metadata:
 spec:
   failurePolicy: Fail
   matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
     - apiGroups:
       - validation.kimera.dev
@@ -14,6 +17,7 @@ spec:
       - UPDATE
       resources:
       - validationruns
+      scope: '*'
     - apiGroups:
       - validation.kimera.dev
       apiVersions:
@@ -22,6 +26,7 @@ spec:
       - UPDATE
       resources:
       - validationruns/status
+      scope: '*'
   validations:
   - expression: '!((has(oldObject.metadata.finalizers) && ''validation.kimera.dev/run-cleanup''
       in oldObject.metadata.finalizers) && !(has(object.metadata.finalizers) && ''validation.kimera.dev/run-cleanup''

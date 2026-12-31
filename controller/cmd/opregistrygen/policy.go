@@ -63,14 +63,20 @@ func renderPolicyArtifacts(doc *operations.Document) ([]byte, []byte, error) {
 		"metadata":   obj{"name": RegistryPolicyName},
 		"spec": obj{
 			"failurePolicy": "Fail",
-			"matchConstraints": obj{"resourceRules": []obj{
-				{
-					"operations":  []string{"CREATE", "UPDATE"},
-					"apiGroups":   []string{"validation.kimera.dev"},
-					"apiVersions": []string{"v1alpha1"},
-					"resources":   []string{"validationrecipes"},
+			"matchConstraints": obj{
+				"matchPolicy":       "Equivalent",
+				"namespaceSelector": obj{},
+				"objectSelector":    obj{},
+				"resourceRules": []obj{
+					{
+						"operations":  []string{"CREATE", "UPDATE"},
+						"apiGroups":   []string{"validation.kimera.dev"},
+						"apiVersions": []string{"v1alpha1"},
+						"resources":   []string{"validationrecipes"},
+						"scope":       "*",
+					},
 				},
-			}},
+			},
 			"validations": validations,
 		},
 	}

@@ -1,0 +1,46 @@
+name: Kind harness
+
+on:
+  pull_request:
+  schedule:
+    - cron: "37 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kube-version: ["1.30", "1.35"]
+    env:
+      KUBE_VERSION: ${{ matrix.kube-version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: controller/go.mod
+          cache-dependency-path: controller/go.sum
+      - run: make go-provision
+      - run: make test-kind-provision
+      - run: make test-kind-all
+      - name: Guarantee cleanup
+        if: always()
+        run: |
+          make test-kind-clean || true
+          make test-kind-sweep
+      - name: Verify no harness residue
+        if: always()
+        run: |
+          test -z "$(docker ps -aq --filter label=io.x-k8s.kind.cluster)"
+          test -z "$(docker network ls --filter name=^kimera-it- --format '{{.Name}}')"
+          test -z "$(tmp/kind-harness/bin/v0.33.0/kind-linux-amd64 get clusters 2>/dev/null)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: kind-harness-${{ matrix.kube-version }}
+          path: tmp/kind-harness-runtime/*/artifacts/**
+          if-no-files-found: warn

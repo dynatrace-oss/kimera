@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added runtime-copied install manifests plus explicit `--drill-malformed-manifest` and `--drill-image-load-failure` drill options to `harnessctl create`
+- Added the hermetic kind integration harness: `harnessctl` lifecycle with dedicated kubeconfig, digest-pinned kind and node images, per-node image digests, reaper, sweep and residue verification; operator install with credential closure; kind behavioral rows; the `auditcompare` audit-log comparator; `make test-kind-*` targets and the `Kind harness` workflow; a controller write inventory (`harnessctl inventory-writes`) and a measured audit settle wait (`harnessctl measure-settle`, reproducible from tracked evidence with `harnessctl verify-settle-pin`).
 - Added the typed operation registry `controller/operations/registry.v1.json` with strict document parsing, frozen vocabularies and risk ordering for `assess_namespace`, `permission_probe` and `admission_dry_run`
 - Added typed parameter decoding, safe-integer bounds, invocation and plan-step digest computation with RFC 8785 canonicalization in `controller/operations`
 - Added the assertion engine and canonical operation-output builder in `controller/operations/assert` with typed legacy verdict and provider observation adapters
@@ -87,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Changed the `rbacgen` and `opregistrygen` admission policy generators to spell out the server-defaulted `matchPolicy`, `namespaceSelector`, `objectSelector` and rule `scope`, so each applied policy equals its live object
 - Changed `README.md` into a concise capability router with release status, compatibility limits, a verified quickstart and an authorized lab boundary
 - Changed documentation navigation to tutorial, how-to, reference and explanation sections with redirects from previous routes
 - Changed `ValidationRun` targets to the nested exact-target shape: `target.namespaces` keyed by name with up to 8 exact workload UIDs per namespace, so a workload outside a declared target namespace is unrepresentable
@@ -106,6 +109,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected the maximal ValidationRun status measurement in lifecycle documentation to the 104,228-byte envtest fixture
 - Corrected the environment guard runbook key-loading example passing `password` as a keyword argument, which credential scanners flag as a password assignment; the example now passes it positionally
 - Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
+- Fixed the kind harness minting 300-second TokenRequests, which every supported minor rejects below 600 seconds
+- Fixed the run-deletion activation canary failing on `run-deletion RBAC not visible`: the harness admin client now impersonates the controller identity through `system:masters`, since the controller holds no `batch/jobs` delete grant by design
+- Fixed `TestAdmissionProbeExemptionPersistingDenied` building a Pod that the runner admission policy rejected on its labels before the image-digest rule; the fixture now carries the run and operation labels and an approved runner ServiceAccount
+- Fixed the exemption rows expecting the image-digest denial, which the runner policy never reports for a Pod without run labels; the ledger now expects the run-label message the policy returns first
+- Removed the `admission-run-deletion-activation` ledger entry and `runDeletionCause`: the impersonated delete is audited as the admin user, so the comparator cannot match it to the controller identity
 
 ### Security
 

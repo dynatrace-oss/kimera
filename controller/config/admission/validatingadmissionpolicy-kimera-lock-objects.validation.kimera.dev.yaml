@@ -5,6 +5,9 @@ metadata:
 spec:
   failurePolicy: Fail
   matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
     - apiGroups:
       - coordination.k8s.io
@@ -16,6 +19,7 @@ spec:
       - DELETE
       resources:
       - leases
+      scope: '*'
   validations:
   - expression: '!((request.operation != ''DELETE'' && ((request.namespace in [''unguard'']
       && object.metadata.name.startsWith(''kimera-tl-'')) || (request.namespace ==

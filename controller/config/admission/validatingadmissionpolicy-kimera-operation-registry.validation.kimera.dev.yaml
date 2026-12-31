@@ -5,6 +5,9 @@ metadata:
 spec:
   failurePolicy: Fail
   matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
     - apiGroups:
       - validation.kimera.dev
@@ -15,6 +18,7 @@ spec:
       - UPDATE
       resources:
       - validationrecipes
+      scope: '*'
   validations:
   - expression: '!has(object.spec.operations) || object.spec.operations.all(op, op.type
       in [''admission_dry_run'', ''assess_namespace'', ''permission_probe''])'

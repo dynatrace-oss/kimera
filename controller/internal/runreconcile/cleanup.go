@@ -516,7 +516,7 @@ func (r *Reconciler) reconcileCleanupVerified(ctx context.Context, key client.Ob
 	}
 	var validation *validationFailure
 	// For an untouched run a pin mismatch predates any effect, so it is not drift.
-	if err := VerifyPinnedTargets(ctx, r.reader, pinned); err != nil && !(untouched && errors.As(err, &validation)) {
+	if err := VerifyPinnedTargets(ctx, r.reader, pinned); err != nil && (!untouched || !errors.As(err, &validation)) {
 		if errors.As(err, &validation) {
 			now := r.clock()
 			return reconcileResult{}, r.writeDecision(ctx, key, TransitionFacts{PostCleanupStructuralFailure: true, CleanupFailureReason: validationv1alpha1.CleanupFailurePostCleanupPinnedTargetDrift}, func(current *validationv1alpha1.ValidationRun, patch *RunStatusPatch) {

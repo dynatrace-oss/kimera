@@ -1,0 +1,21 @@
+kindBinary:
+  version: v0.33.0
+  releaseURL: https://github.com/kubernetes-sigs/kind/releases/download
+versions:
+  "1.30":
+    nodeImage: kindest/node:v1.30.4@sha256:976ea815844d5fa93be213437e3ff5754cd599b040946b5cca43ca45c2047114
+    nodeImageRelease: kind-v0.24.0
+    envtestParity: v1.30.3
+  "1.35":
+    nodeImage: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+    nodeImageRelease: kind-v0.33.0
+    envtestParity: v1.35.0
+defaultVersion: "1.35"
+auditPostTerminationSettle: 90s
+auditPostTerminationSettleDigests:
+  admissionInventoryDigest: 25717cfe84c069a807f9f77575347bf5aee7abde4c17ea7976e4c471b5197e8d
+  apiServerModuleContentDigest: aa213c670f863ec9bc1a88066a554375db88d4df3d7c4a1e503314509d7d503c
+  clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
+  controllerRuntimeModuleContentDigest: 4d1e40c47a6f0b7d766dfc89356899d299187cb87021d135413c726cae6856c9
+  controllerWriteInventoryDigest: 1b3e2922c62ef60cebf21ab6684f0fd1e273404056c6082910218bb50e3d6e85
+auditPostTerminationSettleEvidence: controller/kindharness/config/evidence/settle-evidence-3dbe58bfc09b.json

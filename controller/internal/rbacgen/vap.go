@@ -298,16 +298,22 @@ func validations(m *Matrix) []validation {
 }
 
 // policyDocument renders one policy skeleton: name, operations and resources vary per
-// policy of the contract; the validations carry the substance.
+// policy of the contract; the validations carry the substance. Server-defaulted match
+// fields are spelled out so the applied object equals the live object.
 func policyDocument(name string, rules []obj, validationsYAML []obj) obj {
 	return obj{
 		"apiVersion": "admissionregistration.k8s.io/v1",
 		"kind":       "ValidatingAdmissionPolicy",
 		"metadata":   obj{"name": name},
 		"spec": obj{
-			"failurePolicy":    "Fail",
-			"matchConstraints": obj{"resourceRules": rules},
-			"validations":      validationsYAML,
+			"failurePolicy": "Fail",
+			"matchConstraints": obj{
+				"matchPolicy":       "Equivalent",
+				"namespaceSelector": obj{},
+				"objectSelector":    obj{},
+				"resourceRules":     rules,
+			},
+			"validations": validationsYAML,
 		},
 	}
 }
@@ -351,6 +357,7 @@ func resourceRuleVersion(operations []string, group, version, resource string) o
 		"apiGroups":   []string{group},
 		"apiVersions": []string{version},
 		"resources":   []string{resource},
+		"scope":       "*",
 	}
 }
 

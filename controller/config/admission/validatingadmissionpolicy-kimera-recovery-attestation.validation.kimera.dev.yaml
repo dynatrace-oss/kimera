@@ -5,6 +5,9 @@ metadata:
 spec:
   failurePolicy: Fail
   matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
     - apiGroups:
       - validation.kimera.dev
@@ -14,6 +17,7 @@ spec:
       - CREATE
       resources:
       - runrecoveryrecords
+      scope: '*'
     - apiGroups:
       - validation.kimera.dev
       apiVersions:
@@ -23,6 +27,7 @@ spec:
       - UPDATE
       resources:
       - targetquarantines
+      scope: '*'
   validations:
   - expression: (object.kind == 'RunRecoveryRecord' && object.spec.actor == request.userInfo.username)
       || (object.kind == 'TargetQuarantine' && request.userInfo.username == 'system:serviceaccount:kimera-system:kimera-controller')

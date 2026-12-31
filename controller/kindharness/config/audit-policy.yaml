@@ -1,0 +1,11 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - RequestReceived
+rules:
+  # The operator's RBAC-denial preflight is only visible in the SSAR response body.
+  - level: RequestResponse
+    resources:
+      - group: authorization.k8s.io
+        resources: ["selfsubjectaccessreviews"]
+  - level: Metadata
