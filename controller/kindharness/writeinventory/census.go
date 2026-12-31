@@ -45,8 +45,8 @@ type disposition struct {
 const (
 	exemptFile   = breakerDir + "roundtripper.go"
 	exemptFirst  = 15
-	exemptLast   = 55
-	exemptDigest = "f9cbce3c770167386aac71f8e04a4ff0d52b90bf3a99d6a3fbd22caa852507d9"
+	exemptLast   = 67
+	exemptDigest = "f6d27bba9d26651f6faab29ce112c7a829043d45a53ab1c5a3de99c44dd5b6aa"
 )
 
 // census is syntax-only and receiver-agnostic; it shares no logic with the typed extractor.

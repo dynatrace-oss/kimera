@@ -109,8 +109,8 @@ censusFileSet:
     sha256: 67c1bbc970535efc3e59e3123d59a8a65e6330ff710af78105c84efdf13e0b46
     size: 552
   - path: internal/apibreaker/roundtripper.go
-    sha256: 2e7dc45e231b6aa67a35ebc55fdc97dc4d2af5316d83d2302bc3c8d4b22f8ef7
-    size: 3552
+    sha256: 797e0dad4a3e0e0ec878ec38ecbaf2de3c5d1b45c092597a12f76930e73f85e0
+    size: 4158
   - path: internal/kubeerr/kubeerr.go
     sha256: 652ed55081ece21495d81ad7dba74189329d65eb1f9081ca9dc680b9bbe3cbbb
     size: 1029
@@ -365,7 +365,7 @@ censusFileSet:
     size: 3715
   pathCount: 116
   schemaVersion: kimera-kindharness/census-file-set/v1
-  sha256: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+  sha256: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
 clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
 clientGoModuleResolution:
   clientGoModuleContentDigest: 6451a4e59c578384022e3fffb4475e3ce67063b781e1d4f32693802065484328
@@ -1308,7 +1308,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1369,7 +1369,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1396,7 +1396,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1420,7 +1420,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1465,7 +1465,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1490,7 +1490,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1514,7 +1514,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1606,7 +1606,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1630,7 +1630,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1655,7 +1655,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1680,7 +1680,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1705,7 +1705,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1730,7 +1730,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1755,7 +1755,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1780,7 +1780,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1805,7 +1805,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1830,7 +1830,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1854,7 +1854,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1878,7 +1878,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1902,7 +1902,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1926,7 +1926,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1950,7 +1950,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -1976,7 +1976,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2001,7 +2001,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2026,7 +2026,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2051,7 +2051,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2075,7 +2075,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2099,7 +2099,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2123,7 +2123,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2147,7 +2147,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2293,7 +2293,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
@@ -2318,7 +2318,7 @@ frameworkEntries:
   writes: null
   zeroCandidateProof:
     candidateCount: 0
-    censusFileSetDigest: 3834727ab1e04f3fe01458e5100bd86875372b3f5f69ee61bdc48c9f72fef74c
+    censusFileSetDigest: 6286c98e55267ab5002077a7bf1383f8b0e71a7ccfdacf21a0fff811575cdae9
     constructorCount: 0
     importCount: 0
     proofState: zero-candidates
