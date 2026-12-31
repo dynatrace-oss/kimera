@@ -113,6 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed a clean checkout missing `scripts/gen_cli_mcp_reference.py`, which `.gitignore` excluded; the CLI and MCP reference test now runs in CI
+- Fixed `make go-provision` leaving module-cache gaps that made the offline Go checks fail with `module lookup disabled by GOPROXY=off`; it now runs `go mod download all`
 - Fixed the simulation response encoding an empty namespace list as JSON `null` instead of `[]`
 - Corrected container image, Kubernetes compatibility, PyPI package and planned operator claims across user documentation
 - Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
