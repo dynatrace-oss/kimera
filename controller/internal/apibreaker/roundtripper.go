@@ -33,12 +33,24 @@ func (rt *RoundTripper) RoundTrip(request *http.Request) (*http.Response, error)
 	parent := request.Context()
 	child := parent
 	cancel := context.CancelFunc(func() {})
-	if rt.timeout > 0 {
+	var headerTimer *time.Timer
+	switch {
+	case rt.timeout <= 0:
+	case isWatch(request):
+		// A watch stream outlives any call timeout; the timeout bounds only the wait for headers.
+		var cancelCause context.CancelCauseFunc
+		child, cancelCause = context.WithCancelCause(parent)
+		cancel = func() { cancelCause(context.Canceled) }
+		headerTimer = time.AfterFunc(rt.timeout, func() { cancelCause(context.DeadlineExceeded) })
+	default:
 		child, cancel = context.WithTimeout(parent, rt.timeout)
 	}
 	response, roundTripErr := rt.next.RoundTrip(request.Clone(child))
+	if headerTimer != nil {
+		headerTimer.Stop()
+	}
 	if roundTripErr != nil || response == nil || response.Body == nil {
-		rt.breaker.Complete(permit, classifyRoundTrip(response, roundTripErr, parent.Err(), child.Err()))
+		rt.breaker.Complete(permit, classifyRoundTrip(response, roundTripErr, parent.Err(), context.Cause(child)))
 		cancel()
 		return response, roundTripErr
 	}
@@ -47,11 +59,16 @@ func (rt *RoundTripper) RoundTrip(request *http.Request) (*http.Response, error)
 		body: response.Body,
 		complete: func(bodyErr error, eof bool) {
 			// Complete before releasing the context so classification observes its pre-release state.
-			rt.breaker.Complete(permit, classifyBodyOutcome(response, bodyErr, eof, parent.Err(), child.Err()))
+			rt.breaker.Complete(permit, classifyBodyOutcome(response, bodyErr, eof, parent.Err(), context.Cause(child)))
 			cancel()
 		},
 	}
 	return response, roundTripErr
+}
+
+func isWatch(request *http.Request) bool {
+	watch := request.URL.Query().Get("watch")
+	return watch == "true" || watch == "1"
 }
 
 type breakerResponseBody struct {

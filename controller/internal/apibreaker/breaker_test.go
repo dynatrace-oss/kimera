@@ -465,3 +465,22 @@ func TestBreakerCallerCancellationNeverTripsButChildDeadlineDoes(t *testing.T) {
 		t.Fatalf("child deadline state %s, want open", state)
 	}
 }
+
+func TestRoundTripperWatchOutlivesCallTimeout(t *testing.T) {
+	clock := &manualClock{now: time.Unix(0, 0)}
+	breaker := NewBreaker("watch", Settings{FailureThreshold: 1, OpenDuration: time.Minute, HalfOpenProbes: 1}, clock.Now)
+	transport := &scriptedTransport{fn: func(request *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("")), Request: request}, nil
+	}}
+	rt := NewRoundTripper(transport, breaker, 50*time.Millisecond)
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/pods?watch=true", nil)
+	response, err := rt.RoundTrip(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(120 * time.Millisecond)
+	if cause := context.Cause(response.Request.Context()); cause != nil {
+		t.Fatalf("watch context ended after call timeout: %v", cause)
+	}
+	_ = response.Body.Close()
+}
