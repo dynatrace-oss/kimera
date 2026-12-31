@@ -7,7 +7,7 @@
 #
 # Logical scope vocabulary: cluster (cluster-scoped binding), operator-namespace (the
 # operator residence namespace), managed-namespaces (deployment-configured target
-# namespaces). The render section is the test cluster development profile instance; it controls
+# namespaces). The render section is the development profile instance; it controls
 # concrete object placement only, never the permission content.
 apiVersion: kimera-rbac-matrix/v1
 kind: PermissionMatrix

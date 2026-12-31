@@ -24,7 +24,7 @@ syntax_rules:
     data_source: "security.events"
     time_range: "from:-7d"
     required_filters:
-      - 'dt.system.bucket == "default_securityevents_builtin"'
+      - 'dt.openpipeline.source == "built-in-security-events"'
       - 'event.type == "COMPLIANCE_FINDING"'
       - 'compliance.result.status.level == "FAILED"'
     note: >-
@@ -99,7 +99,7 @@ query_templates:
     purpose: "KSPM findings filtered by CIS rule ID"
     template: |
       fetch security.events, from:-7d
-      | filter dt.system.bucket == "default_securityevents_builtin"
+      | filter dt.openpipeline.source == "built-in-security-events"
       | filter event.type == "COMPLIANCE_FINDING"
       | filter k8s.cluster.name == "{cluster_name}"
       | filter compliance.rule.id == "{rule_id}"
@@ -112,7 +112,7 @@ query_templates:
     purpose: "KSPM findings filtered by rule title keywords"
     template: |
       fetch security.events, from:-7d
-      | filter dt.system.bucket == "default_securityevents_builtin"
+      | filter dt.openpipeline.source == "built-in-security-events"
       | filter event.type == "COMPLIANCE_FINDING"
       | filter k8s.cluster.name == "{cluster_name}"
       | filter contains(lower(compliance.rule.title), "{keyword}")
@@ -125,7 +125,7 @@ query_templates:
     purpose: "All FAILED KSPM findings for a namespace"
     template: |
       fetch security.events, from:-7d
-      | filter dt.system.bucket == "default_securityevents_builtin"
+      | filter dt.openpipeline.source == "built-in-security-events"
       | filter event.type == "COMPLIANCE_FINDING"
       | filter k8s.cluster.name == "{cluster_name}"
       | filter compliance.result.status.level == "FAILED"
@@ -162,7 +162,7 @@ query_templates:
     purpose: "Most recent KSPM scan ID"
     template: |
       fetch security.events, from:-1h
-      | filter dt.system.bucket == "default_securityevents_builtin"
+      | filter dt.openpipeline.source == "built-in-security-events"
       | filter event.type == "COMPLIANCE_FINDING"
       | filter k8s.cluster.name == "{cluster_name}"
       | summarize latest = max(timestamp), by:{scan.id}

@@ -118,7 +118,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
 - Corrected the maximal ValidationRun status measurement in lifecycle documentation to the 104,228-byte envtest fixture
 - Corrected the environment guard runbook key-loading example passing `password` as a keyword argument, which credential scanners flag as a password assignment; the example now passes it positionally
-- Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
 - Fixed the kind harness minting 300-second TokenRequests, which every supported minor rejects below 600 seconds
 - Fixed the run-deletion activation canary failing on `run-deletion RBAC not visible`: the harness admin client now impersonates the controller identity through `system:masters`, since the controller holds no `batch/jobs` delete grant by design
 - Fixed `TestAdmissionProbeExemptionPersistingDenied` building a Pod that the runner admission policy rejected on its labels before the image-digest rule; the fixture now carries the run and operation labels and an approved runner ServiceAccount
@@ -160,6 +159,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed ValidationRun cleanup retrying preparation forever in an absent target namespace; absence of the namespace is positive proof of object absence and verifies cleanup in place
 - Fixed a deletion, deadline or cancellation arriving during post-cleanup verification trapping the run in `Cleaning` with proven residue; the post-cleanup structural-failure edge now takes precedence and funnels to `ManualRecoveryRequired`
 - Fixed substituted or deleted journaled output evidence completing the run as `Succeeded`; concluded inconclusive evidence now weights failure-class in the frozen outcome without writing a terminal cause
+
+## [0.4.6] - 2026-12-11
+
+### Changed
+
+- Bumped `anthropic` from 2.13.0 to 2.18.0
+- Bumped `litellm` from 1.110.3 to 1.112.3 and raised the `litellm` extra cap to below 1.113.0
+
+### Fixed
+
+- Fixed the docs home page cutting off both sides of the logo; the hero now renders it at its own aspect ratio instead of Starlight's 400×400 crop
+- Fixed KSPM queries returning no findings on Dynatrace 1.353 and later; they now filter on `dt.openpipeline.source == "built-in-security-events"` instead of the retired `default_securityevents_builtin` bucket
+
+### Security
+
 - Bumped the transitive `filelock` dependency from 4.2.9 to 4.3.3, which fixes the 30 advisories `pip-audit` reports against 4.2.9
 
 ## [0.4.5] - 2026-12-04
@@ -417,7 +431,8 @@ tags predate it and are retained as history.
 - Helm templates excluded from `check-yaml` pre-commit hook
 - Upgraded `click` to 8.3.3+ (PYSEC-2026-2132) and `pip` to 26.1.2 (PYSEC-2026-196)
 
-[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/dynatrace-oss/kimera/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/dynatrace-oss/kimera/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/dynatrace-oss/kimera/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/dynatrace-oss/kimera/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/dynatrace-oss/kimera/compare/v0.4.2...v0.4.3

@@ -19,7 +19,7 @@ include = [
 
 [project]
 name = "kimera"
-version = "0.4.5"
+version = "0.4.6"
 description = "Kubernetes Security Testing Toolkit"
 authors = [{name = "Dynatrace OSS", email = "opensource@dynatrace.com"}]
 license = "Apache-2.0"
@@ -70,7 +70,7 @@ mcp-server = [
     "mcp[cli]>=2.2.0,<3",
 ]
 litellm = [
-    "litellm>=1.100.0,<1.112.0",
+    "litellm>=1.100.0,<1.113.0",
 ]
 kev = [
     "jsonschema>=4.26.0,<5",

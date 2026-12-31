@@ -13,7 +13,7 @@ Response & Compliance).
 - **Dynatrace Platform URL**: `${DT_ENVIRONMENT}`
 - **Cluster name**: `${CLUSTER_NAME}`
 - **Target namespace**: `unguard`
-- **KSPM data bucket**: `default_securityevents_builtin`
+- **KSPM data source**: `dt.openpipeline.source == "built-in-security-events"` (Dynatrace-generated security events, any bucket)
 
 ---
 
@@ -33,7 +33,7 @@ Response & Compliance).
 
 ```dql
 fetch security.events, from:-1d
-| filter dt.system.bucket == "default_securityevents_builtin"
+| filter dt.openpipeline.source == "built-in-security-events"
 | filter event.type == "COMPLIANCE_FINDING"
 | filter k8s.cluster.name == "${CLUSTER_NAME}"
 | summarize latest = max(timestamp), by:{scan.id}
@@ -49,7 +49,7 @@ Replace `<SCAN_ID>` with the value from Step 1.
 
 ```dql
 fetch security.events, from:-1d
-| filter dt.system.bucket == "default_securityevents_builtin"
+| filter dt.openpipeline.source == "built-in-security-events"
 | filter event.type == "COMPLIANCE_FINDING"
 | filter scan.id == "<SCAN_ID>"
 | filter contains(compliance.result.object.name, "unguard")
