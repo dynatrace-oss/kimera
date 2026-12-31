@@ -1,6 +1,6 @@
 # ADR: ApprovalNonce is the durable replay and revocation store
 
-Status: decided. Records seed D7 as amended (A1, 2026-12-23) for TICKET-Go. The first seed
+Status: decided. Records seed D7 as amended (A1, 2026-12-23). The first seed
 revision made the namespaced ValidationApproval object itself the nonce store; A1 corrects it.
 
 ## Context
@@ -59,9 +59,9 @@ creation; the library never creates records.
 - The reconciler performs verification first and exactly one `create` before the first side
   effect; join, recovery and cleanup paths never re-verify or consult the store.
 - The revoker identity needs create permission on cluster-scoped ApprovalNonce objects and
-  nothing broader; its authorization is a TICKET permission-matrix entry.
+  nothing broader; its authorization is a permission-matrix entry.
 - Retention cleanup must read `expires_at` and apply the operator retention interval; nothing
   else may delete records.
 - Deleting the operator namespace, or the whole ValidationApproval, cannot weaken replay
   protection or silently un-revoke a receipt.
-- The v1 CRD schema (TICKET) owns field bounds for the spec; this ADR owns the semantics.
+- The v1 CRD schema owns field bounds for the spec; this ADR owns the semantics.

@@ -30,7 +30,7 @@ Kimera validates the admission chain as a whole. It submits seven insecure pod s
 
 `kimera validate-control --type admission` submits each test resource with server-side dry-run (`dry_run="All"`), so the API server runs it through admission processing without persisting it. Which webhooks inspect a dry-run request depends on the cluster: webhooks whose rules do not match the request, or whose `sideEffects` declaration does not permit dry-run invocation, are not called. A resource that the API server admits when it should have been rejected is reported as a failure.
 
-```bash
+```bash illustrative
 kimera -n target-namespace validate-control --type admission
 ```
 

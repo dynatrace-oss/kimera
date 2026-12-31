@@ -33,7 +33,7 @@ The published package does not enforce the approval or budget. They are operator
 
 ## 1. Generate without applying
 
-```bash
+```bash illustrative
 kimera -n target-namespace generate \
   --type missing-network-policies \
   --output reviewed-remediations.yaml
@@ -43,7 +43,7 @@ The command writes `reviewed-remediations.yaml` and applies nothing. Generation 
 
 For a targeted scope tied to one exploit run, feed the findings document back:
 
-```bash
+```bash illustrative
 kimera -n target-namespace exploit missing-network-policies --json > findings.json
 kimera -n target-namespace generate \
   --from-findings findings.json \
@@ -64,7 +64,7 @@ Check these properties before applying any document:
 
 ## 3. Preview the write
 
-```bash
+```bash illustrative
 kimera --dry-run -n target-namespace apply reviewed-remediations.yaml
 ```
 
@@ -72,7 +72,7 @@ The global dry run previews the write and records nothing in the operation journ
 
 ## 4. Apply after authorization
 
-```bash
+```bash illustrative
 kimera -n target-namespace apply reviewed-remediations.yaml
 ```
 
@@ -80,7 +80,7 @@ The applier adds `app.kubernetes.io/managed-by: kimera` to NetworkPolicy resourc
 
 ## 5. Validate the effect
 
-```bash
+```bash illustrative
 kimera -n target-namespace validate-control --type network-policy --json
 ```
 
@@ -88,7 +88,7 @@ Read `error` as untested, not as a passing control. The command exits 0 even whe
 
 ## 6. Revert and verify cleanup
 
-```bash
+```bash illustrative
 kimera -n target-namespace revert
 kubectl -n target-namespace get networkpolicy -l app.kubernetes.io/managed-by=kimera
 ```

@@ -15,19 +15,19 @@ cleanup: Remove the uv or pipx tool environment, or delete the source checkout a
 
 Install the latest published package with `uv`:
 
-```bash
+```bash illustrative
 uv tool install 'kimera[all]'
 ```
 
 `pipx` is an equivalent isolated-install path:
 
-```bash
+```bash illustrative
 pipx install 'kimera[all]'
 ```
 
 Verify the console scripts:
 
-```bash
+```bash illustrative
 kimera --help
 kimera-mcp --help
 ```
@@ -52,7 +52,7 @@ Install several extras by comma-separating them, for example `uv tool install 'k
 
 The integration tree reports Python package version 0.4.5 in `pyproject.toml` and carries unreleased changes. Use a source install only when evaluating those changes:
 
-```bash
+```bash illustrative
 git clone https://github.com/dynatrace-oss/kimera
 cd kimera
 uv sync --locked --all-extras
@@ -71,7 +71,7 @@ For a disposable local target, [Getting started](/kimera/tutorials/getting-start
 
 The repository contains a Dockerfile for local evaluation:
 
-```bash
+```bash illustrative
 docker build -t kimera:local .
 docker run --rm -v ~/.kube:/app/.kube:ro kimera:local -n target-namespace assess
 ```

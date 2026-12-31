@@ -13,7 +13,7 @@
 # limitations under the License.
 
 """Scenario-registry and slice-registry validation, including the binding to
-the actual TICKET fixture set in tests/baseline."""
+the actual baseline fixture set in tests/baseline."""
 
 import subprocess
 import sys
@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 @cache
 def collected_baseline_test_ids() -> frozenset[str]:
-    """Collect the real TICKET test IDs with pytest itself.
+    """Collect the real baseline test IDs with pytest itself.
 
     The harness's coverage claim is only honest when the fixture set is
     enumerated by the same test runner that executes it.
@@ -73,7 +73,7 @@ def slices() -> list[Slice]:
 
 
 class TestBaselineCoverage:
-    def test_every_kim002_fixture_maps_to_exactly_one_scenario(
+    def test_every_baseline_fixture_maps_to_exactly_one_scenario(
         self, scenarios: list[Scenario]
     ) -> None:
         covered: dict[str, list[str]] = {}
@@ -83,8 +83,8 @@ class TestBaselineCoverage:
         collected = collected_baseline_test_ids()
         missing = collected - covered.keys()
         duplicate = {tid: ids for tid, ids in covered.items() if len(ids) > 1}
-        assert not missing, f"TICKET fixtures without a dual-run scenario: {sorted(missing)}"
-        assert not duplicate, f"TICKET fixtures claimed by several scenarios: {duplicate}"
+        assert not missing, f"baseline fixtures without a dual-run scenario: {sorted(missing)}"
+        assert not duplicate, f"baseline fixtures claimed by several scenarios: {duplicate}"
 
     def test_scenario_baseline_references_exist(self, scenarios: list[Scenario]) -> None:
         collected = collected_baseline_test_ids()
@@ -122,7 +122,7 @@ class TestSliceRegistry:
     def test_conversion_wave_families_are_present_in_ticket_order(
         self, slices: list[Slice]
     ) -> None:
-        # TICKET names this conversion order: API-first assessments first,
+        # Conversion order: API-first assessments first,
         # then inventory-plus-probe, then synthetic probes, then the boundary probe.
         family_order = [s.id for s in slices if s.kind == "validation-family"]
         assert family_order[:5] == [

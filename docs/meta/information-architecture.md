@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Audience | Documentation maintainers and contributors changing the docs tree |
-| Prerequisites | Familiarity with Diataxis and the TICKET ticket |
+| Prerequisites | Familiarity with Diataxis |
 | Risk level | None; this is an editorial planning artifact |
 | Expected result | One agreed mapping from Tetragon-style sections to the pinned Astro Starlight scaffold |
 | Cleanup | No runtime or cluster cleanup applies |
 
-State: TICKET design baseline, checked against the integration tree on 2026-12-23.
+State: design baseline, checked against the integration tree on 2026-12-23.
 
 ## Decisions
 
@@ -16,7 +16,7 @@ State: TICKET design baseline, checked against the integration tree on 2026-12-2
 2. The site source uses the four Diataxis forms as top-level content directories: `tutorials/`, `how-to/`, `reference/`, and `explanation/` under `docs/src/content/docs/`.
 3. Tetragon-style section names remain page titles. The sidebar groups those pages by task rather than by implementation language.
 4. Conceptual guidance stays in `explanation/`. Generated or schema-derived API material stays in `reference/` or in generated static artifacts.
-5. The existing deep dives under `docs/architecture/` and `docs/security/` stay in place. TICKET does not move or rewrite them. The docs build copies them read-only into ignored static output so site pages can link to them without using `blob/main` URLs for files absent from the public main branch.
+5. The existing deep dives under `docs/architecture/` and `docs/security/` stay in place. This area does not move or rewrite them. The docs build copies them read-only into ignored static output so site pages can link to them without using `blob/main` URLs for files absent from the public main branch.
 6. Astro `redirects` entries preserve the published pre-restructure URLs where the old route had a single new owner.
 7. Plain Markdown router files under `docs/tutorials/`, `docs/how-to/`, `docs/reference/`, and `docs/explanation/` satisfy the repository-docs public profile. They route GitHub readers into the site source and do not duplicate site prose.
 
@@ -146,10 +146,10 @@ Old routes redirect to the new owner when the mapping is unambiguous:
 
 ## Examples policy
 
-Runnable examples stay near the code under `examples/` and `controller/config/samples/`. This track does not edit those files. Documentation distinguishes three states:
+Runnable examples stay near the code under `examples/` and `controller/config/samples/`. This area does not edit those files. Documentation distinguishes three states:
 
 1. Runnable after substitution, such as `examples/basic_usage.py` with a real deployment name and authorized cluster.
 2. Illustrative only, such as `examples/environment-profile.yaml` with synthetic identifiers.
 3. API-only or non-executable, such as validation and remediation CR examples while no reconciler exists.
 
-The evidence API examples are not presented as runnable operator workflows. `examples/evidence-api/evidencebundle.yaml` is also not valid against the current generated CRD schema because required fields are absent; repairing it belongs to the evidence API owning track, not this documentation track.
+The evidence API examples are not presented as runnable operator workflows. `examples/evidence-api/evidencebundle.yaml` is also not valid against the current generated CRD schema because required fields are absent; repairing it belongs to the evidence API owner, not this documentation area.

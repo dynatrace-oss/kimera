@@ -15,7 +15,7 @@
 """Make the dual-run harness package importable as ``dualrun``.
 
 The harness lives in tools/dualrun as a self-contained package; tools/ has no
-``__init__.py`` (its loose scripts such as task list.py scan as flat modules),
+``__init__.py`` (its loose scripts scan as flat modules),
 so the package is reached by putting tools/ on sys.path here. This keeps the
 mypy scan-derived module names consistent with the import-derived ones.
 """

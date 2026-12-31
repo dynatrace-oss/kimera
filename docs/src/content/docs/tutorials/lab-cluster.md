@@ -15,7 +15,7 @@ Kimera evaluates Kubernetes behavior, so this documentation uses a disposable lo
 
 ## Write the kind configuration
 
-```bash
+```bash illustrative
 cat > kimera-kind.yaml <<'EOF'
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
@@ -35,7 +35,7 @@ EOF
 
 ## Create the cluster
 
-```bash
+```bash illustrative
 kind create cluster --config kimera-kind.yaml
 ```
 
@@ -45,7 +45,7 @@ kind adds a `kind-kimera-test` context to your kubeconfig and makes it current.
 
 Run a read-only assessment against a namespace to check that Kimera reaches the cluster:
 
-```bash
+```bash illustrative
 kimera -n default assess
 ```
 
@@ -53,7 +53,7 @@ Deploy a workload into a namespace, then target that namespace with `-n` to asse
 
 ## Tear it down
 
-```bash
+```bash illustrative
 kind delete cluster --name kimera-test
 rm kimera-kind.yaml
 ```

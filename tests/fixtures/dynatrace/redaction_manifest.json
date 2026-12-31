@@ -1,0 +1,23 @@
+{
+  "managed": "not applicable, no code path",
+  "fixtures": [
+    {
+      "file": "platform.json",
+      "provenance": "source-derived",
+      "synthetic_values": ["revision", "origin fixture.invalid"],
+      "replay_command": "uv run --offline pytest tests/test_dynatrace_compat_doc.py -q --no-cov"
+    },
+    {
+      "file": "evidence.json",
+      "provenance": "source-derived",
+      "synthetic_values": ["bearer", "server name", "server version"],
+      "replay_command": "uv run --offline pytest tests/test_dynatrace_compat_doc.py -q --no-cov"
+    },
+    {
+      "file": "entity_mapping.json",
+      "provenance": "source-derived",
+      "synthetic_values": ["cluster and environment names"],
+      "replay_command": "uv run --offline pytest tests/test_dynatrace_compat_doc.py -q --no-cov"
+    }
+  ]
+}

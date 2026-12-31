@@ -132,7 +132,7 @@ def test_syntax_error_python_falls_back_to_textual(tmp_path: Path) -> None:
 
 def test_python_interpolated_namespace_prefix_is_not_scalar_identifier(tmp_path: Path) -> None:
     source = tmp_path / "interpolated.py"
-    source.write_text('namespace = f"kind-track-{suffix}"\n', encoding="utf-8")
+    source.write_text('namespace = f"kind-cluster-{suffix}"\n', encoding="utf-8")
     assert _scan(source) == []
 
 

@@ -1,0 +1,27 @@
+# Run count and scenarios. Rules: METHODOLOGY.md.
+n_runs: 5
+scenarios:
+  - id: list-findings
+    tool: list-records
+    arguments: {collection: findings}
+    expected_status: ok
+  - id: list-evidence
+    tool: list-records
+    arguments: {collection: evidence}
+    expected_status: ok
+  - id: list-workloads
+    tool: list-records
+    arguments: {collection: workloads}
+    expected_status: ok
+  - id: get-finding-known
+    tool: get-record
+    arguments: {id: f-1}
+    expected_status: ok
+  - id: get-evidence-known
+    tool: get-record
+    arguments: {id: e-1}
+    expected_status: ok
+  - id: get-record-unknown
+    tool: get-record
+    arguments: {id: x-999}
+    expected_status: tool_error

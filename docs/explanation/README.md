@@ -17,4 +17,4 @@ The rendered concept index is published at <https://dynatrace-oss.github.io/kime
 | Architecture | `../src/content/docs/explanation/architecture.md` |
 | Threat model | `../src/content/docs/explanation/threat-model.md` |
 
-Architecture and security deep dives remain in `docs/architecture/` and `docs/security/` under their owning tracks. The docs build exposes read-only static copies under `/kimera/generated/`; this directory does not duplicate them.
+Architecture and security deep dives remain in `docs/architecture/` and `docs/security/`. The docs build exposes read-only static copies under `/kimera/generated/`; this directory does not duplicate them.

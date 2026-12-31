@@ -32,7 +32,7 @@ The published package does not enforce the approval or budget. They are operator
 
 An entry declares who may reach a workload and where it may reach out:
 
-```yaml
+```yaml illustrative
 network_topology:
   unguard-mariadb:
     allowed_ingress_from:                        # omit to leave ingress undeclared;
@@ -51,7 +51,7 @@ network_topology:
 
 `kimera validate-control --type network-policy` deploys a short-lived probe pod and tests pod-to-pod connectivity against what the policies should allow. The CLI applies the profile's `network_topology`, so declared external egress is part of the check.
 
-```bash
+```bash illustrative
 kimera -n target-namespace validate-control --type network-policy
 ```
 
@@ -59,7 +59,7 @@ kimera -n target-namespace validate-control --type network-policy
 
 A namespace-wide policy set constrains every pod. To scope a set to one exploited workload, feed its findings back:
 
-```bash
+```bash illustrative
 kimera -n target-namespace exploit missing-network-policies --json > findings.json
 kimera -n target-namespace generate --from-findings findings.json
 ```

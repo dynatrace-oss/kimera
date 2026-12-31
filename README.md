@@ -30,8 +30,8 @@ Kimera does not prove that a missing finding means safety, that `BLOCKED` means 
 | Python CLI, MCP server, technique engine, assessment and validators | Shipped | PyPI `kimera` 0.4.6 |
 | LLM remediation and Dynatrace enrichment/query | Shipped | Optional Python extras |
 | Environment guard, evidence graph and newer provider readers | Experimental | Unreleased integration source tree only |
-| Validation, remediation and evidence CRDs plus Go verifier libraries | Experimental | Schemas and libraries; no reconciler |
-| Go operator, approval service, typed execution registry, probe SDK and runner Jobs | Planned | No execution surface |
+| Validation, remediation and evidence CRDs, Go operator, approval issuer library and runner Jobs | Experimental | Unreleased; the run reconciler runs in the kind harness |
+| Approval service, typed execution registry and probe SDK | Planned | No execution surface |
 
 ## Compatibility
 

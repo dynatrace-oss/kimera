@@ -19,7 +19,7 @@ It evaluates migration risk in the testing tool itself.
 
 `deploy/helm/kimera` is inside this inventory because the chart runs the legacy Python scanner or MCP server in-cluster.
 The Job template embeds `kimera -n <targetNamespace> assess --json` by default. The Deployment template embeds `kimera-mcp --http`.
-TICKET owns migration sequencing and deprecation planning for this legacy scanner chart. TICKET is not the owner of these artifacts.
+Another change owns migration sequencing and deprecation planning for this legacy scanner chart.
 
 ## Enumeration limits
 
@@ -233,7 +233,7 @@ TICKET owns migration sequencing and deprecation planning for this legacy scanne
 - The direct kubectl subprocess.
 - Impact demonstrations that prove no additional control property.
 - Operator use of the local Claude CLI as part of validation execution.
-- The legacy Helm scan Job argv. TICKET owns migration sequencing and deprecation planning for any scan-Job successor.
+- The legacy Helm scan Job argv. Another change owns migration sequencing and deprecation planning for any scan-Job successor.
 - The legacy Helm MCP server argv, unless the migration gate admits an operator-owned replacement.
 
 ### Residual risk

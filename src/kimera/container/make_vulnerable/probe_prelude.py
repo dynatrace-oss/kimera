@@ -21,7 +21,7 @@ kimera_port_open() {{
     if command -v nc >/dev/null 2>&1; then
         if nc -z -w "$3" "$1" "$2" >/dev/null 2>&1; then echo OPEN; else echo CLOSED; fi
     elif command -v bash >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
-        if timeout "$3" bash -c "exec 3<>/dev/tcp/$1/$2" >/dev/null 2>&1; then
+        if timeout "$3" bash -c 'exec 3<>/dev/tcp/"$0"/"$1"' "$1" "$2" >/dev/null 2>&1; then
             echo OPEN
         else
             echo CLOSED

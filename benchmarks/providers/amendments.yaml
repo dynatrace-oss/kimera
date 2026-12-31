@@ -1,0 +1,10 @@
+limitations:
+  dynatrace-only:
+    - "Offline fixture: no live Dynatrace query was made."
+    - "Dynatrace redaction and query window limits are not measured by this run."
+  open-source-only:
+    - "Offline fixture: open-source records are fixture data, not live scanner output."
+    - "Dynatrace reads are excluded by design."
+  combined:
+    - "Offline fixture: no live Dynatrace query was made."
+    - "Union of both evidence sets; each provider keeps its own limits."

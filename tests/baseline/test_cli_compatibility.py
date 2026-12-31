@@ -228,7 +228,7 @@ class TestObservedUnsafeEffectsForRemoval:
             for op in json.loads(applied_journal.read_text())["operations"]
         }
         result = invoke("revert")
-        # f01bc5c: the unguarded track carries no object identity, so the delete helper
+        # f01bc5c: the unguarded path carries no object identity, so the delete helper
         # passes precondition options that evaluate to None.
         network.delete_namespaced_network_policy.assert_called_once_with(
             name="ledger-ingress", namespace="payments", body=None

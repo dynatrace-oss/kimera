@@ -27,4 +27,4 @@ Kimera's concept pages define invariants and trade-offs. They are not command se
 
 - [Remediation scope](/kimera/explanation/remediation-scope/): how generated NetworkPolicy remediation is targeted, what deterministic correction preserves, and why external dependencies must be declared.
 - [Threat model](/kimera/explanation/threat-model/): actors, trust boundaries, mitigations and residual risks.
-- [Architecture](/kimera/explanation/architecture/): the shipped Python application, experimental Kubernetes API surface and planned operator boundary.
+- [Architecture](/kimera/explanation/architecture/): the shipped Python application, experimental Kubernetes API surface and experimental operator boundary.

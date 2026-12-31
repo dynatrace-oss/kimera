@@ -1,0 +1,10 @@
+# Deviations from methodology.md. Append only.
+amendments:
+  - id: AMD-001
+    change: "Misconfiguration scenarios are not pinned. No recorded misconfiguration proposal fixture exists in the tree."
+    reason: "The scenario source is outside the file list for this change."
+    severity: major
+  - id: AMD-002
+    change: "Plan status values are authored in scenarios.yaml, not produced by the remediation verification classifier."
+    reason: "The verification change and its classifier are not merged. Values are spec-derived replay input."
+    severity: major

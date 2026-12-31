@@ -1,6 +1,6 @@
 # Dual-run fixture scenarios.
 #
-# One scenario reproduces one TICKET baseline fixture as a runnable invocation
+# One scenario reproduces one baseline fixture as a runnable invocation
 # against the same mocked cluster environment. baseline_tests carries the exact
 # pytest IDs; the coverage test proves every collected tests/baseline ID is
 # claimed by exactly one scenario. compatibility mirrors the two baseline test

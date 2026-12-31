@@ -25,7 +25,7 @@ The Dynatrace provider reads two environment variables: `DT_ENVIRONMENT` and `DT
 
 `--enrich dynatrace` adds KSPM and Smartscape data to the remediation prompt:
 
-```bash
+```bash illustrative
 kimera -n target-namespace generate --type missing-network-policies --enrich dynatrace
 kimera -n target-namespace generate --type missing-network-policies --enrich dynatrace --enrich-strategy llm-query
 ```
@@ -36,7 +36,7 @@ kimera -n target-namespace generate --type missing-network-policies --enrich dyn
 
 `kimera query` runs a query in the provider's own language — DQL for Dynatrace — and returns the records, which is how to measure whether a control had the effect it claims:
 
-```bash
+```bash illustrative
 kimera query 'fetch spans, from: -1h | filter k8s.namespace.name == "unguard" | limit 10'
 kimera query '<query>' --provider dynatrace --json > evidence.json
 ```

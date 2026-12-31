@@ -127,7 +127,7 @@ class OperationRegistryMirror(BaseModel):
     entries: tuple[OperationMetadata, ...]
 
 
-REGISTRY_DOCUMENT_SHA256 = "7e6c2580c47fad141dc91a05d843f6cd4942d872cce75cc63fa8c49f38990265"
+REGISTRY_DOCUMENT_SHA256 = "51119ace9f159bea09d08662becc34fc758317711aa76a5afec7efcb202d30c6"
 
 OPERATION_REGISTRY = OperationRegistryMirror(
     registry_revision=1,
@@ -251,6 +251,83 @@ OPERATION_REGISTRY = OperationRegistryMirror(
                     fact_key="workload_count",
                     comparator="at_least",
                     want=1,
+                ),
+            ),
+            output_limit=OutputLimitMirror(max_bytes=8192, max_assertions=8, max_evidence_refs=32),
+        ),
+        OperationMetadata(
+            operation_type="host_namespace_assessment",
+            operation_class="experiment",
+            recipe_visible=True,
+            risk="read_only",
+            description="Counts workloads in one target namespace whose pod template shares the host PID, network or IPC namespace.",
+            target=OperationTargetMirror(kind="namespace", workload_kinds=()),
+            parameters=(),
+            output_facts=(
+                OutputFactSpecMirror(
+                    key="host_ipc_pod_count",
+                    type="integer",
+                    provenance="kubernetes_api",
+                ),
+                OutputFactSpecMirror(
+                    key="host_network_pod_count",
+                    type="integer",
+                    provenance="kubernetes_api",
+                ),
+                OutputFactSpecMirror(
+                    key="host_pid_pod_count",
+                    type="integer",
+                    provenance="kubernetes_api",
+                ),
+            ),
+            output_assertions=(
+                OutputAssertionSpecMirror(
+                    id="no_host_ipc_pods",
+                    fact_key="host_ipc_pod_count",
+                    comparator="equals",
+                    want=0,
+                ),
+                OutputAssertionSpecMirror(
+                    id="no_host_network_pods",
+                    fact_key="host_network_pod_count",
+                    comparator="equals",
+                    want=0,
+                ),
+                OutputAssertionSpecMirror(
+                    id="no_host_pid_pods",
+                    fact_key="host_pid_pod_count",
+                    comparator="equals",
+                    want=0,
+                ),
+            ),
+            output_limit=OutputLimitMirror(max_bytes=8192, max_assertions=8, max_evidence_refs=32),
+        ),
+        OperationMetadata(
+            operation_type="limits_assessment",
+            operation_class="experiment",
+            recipe_visible=True,
+            risk="read_only",
+            description="Counts workload template containers in one target namespace that lack a CPU or memory limit.",
+            target=OperationTargetMirror(kind="namespace", workload_kinds=()),
+            parameters=(),
+            output_facts=(
+                OutputFactSpecMirror(
+                    key="containers_total",
+                    type="integer",
+                    provenance="kubernetes_api",
+                ),
+                OutputFactSpecMirror(
+                    key="containers_without_limits",
+                    type="integer",
+                    provenance="kubernetes_api",
+                ),
+            ),
+            output_assertions=(
+                OutputAssertionSpecMirror(
+                    id="all_containers_limited",
+                    fact_key="containers_without_limits",
+                    comparator="equals",
+                    want=0,
                 ),
             ),
             output_limit=OutputLimitMirror(max_bytes=8192, max_assertions=8, max_evidence_refs=32),

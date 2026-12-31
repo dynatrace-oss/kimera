@@ -38,6 +38,7 @@ from ..core import policy
 from ..core.assessor import assess_namespace
 from ..core.technique_engine import TechniqueRegistry, execute_technique
 from . import composition
+from .runs.tools import RunTools
 from .tools import assessment, enumeration, remediation, technique, validation
 
 logger = logging.getLogger(__name__)
@@ -279,6 +280,45 @@ def reload_techniques() -> dict[str, Any]:
     technique and it becomes available as an MCP tool parameter.
     """
     return technique.reload_techniques(_registry)
+
+
+def register_run_tools(server: MCPServer[Any], tools: RunTools) -> None:
+    """Register the run lifecycle tools. Each takes one arguments mapping that RunTools checks."""
+
+    @server.tool()
+    def plan_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Return the plan digest the operator computes for a run request."""
+        return tools.plan_run(arguments)
+
+    @server.tool()
+    def create_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Create a ValidationRun whose plan digest the operator has confirmed."""
+        return tools.create_run(arguments)
+
+    @server.tool()
+    def get_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Return the current record of a run by its run_id."""
+        return tools.get_run(arguments)
+
+    @server.tool()
+    def watch_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Return up to limit observed records of a run and whether more remain."""
+        return tools.watch_run(arguments)
+
+    @server.tool()
+    def suspend_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Set spec.suspend on a run by its run_id."""
+        return tools.suspend_run(arguments)
+
+    @server.tool()
+    def cancel_run(arguments: dict[str, Any]) -> dict[str, Any]:
+        """Set spec.cancel on a run by its run_id."""
+        return tools.cancel_run(arguments)
+
+
+_run_tools = composition.run_tools_for_server()
+if _run_tools is not None:
+    register_run_tools(mcp_server, _run_tools)
 
 
 # ── Entry point ───────────────────────────────────────────────────────

@@ -127,7 +127,7 @@ def compose_recovery_runtime(plan: CompositionPlan, kubernetes_client: Any) -> A
 
 
 def execute_guarded_recovery(runtime: Any) -> Any:
-    """Execute automatic recovery through the runtime-track composition object."""
+    """Execute automatic recovery through the runtime composition object."""
     recover = getattr(runtime, "recover", None)
     if not callable(recover):
         raise CompositionUnavailableError("recovery runtime does not expose recover()")

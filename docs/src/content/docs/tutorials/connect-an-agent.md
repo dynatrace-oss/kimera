@@ -17,13 +17,13 @@ The MCP server exposes Kimera's techniques to an AI agent over two transports: s
 
 stdio is the default and suits a local client such as Claude Desktop or Cursor:
 
-```bash
+```bash illustrative
 kimera-mcp
 ```
 
 Claude Desktop reads its servers from a JSON config:
 
-```json
+```json illustrative
 {
   "mcpServers": {
     "kimera": {
@@ -38,7 +38,7 @@ Claude Desktop reads its servers from a JSON config:
 
 Pass `--http` to serve over streamable HTTP, for a remote agent or a CI runner:
 
-```bash
+```bash illustrative
 kimera-mcp --http
 ```
 

@@ -14,7 +14,7 @@
 
 """Execution drivers for both sides of the dual run.
 
-The legacy driver reproduces the TICKET baseline environment exactly — the
+The legacy driver reproduces the baseline environment exactly — the
 same mocked cluster shape, the same mocked LLM completion, the same journal
 seeding — and invokes the real ``kimera`` CLI through click's test runner,
 capturing everything observable into an :class:`Observation`. Go drivers
@@ -111,7 +111,7 @@ def _pinned_logging() -> Iterator[None]:
 
 
 class ClusterHarness:
-    """The mocked-cluster environment of the TICKET baseline, reusable outside pytest.
+    """The mocked-cluster environment of the baseline, reusable outside pytest.
 
     The construction mirrors tests/baseline/conftest.py exactly; the binding
     that keeps it honest is the scenario coverage test plus the parity

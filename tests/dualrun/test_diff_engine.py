@@ -15,7 +15,7 @@
 """Synthetic-pair proof that the dual-run diff engine is non-vacuous.
 
 Every case builds the pair by hand so the test oracle does not depend on the
-implementation under test. The cases are the ones the TICKET adjudication
+implementation under test. The cases are the ones the migration adjudication
 names: match, field-divergent, missing-key, type-divergent and ordering.
 """
 

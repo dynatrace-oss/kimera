@@ -39,4 +39,4 @@ Evidence records and remediation proposals are inputs for review. They do not au
 
 The Go operator is the planned side-effect authority. It is not shipped. In the target design it verifies authenticated approval, consumes nonce state durably, enforces target, scope, budget and deadline before every effect, runs bounded runner Jobs and records effect and cleanup receipts. The current integration tree contains CRD schemas and verifier libraries, not a reconciling operator.
 
-The authoritative deep dive is the [security threat model](/kimera/generated/security/threat-model.md). The operational guard contract is the [environment guard runbook](/kimera/generated/security/environment-guard-runbook.md).
+The authoritative deep dive is the [security threat model](https://github.com/dynatrace-oss/kimera/blob/main/docs/security/threat-model.md). The operational guard contract is the [environment guard runbook](https://github.com/dynatrace-oss/kimera/blob/main/docs/security/environment-guard-runbook.md).

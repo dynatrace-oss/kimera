@@ -135,6 +135,6 @@ never hashed.
 The target's UID and, when required as a precondition, resourceVersion are recorded before a
 delete or rollback write. Create operations may begin without a UID but must complete the typed
 reference after successful creation. Cleanup deletes a created resource only under the recorded
-preconditions; a UID mismatch or server conflict produces no delete and marks the run for manual
-recovery. Deployment patches are reverted by typed recovery operations, never by name-only or
+preconditions; a UID mismatch or server conflict produces no delete. The run needs manual
+recovery only when an earlier operation was already applied. Deployment patches are reverted by typed recovery operations, never by name-only or
 whole-object replacement.

@@ -17,7 +17,7 @@ For `missing-network-policies` and `all`, `kimera generate` requests NetworkPoli
 
 ## Choosing the scope
 
-```bash
+```bash illustrative
 kimera -n unguard exploit missing-network-policies --json > findings.json
 kimera -n unguard generate --from-findings findings.json          # targeted scope
 ```
@@ -77,7 +77,7 @@ Namespace scope keeps the full set the model writes. For `missing-network-polici
 `network_topology` in a profile drives generation. The map key names the workload an entry applies to.
 <!-- source: src/kimera/application/config/schemas.py:218-237 -->
 
-```yaml
+```yaml illustrative
 network_topology:
   unguard-mariadb:
     allowed_ingress_from:                      # omit the key to leave ingress undeclared;

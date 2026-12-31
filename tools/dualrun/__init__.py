@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Dual-run comparison harness for the TICKET migration sequence.
+"""Dual-run comparison harness for the migration sequence.
 
-Runs the TICKET baseline fixtures through the legacy Python path and the Go
+Runs the baseline fixtures through the legacy Python path and the Go
 operator path and reports differences by field. While the operator executes
 nothing, every slice reports ``unmigrated`` — which is the honest difference
 report, with the legacy capture attached as the migration reference.

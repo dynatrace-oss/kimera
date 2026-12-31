@@ -1,5 +1,5 @@
 {
-  "description": "Registry coverage contract audited against the merged TICKET migration matrix. This track never authors, extends or repairs the migration record.",
+  "description": "Registry coverage contract audited against the merged migration matrix. This audit never authors, extends or repairs the migration record.",
   "dispositions": [
     "typed-initial",
     "typed-future",
@@ -480,7 +480,7 @@
       "disposition": "typed-future",
       "migration_target": "api-observation",
       "owner": "kimera-006g-validation-families",
-      "rationale": "Purpose-specific ConfigMap observation after TICKET defines the validation need and redaction contract.",
+      "rationale": "Purpose-specific ConfigMap observation after the validation need and redaction contract are defined.",
       "replacement": "configmap-observation",
       "surface": "config:src/kimera/config/techniques/C3-configmap-extraction.yaml#/execution.api_calls[0]:list-configmaps",
       "surface_kind": "matrix-surface"
@@ -696,7 +696,7 @@
       "disposition": "typed-future",
       "migration_target": "api-observation",
       "owner": "kimera-006g-validation-families",
-      "rationale": "Generic resource listing is not a public operation; TICKET validation semantics determine the exact purpose-specific operation.",
+      "rationale": "Generic resource listing is not a public operation; validation semantics determine the exact purpose-specific operation.",
       "replacement": "namespace-observation",
       "surface": "config:src/kimera/config/techniques/R1-enumerate-namespaces.yaml#/execution.api_calls[0]:list-namespaces",
       "surface_kind": "matrix-surface"
@@ -804,7 +804,7 @@
       "disposition": "removal-target",
       "migration_target": "api-observation",
       "owner": "kimera-006g-validation-families",
-      "rationale": "The legacy self-subject rules review surface retires with the legacy path; TICKET may design a purpose-specific replacement.",
+      "rationale": "The legacy self-subject rules review surface retires with the legacy path; a purpose-specific replacement may be designed.",
       "replacement": null,
       "surface": "config:src/kimera/config/techniques/R8-permission-probe.yaml#/execution.api_calls[1]:create-selfsubjectrulesreviews",
       "surface_kind": "matrix-surface"
@@ -1470,7 +1470,7 @@
       "disposition": "typed-future",
       "migration_target": null,
       "owner": "kimera-006g-validation-families",
-      "rationale": "Purpose-specific ConfigMap observation after TICKET defines the validation need.",
+      "rationale": "Purpose-specific ConfigMap observation after the validation need is defined.",
       "replacement": "configmap-observation",
       "surface": "technique:C3",
       "surface_kind": "technique"
@@ -1668,7 +1668,7 @@
       "disposition": "typed-future",
       "migration_target": null,
       "owner": "kimera-006g-validation-families",
-      "rationale": "Purpose-specific namespace observation decided by TICKET validation semantics.",
+      "rationale": "Purpose-specific namespace observation decided by validation semantics.",
       "replacement": "namespace-observation",
       "surface": "technique:R1",
       "surface_kind": "technique"
@@ -1920,7 +1920,7 @@
       "disposition": "removal-target",
       "migration_target": null,
       "owner": "legacy-path-retirement",
-      "rationale": "Deletion of preexisting toolkit-labeled policies is not current-run-owned; TICKET owns the run-owned semantic replacement.",
+      "rationale": "Deletion of preexisting toolkit-labeled policies is not current-run-owned; a separate item owns the run-owned semantic replacement.",
       "replacement": null,
       "surface": "exploit-type:missing-network-policies",
       "surface_kind": "exploit-type"

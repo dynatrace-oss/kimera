@@ -8,6 +8,17 @@ markdownlint:
 markdownlint-fix:
 	docker run -v $(CURDIR):/workdir --rm  $(MD_LINT_CLI_IMAGE)  "**/*.md" --fix
 
+.PHONY: docs docs-check docs-clean
+
+docs:
+	cd docs && npm ci && npm run build
+
+docs-check: docs
+	node docs/scripts/docs-check.mjs
+
+docs-clean:
+	rm -rf docs/dist docs/.astro
+
 .PHONY: go-provision go-check go-advisory
 
 go-provision:

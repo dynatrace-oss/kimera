@@ -15,7 +15,7 @@ A technique is a YAML file under `src/kimera/config/techniques/`, listed in `reg
 
 `registry.yaml` carries one block per technique:
 
-```yaml
+```yaml illustrative
 C1:
   name: SA token theft from volume
   file: C1-sa-token-theft.yaml
@@ -29,7 +29,7 @@ C1:
 
 The technique file declares its metadata, its MITRE mapping, and how it runs:
 
-```yaml
+```yaml illustrative
 id: C1
 name: SA token theft from volume
 enabled: true

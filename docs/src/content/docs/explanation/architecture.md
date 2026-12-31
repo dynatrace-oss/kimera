@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: The shipped Python application, experimental validation and evidence APIs, and the planned Go operator boundary.
+description: The shipped Python application, experimental validation and evidence APIs, and the experimental Go operator boundary.
 audience: Operators, contributors and reviewers who need the execution boundary before trusting a capability claim
 prerequisites:
   - The Overview or basic familiarity with Kubernetes controllers and MCP
@@ -9,13 +9,13 @@ expected_result: The reader can distinguish shipped, experimental and planned co
 cleanup: No cleanup applies
 ---
 
-The published Kimera application is a Python application with Kubernetes clients, MCP tools and technique execution. This integration tree adds experimental Python evidence-analysis libraries, Go API types, generated CRDs, validation libraries and approval verification code. It does not contain a reconciling Go operator.
+The published Kimera application is a Python application with Kubernetes clients, MCP tools and technique execution. This integration tree adds experimental Python evidence-analysis libraries, Go API types, generated CRDs, validation libraries, approval verification and issuing code, and a Go operator with a run reconciler. The operator is unreleased and runs only in the kind harness.
 
 :::caution
 Shipped commands named here, including `kimera validate-control`, can create probe pods or other authorized test effects. Cluster execution remains subject to the [authorized-use rules](/kimera/explanation/authorized-use/).
 :::
 
-![Kimera architecture: the shipped Python application talks to Kubernetes and evidence providers. Experimental CRD APIs and verifier libraries exist in the repository. The approval service, operator reconciler and runner Jobs are planned and dashed.](../../../assets/diagrams/architecture-thumbnail.svg)
+![Kimera architecture: the shipped Python application talks to Kubernetes and evidence providers. Experimental CRD APIs, a Go run reconciler, an approval issuer library and sandboxed runner Jobs exist in the repository. The approval service is planned and dashed.](../../../assets/diagrams/architecture-thumbnail.svg)
 
 ## Status boundary
 
@@ -28,11 +28,12 @@ Shipped commands named here, including `kimera validate-control`, can create pro
 | Python environment guard and signed artifact verification | Experimental in this integration tree | CLI/MCP composition through operator-controlled environment and options |
 | Evidence readers, evidence graph and remediation proposal models | Experimental in this integration tree | Python libraries and `kimera-evidence-mcp` source entry point |
 | Validation, remediation and evidence CRD schemas | Experimental in this integration tree | Generated YAML and API validation harnesses only |
-| Go approval verifier and recipe validator | Experimental in this integration tree | Go libraries only |
-| Go operator reconciler and manager binary | Planned | None |
+| Go approval verifier, approval issuer library and recipe validator | Experimental in this integration tree | Go libraries only |
+| Go operator manager and run reconciler | Experimental in this integration tree | Unreleased, exercised by the kind harness |
+| Go plan reconciler | Experimental in this integration tree | Library with no caller in the manager yet |
+| Sandboxed runner Jobs and probe runner | Experimental in this integration tree | Created by the operator in the kind harness |
 | Approval service | Planned | None |
 | Typed execution registry and probe SDK | Planned | None |
-| Runner Jobs created by an operator | Planned | None |
 
 ## Python application
 
@@ -46,9 +47,9 @@ The shared service layer loads technique YAML, enumerates Kubernetes resources, 
 
 ## Kubernetes and Go control-plane surface
 
-The `controller/` module contains Go API types for validation, remediation and evidence objects, generated CRDs, the recipe contract validator, approval receipt verifier and API compatibility harnesses. These artifacts constrain the future control plane. They do not watch or reconcile objects.
+The `controller/` module contains Go API types for validation, remediation and evidence objects, generated CRDs, the recipe contract validator, approval receipt verifier, approval issuer library, plan and run reconcilers, sandboxed runner and probe runner, and API compatibility harnesses. These packages are unreleased. The manager wires the run reconciler and the kind harness exercises it. The plan reconciler has no caller outside its package yet.
 
-The Kubernetes CR API is the planned primary boundary. In the target design, Python submits scoped requests and evidence, an external approval service issues signed approval, and the Go operator verifies approval, enforces scope and budgets, creates bounded runner Jobs, records receipts and verifies cleanup. Every one of those operational control-plane actions is planned unless the status table names an experimental library surface.
+The Kubernetes CR API is the primary boundary of the target design. Python submits scoped requests and evidence, an approval service issues signed approval, and the Go operator verifies approval, enforces scope and budgets, creates bounded runner Jobs, records receipts and verifies cleanup. The operator side is experimental. The Python submission path and the approval service are planned.
 
 ## Evidence and provider boundary
 

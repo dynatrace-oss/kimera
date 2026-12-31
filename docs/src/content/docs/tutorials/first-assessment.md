@@ -17,7 +17,7 @@ A first pass over a namespace starts read-only: scan the workloads and map the a
 
 `kimera assess` scans every deployment in the namespace against the CIS Kubernetes Benchmark checks in `src/kimera/config/checks/workload.yaml`. Each finding carries a severity, an ATT&CK mapping, a CIS control, and remediation text.
 
-```bash
+```bash illustrative
 kimera -n target-namespace assess
 kimera -n target-namespace assess --json   # machine-readable report on stdout
 ```
@@ -30,7 +30,7 @@ From an agent, `enumerate_attack_surface` lists deployments, services, service a
 
 `kimera validate-control` checks whether a defense actually blocks an attack. Admission tests submit resources with server-side dry-run, network-policy tests create a short-lived probe pod in the namespace, and RBAC analysis reads bindings and role rules.
 
-```bash
+```bash illustrative
 kimera -n target-namespace validate-control --type all
 ```
 
@@ -38,7 +38,7 @@ Each check reports `pass`, `fail`, `error`, or `skipped`, and the command exits 
 
 The unguarded network-policy path uses the fixed pod name `kimera-netpol-probe` and deletes a pre-existing pod with that name before creating its own. After the run, no probe pod should remain:
 
-```bash
+```bash illustrative
 kubectl -n target-namespace get pods -l app.kubernetes.io/component=netpol-probe
 ```
 

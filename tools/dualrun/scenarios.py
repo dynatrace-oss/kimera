@@ -14,7 +14,7 @@
 
 """Declarative fixture scenarios.
 
-One scenario reproduces one TICKET baseline fixture as a runnable CLI (or
+One scenario reproduces one baseline fixture as a runnable CLI (or
 transport) invocation against the same mocked cluster environment. The
 registry is data, not code, so the harness proves fixture coverage by
 comparing ``baseline_tests`` against pytest's own collection of
@@ -41,7 +41,7 @@ class Compatibility(StrEnum):
 
     Contract behaviors must be preserved where safe; removal behaviors are the
     unsafe legacy effects the migration is expected to remove, mirroring the
-    two test classes of the TICKET baseline.
+    two test classes of the baseline.
     """
 
     CONTRACT = "contract"
@@ -69,7 +69,7 @@ class Environment(BaseModel):
 
 
 class Scenario(BaseModel):
-    """One dual-run fixture scenario bound to its TICKET baseline tests."""
+    """One dual-run fixture scenario bound to its baseline tests."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 

@@ -15,7 +15,9 @@
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
+
+import pytest
 
 from kimera.container.core import journal
 from kimera.container.core.journal import (
@@ -28,7 +30,13 @@ from kimera.container.core.journal import (
     record_failed,
     record_intent,
 )
+from kimera.container.core.k8s_client import K8sClient
+from kimera.container.core.logger import SecurityLogger
+from kimera.container.make_vulnerable.deployment_patch import DeploymentPatchExploit
+from kimera.container.mutation.write_handlers import KubernetesWriteHandler
 from kimera.domain.journal import OperationState
+from kimera.domain.mutation import EffectAction, EffectSpec
+from kimera.domain.object_ref import ObjectRef, ObjectScope
 
 
 def _patch_state_path(tmp_path: Path) -> Any:
@@ -173,3 +181,49 @@ def test_journal_save_is_atomic(tmp_path: Path) -> None:
     data = json.loads(state_file.read_text(encoding="utf-8"))
     assert data["version"] == 3
     assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_uid_mismatch_blocks_cleanup_and_marks_manual_recovery(tmp_path: Path) -> None:
+    k8s = MagicMock(spec=K8sClient)
+    k8s.namespace = "test-ns"
+    recreated = Mock()
+    recreated.metadata.uid = "uid-2"
+    recreated.metadata.resource_version = "7"
+    k8s.get_deployment.return_value = recreated
+    logger = MagicMock(spec=SecurityLogger)
+    exploit = DeploymentPatchExploit(k8s, "test-svc", logger, config_key="privileged-containers")
+    with _patch_state_path(tmp_path):
+        operation_id = record_intent(
+            "make_vulnerable", "privileged-containers", "test-svc", "test-ns", target_uid="uid-1"
+        )
+        record_applied(operation_id, "patched")
+        result = exploit.revert()
+        doc = load_state()
+    assert result is False
+    k8s.rollback_deployment.assert_not_called()
+    logger.warning.assert_called_once()
+    assert "recreated" in logger.warning.call_args.args[0]
+    assert doc.runs[0].manual_recovery is True
+
+
+def test_stale_resource_version_refuses_delete_without_write() -> None:
+    transport = MagicMock(spec=K8sClient)
+    transport.namespace = "test-ns"
+    transport.networking_v1 = MagicMock()
+    transport.networking_v1.read_namespaced_network_policy.return_value = {
+        "metadata": {"uid": "uid-1", "resourceVersion": "2"}
+    }
+    handler = KubernetesWriteHandler(transport)
+    target = ObjectRef(
+        api_version="networking.k8s.io/v1",
+        kind="NetworkPolicy",
+        name="default-deny-all",
+        namespace="test-ns",
+        scope=ObjectScope.NAMESPACED,
+        uid="uid-1",
+        resource_version="1",
+    )
+    effect = EffectSpec(action=EffectAction.DELETE_OWNED_OBJECT, target=target)
+    with pytest.raises(ValueError, match="resourceVersion"):
+        handler.delete_owned_object(effect)
+    transport.networking_v1.delete_namespaced_network_policy.assert_not_called()

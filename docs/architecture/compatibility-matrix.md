@@ -1,13 +1,14 @@
 # Compatibility matrix
 
 Skeleton status: structure fixed, rows populated as migration proceeds. Every row is one
-TICKET fixture scenario or one retained surface. The expected end state is decided now, so a
+baseline fixture scenario or one retained surface. The expected end state is decided now, so a
 migration that converges to the wrong end state fails review even when its tests pass.
 
 Legend — end state: **match** (Go path must reproduce the legacy behavior field-for-field),
 **diverge** (Go path must not reproduce the legacy behavior; divergence is the proof of
 removal), **retained** (surface stays in Python, guarded by frozen contracts). Current status
-for all rows: `unmigrated` — no Go implementation exists yet.
+for all rows: `unmigrated` — no Go implementation exists yet. `python -m dualrun gate` reports every
+slice as `blocked` until that slice names a Go driver and holds all five evidence kinds.
 
 ## Contract-class scenarios (expected end state: match)
 
@@ -50,17 +51,17 @@ for all rows: `unmigrated` — no Go implementation exists yet.
 
 | Slice | Disposition | Contract tests of record |
 | --- | --- | --- |
-| missing-resource-limits | migrate | dual-run comparison; baseline verify/assess tests; TICKET conformance; TICKET envtest |
-| host-namespace-sharing | migrate | dual-run comparison; baseline assess test; TICKET conformance; TICKET envtest |
-| missing-network-policies | migrate | dual-run comparison; baseline dry-run/apply tests; TICKET probe contracts; TICKET conformance |
-| dangerous-capabilities | migrate | dual-run comparison; TICKET probe contracts; TICKET conformance; TICKET enumeration |
-| privileged-containers | migrate | dual-run comparison; TICKET boundary-probe contracts; TICKET conformance; TICKET kind matrix |
-| rbac-abuse | migrate | dual-run comparison; TICKET conformance; TICKET/005B RBAC negatives |
-| remediation-flow | migrate | dual-run comparison; baseline generate/revert tests; TICKET compatibility tests; frozen cli-output contract |
-| mutation-exec-path | migrate | dual-run comparison (divergence is the end state); baseline rollback/exec tests; TICKET drift check |
-| mcp-mutation-surface | migrate | TICKET revision conformance; TICKET surface compatibility; cli-output command-surface check |
+| missing-resource-limits | migrate | dual-run comparison; baseline verify/assess tests; operation-registry conformance; reconciler envtest |
+| host-namespace-sharing | migrate | dual-run comparison; baseline assess test; operation-registry conformance; reconciler envtest |
+| missing-network-policies | migrate | dual-run comparison; baseline dry-run/apply tests; probe contracts; operation-registry conformance |
+| dangerous-capabilities | migrate | dual-run comparison; probe contracts; operation-registry conformance; entry-point enumeration |
+| privileged-containers | migrate | dual-run comparison; boundary-probe contracts; operation-registry conformance; kind matrix |
+| rbac-abuse | migrate | dual-run comparison; operation-registry conformance; RBAC negatives |
+| remediation-flow | migrate | dual-run comparison; baseline generate/revert tests; compatibility tests; frozen cli-output contract |
+| mutation-exec-path | migrate | dual-run comparison (divergence is the end state); baseline rollback/exec tests; drift check |
+| mcp-mutation-surface | migrate | revision conformance; surface compatibility; cli-output command-surface check |
 | cli-read-surface | retain | frozen cli-output contract; golden drift check; baseline assess/verify tests |
 | dynatrace-enrichment | retain | frozen dynatrace-provider contract; fixture replay tests; baseline enrich tests |
 
-Contract tests marked KIM-* are owned by those tickets and named here so every slice satisfies
+Contract tests owned by other work items are named here so every slice satisfies
 the sequence rule; this matrix does not define them.

@@ -20,6 +20,8 @@ from typing import Any, NamedTuple, cast
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ..container.core.k8s_client import K8sClient
+from .runs.client import RunClient
+from .runs.tools import RunTools
 
 ENVIRONMENT_PROFILE_ENV = "KIMERA_ENVIRONMENT_PROFILE"
 APPROVAL_ENV = "KIMERA_APPROVAL"
@@ -139,6 +141,21 @@ def _experiment_writer(profile_path: Path, k8s: K8sClient) -> ExperimentWriterCo
         mutation_writer=session.writer,
         run_id=str(run_id) if run_id is not None else None,
     )
+
+
+def run_client_for_server() -> RunClient | None:
+    """Return the operator-configured run client, or None when none is configured."""
+    # ponytail: no run-client source exists in this build; add the operator-configured factory here.
+    return None
+
+
+def run_tools_for_server() -> RunTools | None:
+    """Build the run tools over the configured client, or None when none is configured."""
+    client = run_client_for_server()
+    if client is None:
+        return None
+    # No subject source is configured, so every call fails closed with IdentityError.
+    return RunTools(client, server_subject=None, claims_provider=lambda: None)
 
 
 def _compose_server_dry_run_authorizer(profile_path: Path, k8s: K8sClient) -> Callable[[], object]:

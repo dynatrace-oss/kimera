@@ -45,7 +45,7 @@ The schema is `schema_version: 1`. It pins:
 
 The profile contains no credential, token, or private-key value. The Dynatrace token is read only from the environment variable named by the profile. Unknown fields, duplicate keys, wildcard caller predicates, ambiguous credential selection, malformed approval keys, relative state paths, and invalid measurement matrices are rejected before API access. The tracked synthetic schema example is `examples/environment-profile.yaml`. Concrete operator profiles remain untracked local data.
 
-Approval is necessary only when the profile opts in and never sufficient by itself. Its expiry affects opening only: joins, recovery, cleanup, and manual-recovery completion do not require the artifact. The [environment guard runbook](/kimera/generated/security/environment-guard-runbook.md) covers issuance, custody, rotation, revocation, failure classes, and the replay residual.
+Approval is necessary only when the profile opts in and never sufficient by itself. Its expiry affects opening only: joins, recovery, cleanup, and manual-recovery completion do not require the artifact. The [environment guard runbook](https://github.com/dynatrace-oss/kimera/blob/main/docs/security/environment-guard-runbook.md) covers issuance, custody, rotation, revocation, failure classes, and the replay residual.
 
 ## Config directory
 

@@ -127,7 +127,10 @@ class TestExecutionMigrationDrift:
         assert document["scan_scope"]["excluded_roots"] == []
         ownership = "\n".join(document["scan_scope"]["ownership_notes"])
         assert "legacy Python scanner or MCP server" in ownership
-        assert "TICKET owns migration sequencing and deprecation planning" in ownership
+        assert (
+            "The migration sequencing owner owns migration sequencing and deprecation planning"
+            in ownership
+        )
         helm_rows = [row for row in document["rows"] if "deploy/helm" in row["stable_identity"]]
         assert len(helm_rows) == 2
         assert {row["executable_kind"] for row in helm_rows} == {"deployment-template-argv"}

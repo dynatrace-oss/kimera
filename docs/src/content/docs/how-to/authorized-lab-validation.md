@@ -27,11 +27,11 @@ This page is not a production runbook. The example weakens one workload on purpo
 | Rollback | `kimera -n kimera-lab revert` |
 | Cleanup verification | `privileged`, `allowPrivilegeEscalation`, added capabilities and `hostPID` are absent or restored to their prior values |
 
-The published PyPI package does not enforce the approval or operation budget. In that package, approval remains an operator-control outside Kimera. The integration tree contains an experimental environment guard that can enforce an approved profile and signed artifact; it is unreleased and requires the operator-specific setup in the [environment guard runbook](/kimera/generated/security/environment-guard-runbook.md).
+The published PyPI package does not enforce the approval or operation budget. In that package, approval remains an operator-control outside Kimera. The integration tree contains an experimental environment guard that can enforce an approved profile and signed artifact; it is unreleased and requires the operator-specific setup in the [environment guard runbook](https://github.com/dynatrace-oss/kimera/blob/main/docs/security/environment-guard-runbook.md).
 
 ## 1. Create the lab scope
 
-```bash
+```bash illustrative
 kind create cluster --name kimera-test
 kubectl create namespace kimera-lab
 kubectl -n kimera-lab create deployment demo --image=nginx
@@ -41,7 +41,7 @@ These setup commands create local lab resources. They are not part of the Kimera
 
 ## 2. Preview the patch
 
-```bash
+```bash illustrative
 kimera --dry-run -n kimera-lab exploit privileged-containers \
   --service demo \
   --mode vulnerable
@@ -51,7 +51,7 @@ The global dry run previews the write and records nothing. Read the resolved tar
 
 ## 3. Apply one scoped mutation
 
-```bash
+```bash illustrative
 kimera -n kimera-lab exploit privileged-containers \
   --service demo \
   --mode vulnerable
@@ -61,7 +61,7 @@ The patch sets `securityContext.privileged: true` and `allowPrivilegeEscalation:
 
 A guarded integration-tree run selects the profile and artifact only through operator-controlled configuration:
 
-```bash
+```bash illustrative
 export KIMERA_ENVIRONMENT_PROFILE=/secure/kimera-lab-profile.yaml
 export KIMERA_APPROVAL=/secure/kimera-lab-approval.jws
 ```
@@ -70,7 +70,7 @@ Those paths are placeholders, not runnable defaults. Kimera supplies no signing 
 
 ## 4. Observe the vulnerable state
 
-```bash
+```bash illustrative
 kubectl -n kimera-lab get deployment demo -o jsonpath='{.spec.template.spec.hostPID}{"\n"}{.spec.template.spec.containers[0].securityContext}{"\n"}'
 ```
 
@@ -78,7 +78,7 @@ The expected observation is `hostPID` set to `true` and a security context conta
 
 ## 5. Revert
 
-```bash
+```bash illustrative
 kimera -n kimera-lab revert
 ```
 
@@ -86,14 +86,14 @@ Unguarded revert uses the operation journal in the working directory. Guarded re
 
 ## 6. Verify cleanup
 
-```bash
+```bash illustrative
 kubectl -n kimera-lab get deployment demo -o jsonpath='{.spec.template.spec.hostPID}{"\n"}{.spec.template.spec.containers[0].securityContext}{"\n"}'
 kubectl -n kimera-lab get pods
 ```
 
 The expected end state is the original Deployment configuration with no remaining privileged patch and all replacement Pods converged. After verification, delete the disposable scope:
 
-```bash
+```bash illustrative
 kubectl delete namespace kimera-lab
 kind delete cluster --name kimera-test
 ```

@@ -28,7 +28,7 @@ The Helm chart's Job mode runs a one-shot scan and writes its results to the pod
 | Rollback | `helm uninstall kimera-scan -n kimera-system` |
 | Cleanup verification | Helm release, scan Job, pods and chart-created RBAC are absent |
 
-```bash
+```bash illustrative
 helm install kimera-scan deploy/helm/kimera \
   --namespace kimera-system --create-namespace \
   --set image.repository=registry.example.com/kimera \
@@ -42,13 +42,13 @@ helm install kimera-scan deploy/helm/kimera \
 
 The Job runs `kimera -n my-app assess --json`. `job.args` is a list, so pass it in Helm's brace form. The Job deletes itself `job.ttlSecondsAfterFinished` seconds after it finishes (300 by default), so collect the logs before then:
 
-```bash
+```bash illustrative
 kubectl -n kimera-system logs job/<job-name>
 ```
 
 ## Remove the release
 
-```bash
+```bash illustrative
 helm uninstall kimera-scan -n kimera-system
 kubectl get clusterrole/kimera-reader clusterrolebinding/kimera-reader
 kubectl -n my-app get role/kimera-pentest rolebinding/kimera-pentest

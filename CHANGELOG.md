@@ -9,8 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added leader election to the operator through the `kimera-controller-leader` Lease in `kimera-system`, released on shutdown, and the `--client-qps` and `--client-burst` flags (`KIMERA_CLIENT_QPS`, `KIMERA_CLIENT_BURST`) bounding the Kubernetes client rate Two operator replicas run with a PodDisruptionBudget, and leader election keeps one active.
 - Added runtime-copied install manifests plus explicit `--drill-malformed-manifest` and `--drill-image-load-failure` drill options to `harnessctl create`
 - Added the hermetic kind integration harness: `harnessctl` lifecycle with dedicated kubeconfig, digest-pinned kind and node images, per-node image digests, reaper, sweep and residue verification; operator install with credential closure; kind behavioral rows; the `auditcompare` audit-log comparator; `make test-kind-*` targets and the `Kind harness` workflow; a controller write inventory (`harnessctl inventory-writes`) and a measured audit settle wait (`harnessctl measure-settle`, reproducible from tracked evidence with `harnessctl verify-settle-pin`).
+- Added [`controller/internal/simulate`](docs/architecture/simulate.md) to report the access a remediation plan needs, with sorted non-empty lists in its JSON response
+- Added the `controller/approval/issuer` library to sign approval receipts with a bounded lifetime and in-process key revocation, documented in [approval issuer](docs/architecture/approval-issuer.md)
+- Added the plan reconciler in `controller/internal/planreconcile` and the resume rules in `planresume`, documented in [operator reconcilers](docs/architecture/operator-reconcilers.md). The operator manager does not wire them yet
+- Added the sandboxed runner Job profile in `controller/internal/sandbox`, egress destinations in `controller/internal/egress`, and the `kimera-probe/v1` request and response protocol with its executor, documented in [probe runner](docs/architecture/probe-runner.md)
+- Added `tools/rollback-drill.sh` and the [rollback drill](docs/release/rollback-drill.md) to run the CLI baseline suite against the `rollback/pre-operator-release` tag
+- Added the dual-run migration gate report in `tools/dualrun/gate.py` ([report](docs/release/migration-gate-report.md))
+- Added the `release-controller` workflow, a goreleaser configuration and a controller changelog for `controller/vX.Y.Z` tags, with build provenance attestation and an [SBOM and provenance guide](docs/release/sbom-provenance.md)
+- Added a `docs-check` CI job that requires every documentation code fence to be marked `executed` or `illustrative`
 - Added the typed operation registry `controller/operations/registry.v1.json` with strict document parsing, frozen vocabularies and risk ordering for `assess_namespace`, `permission_probe` and `admission_dry_run`
 - Added typed parameter decoding, safe-integer bounds, invocation and plan-step digest computation with RFC 8785 canonicalization in `controller/operations`
 - Added the assertion engine and canonical operation-output builder in `controller/operations/assert` with typed legacy verdict and provider observation adapters
@@ -31,13 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the generated operation-registry ValidatingAdmissionPolicy and binding in `controller/config/admission` through `cmd/opregistrygen` with exact matrix-parity proof before any artifact write
 - Added the `admission-probe-dry-run-exemption` match condition to the runner admission policy, exempting only controller-issued nonpersisting CREATE probes carrying the probe marker
 - Added the deterministic Go metadata projection in `controller/operations/projection.go` and the generated frozen Python read-only mirror in `src/kimera/domain/operation_registry.py` with byte-exact cross-language equality
-- Added the machine-readable migration coverage contract in `tests/audit/operation_registry_migration_decisions.json` with 235 rows audited against the merged TICKET migration matrix
+- Added the machine-readable migration coverage contract in `tests/audit/operation_registry_migration_decisions.json` with 235 rows audited against the execution migration matrix
 - Added the exploit execution migration matrix and static drift audit in `tests/audit/`, classifying 157 legacy execution-surface rows by migration target with independent lexical agreement
 - Added zero-silence unresolved rows for visible `command` or `args` vector assembly, ConfigMap data, and legacy Helm scanner or MCP embedded argv
 - Added zero-silence rows for JSON Patch vector element and append paths, Python patch operations, declarative vector fields, positional constructors, and indirect probe construction
 - Added the execution-surface threat analysis at `docs/security/execution-surface-threat-analysis.md` recording residual risk for each migration target
 - Added the [migration sequence](docs/architecture/migration-sequence.md) fixing the vertical-slice conversion order, per-slice contract tests and the rollback procedure
-- Added the [dual-run harness](tools/dualrun/) running the TICKET fixtures through legacy and Go paths with field-level difference reports
+- Added the [dual-run harness](tools/dualrun/) running the legacy-surface fixtures through legacy and Go paths with field-level difference reports
 - Added frozen versioned CRD/API, CLI/MCP output and Dynatrace provider contract snapshots under `tests/dualrun/contracts/` with drift detection
 - Added the [deprecation plan](docs/architecture/deprecation-plan.md) and [compatibility matrix](docs/architecture/compatibility-matrix.md) classifying contract versus removal behaviors
 - Added the annotated rollback tag `rollback/pre-operator-release` marking v0.4.5 as the migration rollback point
@@ -104,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the simulation response encoding an empty namespace list as JSON `null` instead of `[]`
 - Corrected container image, Kubernetes compatibility, PyPI package and planned operator claims across user documentation
 - Corrected the admission-control guide: validation covers the combined admission chain rather than three separately tested controllers, and dry-run webhook invocation depends on webhook rules and `sideEffects` declarations
 - Corrected the maximal ValidationRun status measurement in lifecycle documentation to the 104,228-byte envtest fixture
@@ -118,6 +128,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Restricted finalizer removal and break-glass record creation to exact identities through ValidatingAdmissionPolicy
+- Passed the host and port to the probe prelude `bash -c` TCP fallback as positional arguments, which closes a shell-injection splice.
 - Restricted mutation resumption after cleanup failure behind durable exact-target quarantine
 - Added optional signed experiment approval for guarded profiles, verifying compact Ed25519 artifacts before opening runs and rejecting replayed nonces
 - Added `--approval` and `KIMERA_APPROVAL` for operator-controlled artifact selection; MCP tool arguments cannot select the artifact or trusted keys
@@ -128,7 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restricted the controller identity to matrix-declared permissions, with envtest proof at Kubernetes 1.35.0 and 1.30.3 that wildcard verbs, Secret list/watch, cluster-RBAC mutation, bind/escalate/impersonate, TokenRequest creation, node mutation and webhook/CRD mutation are denied
 - Restricted experiment runner identities to per-class namespace-scoped permissions, with zero Kubernetes API access for the connectivity, boundary and measurement classes
 - Restricted run-labeled workload authorship to the controller ServiceAccount, with a Pod-only exemption for `system:serviceaccount:kube-system:job-controller` and `system:kube-controller-manager` and Job template-label closure proven at Kubernetes 1.35.0 and 1.30.3
-- Restricted production ValidationRun execution to an empty closed executor registry until typed operation handlers land in TICKET
+- Restricted production ValidationRun execution to an empty closed executor registry until typed operation handlers land
 - Restricted cleanup to resources whose UID and resourceVersion match the values recorded at mutation time, refusing to delete a recreated object
 - Restricted the operator informer cache to the operator namespace with missing-informer failure, matching the namespace-scoped generated RoleBinding
 - Fixed approval receipts with fractional-second expiry reading back as consumption mismatches after nonce consumption; the nonce record now persists nanosecond-precision expiry

@@ -62,6 +62,7 @@ export default defineConfig({
           items: [
             { slug: "tutorials/getting-started" },
             { slug: "tutorials/lab-cluster" },
+            { slug: "tutorials/local-kind-quickstart" },
             { slug: "tutorials/first-assessment" },
             { slug: "tutorials/connect-an-agent" },
           ],
@@ -78,6 +79,7 @@ export default defineConfig({
             { slug: "how-to/ci-helm-job" },
             { slug: "how-to/dynatrace-enrichment" },
             { slug: "how-to/operations" },
+            { slug: "how-to/operator-runbook" },
             { slug: "how-to/troubleshooting" },
             { slug: "how-to/write-a-technique" },
             { slug: "how-to/contribution-guide" },
@@ -106,6 +108,7 @@ export default defineConfig({
             { slug: "reference" },
             { slug: "reference/cli" },
             { slug: "reference/mcp-tools" },
+            { slug: "reference/cli-mcp-surface" },
             { slug: "reference/techniques" },
             { slug: "reference/recipe-library" },
             { slug: "reference/configuration" },

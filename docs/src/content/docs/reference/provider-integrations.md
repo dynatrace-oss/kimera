@@ -33,8 +33,8 @@ Provider-neutral semantics stay in the main documentation. Provider-native query
 
 The integration tree adds two separate Dynatrace library surfaces:
 
-- [Entity resolution](/kimera/generated/architecture/dynatrace-entity-resolution.md): maps workload identity to entity candidates without querying a tenant.
-- [Bounded evidence](/kimera/generated/architecture/dynatrace-evidence.md): reads vulnerability findings, Kubernetes events, problems, logs and spans under explicit query and identity limits.
+- [Entity resolution](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/dynatrace-entity-resolution.md): maps workload identity to entity candidates without querying a tenant.
+- [Bounded evidence](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/dynatrace-evidence.md): reads vulnerability findings, Kubernetes events, problems, logs and spans under explicit query and identity limits.
 
 Neither surface is in the published PyPI 0.4.6 wheel.
 
@@ -42,21 +42,21 @@ Neither surface is in the published PyPI 0.4.6 wheel.
 
 These adapters preserve provenance and coverage gaps instead of turning missing evidence into a negative finding:
 
-- [Trivy importer](/kimera/generated/architecture/trivy-importer.md) imports image and Kubernetes findings with database provenance and digest-based container matches.
-- [KEV enrichment](/kimera/generated/architecture/kev.md) checks findings against caller-supplied CISA catalog bytes.
-- [EPSS enrichment](/kimera/generated/architecture/epss.md) joins dated EPSS scores and compares values only within a model version.
-- [Tetragon exports](/kimera/generated/architecture/tetragon.md) reads local event exports with explicit coverage gaps.
-- [Kubescape relevancy](/kimera/generated/architecture/kubescape.md) distinguishes filtered workload matches from image findings.
-- [Falco alerts](/kimera/generated/architecture/falco.md) reads retained alert segments by Pod UID and event time.
+- [Trivy importer](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/trivy-importer.md) imports image and Kubernetes findings with database provenance and digest-based container matches.
+- [KEV enrichment](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/kev.md) checks findings against caller-supplied CISA catalog bytes.
+- [EPSS enrichment](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/epss.md) joins dated EPSS scores and compares values only within a model version.
+- [Tetragon exports](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/tetragon.md) reads local event exports with explicit coverage gaps.
+- [Kubescape relevancy](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/kubescape.md) distinguishes filtered workload matches from image findings.
+- [Falco alerts](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/falco.md) reads retained alert segments by Pod UID and event time.
 
-[Finding evidence](/kimera/generated/architecture/finding-evidence.md) describes how independently collected evidence is compared. Even a digest match, KEV listing and EPSS score together do not prove reachability or an incident.
+[Finding evidence](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/finding-evidence.md) describes how independently collected evidence is compared. Even a digest match, KEV listing and EPSS score together do not prove reachability or an incident.
 
 ## Evidence storage and projection
 
 The experimental evidence architecture separates local evidence analysis from Kubernetes API projection:
 
-- [Evidence storage](/kimera/generated/architecture/evidence-storage.md) defines relational evidence storage.
-- [Evidence API](/kimera/generated/architecture/evidence-api.md) defines passive `ProviderBinding` and `EvidenceBundle` projections.
-- [Evidence MCP reader](/kimera/generated/architecture/evidence-reader.md) serves a redacted view of one saved assessment selected by the operator.
+- [Evidence storage](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/evidence-storage.md) defines relational evidence storage.
+- [Evidence API](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/evidence-api.md) defines passive `ProviderBinding` and `EvidenceBundle` projections.
+- [Evidence MCP reader](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/evidence-reader.md) serves a redacted view of one saved assessment selected by the operator.
 
 These surfaces do not fetch external evidence, verify external manifest signatures or reconcile provider state.

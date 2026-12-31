@@ -28,7 +28,7 @@ The recovery commands on this page change cluster state. Run them only within th
 
 Run the command from the same working directory used for the original mutation because the legacy journal is `.kimera-state.json` in that directory:
 
-```bash
+```bash illustrative
 kimera -n target-namespace revert
 ```
 
@@ -36,7 +36,7 @@ The command reconciles recorded operations, rolls back exploit-specific Deployme
 
 Preview the recovery writes first:
 
-```bash
+```bash illustrative
 kimera --dry-run -n target-namespace revert
 ```
 
@@ -46,7 +46,7 @@ A dry run performs no cluster write and creates no new operation or cleanup reco
 
 `rollback` and `rollback-original` act on Deployment revisions directly:
 
-```bash
+```bash illustrative
 kimera -n target-namespace rollback demo --revision 2
 kimera -n target-namespace rollback-original
 ```
@@ -57,7 +57,7 @@ Use these only when revision rollback is the intended recovery semantics. They d
 
 Guarded recovery is experimental in this integration tree and absent from the published PyPI package. It requires the same machine, unchanged profile bytes and complete local state directory:
 
-```bash
+```bash illustrative
 kimera -n authorized-namespace \
   --environment-profile /secure/environment-profile.yaml \
   revert
@@ -79,7 +79,7 @@ Manual recovery is required when authoritative local state is unavailable or inc
 
 After independent cleanup, close the run explicitly:
 
-```bash
+```bash illustrative
 kimera -n authorized-namespace \
   --environment-profile /secure/environment-profile.yaml \
   complete-manual-recovery \
@@ -100,4 +100,4 @@ Before treating a run as closed, verify the relevant evidence:
 - The run lock is absent only after guarded verification or manual-recovery completion.
 - Application health is independently verified; lock absence is not proof of business-state correctness.
 
-The authoritative operational detail is the [environment guard runbook](/kimera/generated/security/environment-guard-runbook.md). The threat trade-offs are in the [Threat model](/kimera/explanation/threat-model/).
+The authoritative operational detail is the [environment guard runbook](https://github.com/dynatrace-oss/kimera/blob/main/docs/security/environment-guard-runbook.md). The threat trade-offs are in the [Threat model](/kimera/explanation/threat-model/).

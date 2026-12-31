@@ -27,7 +27,7 @@ The Go package `controller/recipe` validates a read-only `validation-recipe/v1` 
 
 The provider-free fixture at `controller/recipe/testdata/provider-free.json` is the canonical example. It expects recipe digest `9786146239cf6d5db22c31edaea5108f3667a606d79e91494a873f3ff09e209b` and plan digest `2975e534adb6ad2e9916399bc4205dcfe250271e8abf65fe0c8c3121af54d016`.
 
-This validator is experimental in the integration tree. It is a library contract, not an operator workflow. The design details are in the [recipe contract deep dive](/kimera/generated/architecture/recipe-contract.md).
+This validator is experimental in the integration tree. It is a library contract, not an operator workflow. The design details are in the [recipe contract deep dive](https://github.com/dynatrace-oss/kimera/blob/main/docs/architecture/recipe-contract.md).
 
 ## Kubernetes ValidationRecipe objects
 
@@ -36,7 +36,21 @@ The integration tree also contains CRD schemas and sample manifests for `Validat
 - `controller/config/samples/validationrecipe-v1.yaml` — a read-only namespace assessment shape.
 - `controller/config/samples/validationrecipe-v2.yaml` — a bounded mutating shape with operation and budget fields.
 
-These manifests are API examples only. No reconciler exists to execute them. The offline validator currently accepts only the read-only `validation-recipe/v1` document contract; the v2 CRD shape is schema material for the planned typed execution lifecycle, not a supported execution request.
+The Go operator reconciles these manifests in the kind harness only. The offline validator currently accepts only the read-only `validation-recipe/v1` document contract; the v2 CRD shape is schema material for the planned typed execution lifecycle, not a supported execution request.
+
+The three samples below share the `validation-recipe/v2` version, target the namespace `unguard` and set `risk: read_only`.
+
+### Privileged container sample
+
+`validationrecipe-privileged-container.yaml` names the object `assess-namespace-privileged-container`. Its operation type is `admission_dry_run`, with the parameter `case_id` set to `privileged-container`. Its expected signals are `namespace_assessed` and `workload_observed`.
+
+### Dangerous capabilities sample
+
+`validationrecipe-dangerous-capabilities.yaml` names the object `assess-namespace-dangerous-capabilities`. Its operation type is `admission_dry_run`, with the parameter `case_id` set to `dangerous-capabilities`. Its expected signals are `namespace_assessed` and `workload_observed`.
+
+### NetworkPolicy inventory sample
+
+`validationrecipe-networkpolicy.yaml` names the object `assess-namespace-networkpolicy-inventory`. Its operation type is `assess_namespace`, with no parameters. Its expected signals are `namespace_assessed` and `workload_observed`.
 
 ## Status boundaries
 
@@ -44,5 +58,5 @@ These manifests are API examples only. No reconciler exists to execute them. The
 |---|---|---|
 | Python technique YAML and registry | Shipped in the published package | `kimera technique` or MCP `attempt_technique` |
 | Go read-only recipe validator | Experimental in this integration tree | Go library only |
-| ValidationRecipe CRD samples | Experimental API-only objects | None; no reconciler exists |
+| ValidationRecipe CRD samples | Experimental objects | Reconciled by the Go operator in the kind harness only |
 | Typed execution registry and probe SDK | Planned | None |

@@ -16,7 +16,7 @@
 
 Three contracts pin the migration comparison surface, each versioned and
 machine-readable: the CRD API schemas generated from the Go types, the CLI
-output contract (command surface plus golden captures of every TICKET
+output contract (command surface plus golden captures of every
 scenario), and the Dynatrace provider contract (vocabularies, capability
 negotiation, enrichment surface). The snapshots are derived artifacts:
 freezing re-derives them from live code, and drift detection re-derives and

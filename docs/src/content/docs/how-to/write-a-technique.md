@@ -21,7 +21,7 @@ A technique is a YAML file plus a registry entry. The [technique model](/kimera/
 
 Create `src/kimera/config/techniques/<id>-<slug>.yaml`. Declare the metadata, the MITRE mapping, the execution mode, the probes, and the evidence markers:
 
-```yaml
+```yaml illustrative
 id: X1
 name: Example technique
 enabled: true
@@ -52,7 +52,7 @@ Use `mode: api` with an `api_calls` list for a technique that calls the Kubernet
 
 Add the entry to `src/kimera/config/techniques/registry.yaml`, naming the file, the phase, and the noise level the budget filter reads:
 
-```yaml
+```yaml illustrative
 X1:
   name: Example technique
   file: X1-example.yaml
@@ -72,7 +72,7 @@ Before a live run, record the authorization boundary for the custom technique: e
 
 Run the technique, resolving its probe script first:
 
-```bash
+```bash illustrative
 kimera -n target-namespace technique run X1 --pod <pod> --dry-run
 kimera -n target-namespace technique run X1 --pod <pod>
 ```
@@ -83,7 +83,7 @@ kimera -n target-namespace technique run X1 --pod <pod>
 
 The catalog page is generated from the registry. Regenerate it so the docs match:
 
-```bash
+```bash illustrative
 uv run python scripts/gen_technique_catalog.py
 ```
 

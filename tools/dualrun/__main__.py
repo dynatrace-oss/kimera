@@ -18,6 +18,7 @@ Usage:
     PYTHONPATH=tools uv run python -m dualrun run      # execute the dual run, print the report
     PYTHONPATH=tools uv run python -m dualrun check    # verify frozen contracts show no drift
     PYTHONPATH=tools uv run python -m dualrun freeze   # regenerate the frozen contract snapshots
+    PYTHONPATH=tools uv run python -m dualrun gate     # per-slice migration verdicts; exit 1 unless all pass
 """
 
 import argparse
@@ -33,6 +34,7 @@ from dualrun.contracts import (
     snapshot_path,
 )
 from dualrun.drivers import LegacyDriver
+from dualrun.gate import collect_evidence, exit_code, gate_json, gate_report
 from dualrun.harness import FIXTURES_DIR, run_report
 from dualrun.report import Status
 from dualrun.scenarios import load_scenarios
@@ -99,12 +101,20 @@ def _freeze() -> int:
     return 0
 
 
+def _gate() -> int:
+    scenarios, slices = _load()
+    evidence = collect_evidence(scenarios, slices, CONTRACTS_DIR, REPO_ROOT / "controller")
+    verdicts = gate_report(slices, evidence)
+    print(gate_json(verdicts))
+    return exit_code(verdicts)
+
+
 def main() -> int:
     """Dispatch the harness subcommands."""
     parser = argparse.ArgumentParser(prog="dualrun")
-    parser.add_argument("command", choices=["run", "check", "freeze"])
+    parser.add_argument("command", choices=["run", "check", "freeze", "gate"])
     args = parser.parse_args()
-    return {"run": _run, "check": _check, "freeze": _freeze}[args.command]()
+    return {"run": _run, "check": _check, "freeze": _freeze, "gate": _gate}[args.command]()
 
 
 if __name__ == "__main__":

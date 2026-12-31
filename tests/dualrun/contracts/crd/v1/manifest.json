@@ -1,19 +1,19 @@
 {
   "contract": "crd-api",
-  "digest": "00d18e80e7a41d2d3831dc08da42d7300cff627da124787425f0ceb3b31ddd76",
+  "digest": "087628afa3c1b50053ecbe0c32823f3c56a12dfb01cf6180ff712c415f14ae44",
   "frozen_at_commit": "89ecd5c8d7b2bd8a61225c850a38bfb2ad8746ce",
   "frozen_at_date": "2026-12-26",
   "schemas": {
-    "evidence.kimera.dev_evidencebundles.yaml": "8b64adb4f4afef5b18697577f5fbc4ba04519799e667edcc3e46fc609e898a2b",
-    "evidence.kimera.dev_providerbindings.yaml": "356dda186b79ce81cfad24c4abf3b26cc2b331c8a5ed72892ff2302a092bdf3c",
-    "remediation.kimera.dev_remediationplans.yaml": "785632ecfe71ea7d22f230fa2fbdc30a9bb02ab766ef2b8229b9edad71f29cb2",
-    "validation.kimera.dev_approvalnonces.yaml": "ff89401f860a071075bd2cf7e5674e4d3a941b30a4e02a4f24b2556f0b95b332",
+    "evidence.kimera.dev_evidencebundles.yaml": "f74cf57b3f04950f9b0df8c5bcf3f59d23d0377afe0cf3af24a87b01f6b087a6",
+    "evidence.kimera.dev_providerbindings.yaml": "d0061e92f4418c3dc9c51f56d100c5468ef2febb27259b61a47e572ebb514491",
+    "remediation.kimera.dev_remediationplans.yaml": "beeca178aa2070e841d8e7af0c412364f3e575682e1dddc727650cbf31fa812c",
+    "validation.kimera.dev_approvalnonces.yaml": "c382df3491cc86db0584c04e344a606518bf761a23b822a5c9ff58063598ca9f",
     "validation.kimera.dev_emergencycontrols.yaml": "43aeac59016ce492513d7e3735678b8ad234c16d835755f43136e5c65cbffd8d",
-    "validation.kimera.dev_operationoutputs.yaml": "8c56e37a52d22cdf7fe7c2c01a757ec16b2edb987dc4e6aaf8e6eae0b5df57e3",
-    "validation.kimera.dev_runrecoveryrecords.yaml": "bafaeffa8494a4fd432d1c364f39e977262e539aaf4bda3a0ef5d696fac77e70",
+    "validation.kimera.dev_operationoutputs.yaml": "9d726308062cbb17ca6c7ba9e59393932d23710c57cb0ba2c55220acbccdf287",
+    "validation.kimera.dev_runrecoveryrecords.yaml": "90c59ef50f360e20494d0adfc947420026d2c93ddf8f99bb7ed6bcdc08f86e6b",
     "validation.kimera.dev_targetquarantines.yaml": "0ecfd37ae123d1f0689300eb71f907f957c943a153aae65fac14ef4f2486433b",
-    "validation.kimera.dev_validationapprovals.yaml": "c17d1f5c32b0c3939ef05af6a1f7795eb6907fd0b2c97ccfa5d1b61da8fe6af4",
-    "validation.kimera.dev_validationrecipes.yaml": "4236a4c39b272b85de817b7ffcaf378d82b52fe252d212a74b69a86b66f6b53c",
+    "validation.kimera.dev_validationapprovals.yaml": "c805db414b71ed19b8b57fe4c3209679853252e539bf773288190f7a89b9091f",
+    "validation.kimera.dev_validationrecipes.yaml": "cc91d59181c64c6fd89eebcabdc622d1b5d0879f4beb377eba2758bcd971b486",
     "validation.kimera.dev_validationruns.yaml": "d977506b5c4c17e44ad87c4837fd27fe4965122f5759db46c55ef6cfdd4b12eb"
   },
   "version": "1.0.0"

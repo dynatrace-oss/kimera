@@ -1,0 +1,3 @@
+# Deviation log. Each entry: id (AMD-NNN), date, scenario, change, reason.
+# Append only; an entry is added before a run continues past the deviation.
+amendments: []

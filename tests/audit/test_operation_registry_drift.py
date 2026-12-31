@@ -14,7 +14,7 @@
 
 """Migration coverage audit, mirror parity and no-dispatch conformance.
 
-The audit consumes the merged TICKET migration matrix as input evidence. It never
+The audit consumes the merged migration matrix as input evidence. It never
 authors, extends or repairs the migration record.
 """
 
@@ -114,7 +114,7 @@ def audit_coverage(coverage: dict[str, Any], matrix: dict[str, Any]) -> list[str
             f"coverage dispositions {sorted(dispositions)} diverge from the closed vocabulary"
         )
 
-    # Matrix completeness against the task list field list.
+    # Matrix completeness against the required field list.
     matrix_rows = matrix.get("rows", [])
     if not matrix_rows:
         violations.append("migration matrix is absent or carries no rows")

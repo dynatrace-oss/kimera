@@ -12,18 +12,18 @@ expected_result: A JSON assessment report for one namespace in the disposable cl
 cleanup: Delete the demonstration namespace and run kind delete cluster --name kimera-test
 ---
 
-This path uses only the published Python package and a disposable local cluster. Kimera's assessment is read-only: it lists workloads and evaluates packaged checks without changing cluster state. The timing requirement for a ten-minute clean-machine run belongs to TICKET and is not claimed here.
+This path uses only the published Python package and a disposable local cluster. Kimera's assessment is read-only: it lists workloads and evaluates packaged checks without changing cluster state. This page makes no claim about how long the path takes.
 
 ## 1. Install the published package
 
 <!--quick-start-begin-->
 
-```bash
+```bash illustrative
 uv tool install 'kimera[all]==0.4.6'
 kimera --version
 ```
 
-```text
+```text illustrative
 kimera, version 0.4.6
 ```
 
@@ -33,7 +33,7 @@ The pinned version is the published release checked for this documentation. In t
 
 ## 2. Create a disposable cluster
 
-```bash
+```bash illustrative
 kind create cluster --name kimera-test
 kubectl create namespace kimera-demo
 kubectl -n kimera-demo create deployment demo --image=nginx
@@ -43,7 +43,7 @@ The deployment exists only to give the read-only scanner one workload to examine
 
 ## 3. Run the read-only assessment
 
-```bash
+```bash illustrative
 kimera -n kimera-demo assess --json
 ```
 
@@ -55,7 +55,7 @@ The MCP server is optional for the first assessment. [Connect an agent](/kimera/
 
 ## 5. Clean up
 
-```bash
+```bash illustrative
 kubectl delete namespace kimera-demo
 kind delete cluster --name kimera-test
 ```

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""End-to-end harness proof: the real TICKET fixture set runs through the
+"""End-to-end harness proof: the real baseline fixture set runs through the
 legacy CLI for capture, every slice without a Go implementation reports
 ``unmigrated``, and injected Go drivers prove the match/divergent paths are
 non-vacuous."""
@@ -40,7 +40,7 @@ def slices() -> list[Slice]:
 
 @pytest.fixture(scope="module")
 def report(scenarios: list[Scenario], slices: list[Slice]) -> RunReport:
-    """One real end-to-end run over every TICKET fixture, shared by the module."""
+    """One real end-to-end run over every baseline fixture, shared by the module."""
     return run_report(scenarios, slices, LegacyDriver(), {})
 
 
@@ -64,7 +64,7 @@ class TestEndToEndRun:
             assert result.diffs == [], "unmigrated results carry no field diffs"
 
     def test_legacy_capture_is_not_vacuous(self, report: RunReport) -> None:
-        # Parity spot-checks against the behavior the TICKET tests assert, proving
+        # Parity spot-checks against the behavior the baseline tests assert, proving
         # the harness really executed the legacy CLI rather than empty shells.
         by_id = {r.scenario_id: r for r in report.scenarios}
 

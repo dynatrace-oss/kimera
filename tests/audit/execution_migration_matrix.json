@@ -79,7 +79,7 @@
       "cleanup_behavior": "The finished Job is deleted after job.ttlSecondsAfterFinished, 300 seconds by default; job.backoffLimit is zero by default.",
       "failure_ambiguity": "The default image tag does not match the package version and no image-publish workflow exists in this tree. Image resolution failure, RBAC denial, scanner failure, and a negative scan result are distinguished only through Job status and pod logs.",
       "migration_target": "removal",
-      "rationale": "Remove this Python Helm argv as legacy packaging. TICKET owns migration sequencing and deprecation planning; this inventory does not claim the scan-Job concept is already superseded.",
+      "rationale": "Remove this Python Helm argv as legacy packaging. The migration sequencing owner owns migration sequencing and deprecation planning; this inventory does not claim the scan-Job concept is already superseded.",
       "stable_identity": "config:deploy/helm/kimera/templates/job.yaml#/spec.template.spec.containers[0].command:deployment-template-argv-0",
       "executable_kind": "deployment-template-argv",
       "definition_sha256": "a200371e7a10da29a2d9eb19fbc1ccb2175fc92fe8457dc39ae8c5b9490e63c8",
@@ -3627,7 +3627,7 @@
       "failure_ambiguity": "Helpers depend on nc, curl, wget, nslookup, getent, or bash /dev/tcp availability.",
       "migration_target": "removal",
       "rationale": "The migration removes this execution mechanism or demonstration path. Any reusable evidence is carried by another row with a non-removal target.",
-      "definition_sha256": "8280c16e66e4f07ee9cdb694c45c6a67eb9d34e41a3bab7ee1e344c2e41b640d",
+      "definition_sha256": "6cfb0c54b10b6620f2d2fcda995ab58112e20b7e677a7bf46b19568d50c0b8ad",
       "locator": {
         "type": "python",
         "module": "kimera.container.make_vulnerable.probe_prelude",
@@ -4559,7 +4559,7 @@
     "excluded_roots": [],
     "ownership_notes": [
       "deploy/helm/kimera runs the legacy Python scanner or MCP server in-cluster, so its embedded argv is inventoried in this matrix.",
-      "TICKET owns migration sequencing and deprecation planning for legacy scanner chart replacement. TICKET is not the owner of these legacy chart artifacts."
+      "The migration sequencing owner owns migration sequencing and deprecation planning for legacy scanner chart replacement. A separate item does not own these legacy chart artifacts."
     ]
   }
 }

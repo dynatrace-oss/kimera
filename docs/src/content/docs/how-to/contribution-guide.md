@@ -14,7 +14,7 @@ Contributions run through `uv` for Python and `npm` for the docs site. Read `CON
 
 ## Development setup
 
-```bash
+```bash illustrative
 git clone https://github.com/dynatrace-oss/kimera
 cd kimera
 uv sync --all-extras
@@ -22,9 +22,9 @@ uv sync --all-extras
 
 ## Gates
 
-Run these before opening a pull request. `pre-commit` covers whitespace and YAML checks, Ruff and mypy; CI additionally validates the task tracker, runs pytest across supported Python versions, runs the Dynatrace contract test without network access and audits dependencies:
+Run these before opening a pull request. `pre-commit` covers whitespace and YAML checks, Ruff and mypy; CI additionally runs pytest across supported Python versions, runs the Dynatrace contract test without network access and audits dependencies:
 
-```bash
+```bash illustrative
 uv run pytest                          # test suite with coverage
 uv run ruff format . && uv run ruff check .   # format and lint
 uv run mypy .                          # strict type check
@@ -35,7 +35,7 @@ uv run pre-commit run --all-files      # whitespace, YAML, Ruff and mypy hooks
 
 The technique catalog page is generated from the registry, so edit the YAML rather than the Markdown. After changing a technique, regenerate the catalog:
 
-```bash
+```bash illustrative
 uv run python scripts/gen_technique_catalog.py
 ```
 
@@ -45,13 +45,25 @@ The test suite runs the generator with `--check` and fails on drift, which keeps
 
 The site is an Astro Starlight project under `docs/` with its own Node package. Node 22.23.4 or later is required. Run it locally with:
 
-```bash
+```bash illustrative
 cd docs
 npm ci
 npm run dev
 ```
 
 `npm run build` produces the static site that CI deploys to GitHub Pages.
+
+## Documentation checks
+
+Three `make` targets cover the docs site:
+
+| Target | What it does |
+|---|---|
+| `make docs` | Installs the docs dependencies with `npm ci` and builds the static site. |
+| `make docs-check` | Runs `make docs`, then `docs/scripts/docs-check.mjs`. The script checks internal links and anchors in the built site and code fence markers in the source. |
+| `make docs-clean` | Removes `docs/dist` and `docs/.astro`. |
+
+Every code fence carries a marker after its language. Use `executed` when the block ran and its output is real. Use `illustrative` for a sample that did not run. `docs-check` fails on a fence without a marker.
 
 ## Changelog
 

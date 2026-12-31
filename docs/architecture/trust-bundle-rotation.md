@@ -1,7 +1,7 @@
 # ADR: trust-bundle rotation is restart-based
 
-Status: decided. Records amendment A3.4 of the operator foundation design for TICKET-Go.
-Seed D6 left the rotation mechanism to the track: a ConfigMap update with rollout-independent
+Status: decided. Records amendment A3.4 of the operator foundation design.
+Seed D6 left the rotation mechanism open: a ConfigMap update with rollout-independent
 reload, or a restart. This ADR selects restart and prohibits hot reload in v1.
 
 ## Context
@@ -28,7 +28,7 @@ verifier instance serves for the life of the process.
   rotation.
 - **Rotation requires a rollout.** Rotating trust means changing the bundle and rolling the
   operator deployment so every replacement pod constructs its verifier from the new document.
-  The deployment track (TICKET) owns the mechanics; the standard mechanism is a checksum
+  The deployment work owns the mechanics; the standard mechanism is a checksum
   annotation of the bundle content in the pod template, so a ConfigMap change alone forces
   new pods. Until the rollout completes, old pods serve the old trust and new pods serve the
   new trust; both are internally consistent because each process trusts exactly one document.
@@ -64,7 +64,7 @@ verifier instance serves for the life of the process.
 
 - The verifier library needs no reload code: the restart decision is exactly the immutability
   the library already implements.
-- TICKET owns the checksum annotation and the startup wiring that fails the process on
+- The deployment work owns the checksum annotation and the startup wiring that fails the process on
   bundle load error; this ADR owns the requirement.
 - Operators rotating keys must plan two rollouts (overlap, then removal) when availability of
   in-flight receipts matters, or accept immediate denial when it does not.

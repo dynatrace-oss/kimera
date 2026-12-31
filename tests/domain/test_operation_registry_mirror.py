@@ -52,10 +52,12 @@ def test_assertion_result_vocabulary_exact() -> None:
     }
 
 
-def test_mirror_entries_exactly_initial_revision() -> None:
+def test_mirror_entries_exactly_registered_operations() -> None:
     assert [entry.operation_type for entry in OPERATION_REGISTRY.entries] == [
         "admission_dry_run",
         "assess_namespace",
+        "host_namespace_assessment",
+        "limits_assessment",
         "permission_probe",
     ]
 

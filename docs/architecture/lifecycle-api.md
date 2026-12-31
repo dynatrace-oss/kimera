@@ -230,7 +230,7 @@ condition message carries the total observed count.
 
 Production execution is closed in v1alpha1: the operator's executor registry is intentionally
 empty, so a recipe operation fails before any executor object is created until typed handlers
-land in TICKET. Run the operator as one replica until TICKET adds leader election.
+land. The operator elects a leader through the `kimera-controller-leader` Lease in `kimera-system`. A second replica stays idle until the leader releases the Lease or stops renewing it.
 The operator informer cache is restricted to the operator namespace — the only namespace the
 generated RoleBinding can list and watch — and a missing informer fails the read rather than
 silently creating an unscoped one; security-critical reads use the direct API reader
@@ -300,7 +300,7 @@ foreign admission control in the target namespace to a controller-issued server-
 Pod. It never measures the Kimera runner policy because the approved dry-run exemption skips
 that policy, and it is not a prediction of the response for any other actor — a Job-created
 Pod is written by the cluster Job controller under its own control-plane identity, not by the
-Kimera controller. Reporting tracks must not present the result as runner-policy evidence or
+Kimera controller. Reports must not present the result as runner-policy evidence or
 as actor-independent evidence.
 
 ## Measured semantics
@@ -338,7 +338,7 @@ Measured in envtest on v1.35.0 and v1.30.3; identical on both unless stated:
 
 Minimum supported minor Kubernetes 1.30, newest tested minor 1.35. Evidence:
 openspec/changes/lifecycle-crd-apis/design.md D2. The matrix runs the full validation suite
-against envtest control planes v1.35.0 and v1.30.3 and fails rather than skips when either
+against envtest v1.35.0 and v1.30.3 and fails rather than skips when either
 binary set is missing. `request.options.fieldValidation` inside ValidatingAdmissionPolicy,
 the floor's key open question, is confirmed working at 1.30: the strictness policy denies
 non-strict writes on both minors.

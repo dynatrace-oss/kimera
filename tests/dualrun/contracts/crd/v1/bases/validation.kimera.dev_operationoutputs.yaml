@@ -51,7 +51,7 @@ spec:
             properties:
               operationId:
                 description: |-
-                  operationId is the TICKET operation-instance identity the receipt wire format carries
+                  operationId is the operation-instance identity the receipt wire format carries
                   as operation_id: exactly 36 lowercase UUID characters with hyphens, never the type token.
                 maxLength: 36
                 minLength: 36
