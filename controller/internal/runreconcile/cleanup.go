@@ -600,8 +600,8 @@ func (r *Reconciler) scanPostCleanupResidue(ctx context.Context, run *validation
 	if err != nil {
 		return nil, fmt.Errorf("scan post-cleanup residue: %w", err)
 	}
-	// Receipts mean possible effects, which a clean union scan cannot prove absent.
-	if planErr != nil && len(scanned) == 0 && len(run.Status.Receipts) != 0 {
+	// A plan that cannot bind leaves the owned-kind set unknown, so a clean union scan proves nothing.
+	if planErr != nil && len(scanned) == 0 {
 		return nil, fmt.Errorf("scan post-cleanup residue: %w", planErr)
 	}
 	objects := make([]runObjectReference, 0, len(scanned))
