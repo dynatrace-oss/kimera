@@ -44,6 +44,16 @@ on its own index only.
 PyPI never permits re-uploading a version, successful or not. A broken `X.Y.Z` is fixed by
 releasing `X.Y.Z+1`, never by retrying the tag.
 
+## Releasing the controller
+
+The Go controller has its own tag and its own workflow. Run `make go-check` on `main`, then tag the release commit:
+`git tag -a controller/v0.1.0 -m "Controller v0.1.0" && git push origin controller/v0.1.0`.
+The tag does not match the `v*` filter of `publish.yml`, so PyPI is not touched.
+`release-controller.yml` runs the Go checks, then publishes a multi-arch image to `ghcr.io/dynatrace-oss/kimera-controller:0.1.0`.
+The GitHub release holds `install.yaml`, `crd-schemas.tar.gz`, the operator archives, `checksums.txt`, SPDX SBOMs and cosign signatures.
+Move the `[Unreleased]` entries in `controller/CHANGELOG.md` under the new version before you tag.
+A published version is never retagged. Fix a bad release with the next patch version.
+
 ## Token rotation
 
 PyPI uploads use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/).
